@@ -5,7 +5,7 @@ Status: `done` · `now` · `next` · `later`
 | Phase | Content | Status |
 |---|---|---|
 | 1a | Skeleton: Tauri + SvelteKit, .gitignore, memory files, CI build, Dependabot | done |
-| 1b | DESIGN.md, palette + fonts as tokens, mockups of 7 screens | now (waiting for validation) |
+| 1b | DESIGN.md, tokens, mockups (8 screens + controller sheet). Round 2 after feedback | now (waiting for validation) |
 | 1c | Liquipedia import script (no mass run without OK) | next |
 | 0 | On Matthias's PC, game closed: full backup of settings files, map every setting | later |
 | 2 | Video + keyboard/mouse (ini files) | later |
