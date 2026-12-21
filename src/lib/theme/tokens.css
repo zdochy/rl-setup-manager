@@ -1,0 +1,45 @@
+/* Single source of truth for colors, fonts and sizes. See DESIGN.md. */
+:root {
+  --bg: #0d1015;
+  --panel: #151a21;
+  --panel-raised: #1c222b;
+  --line: #28303b;
+  --line-strong: #3a4452;
+
+  --text: #e6eaf0;
+  --text-dim: #97a1af;
+  --text-faint: #646e7c;
+
+  --blue: #3d8beb;
+  --blue-soft: rgb(61 139 235 / 0.14);
+  --orange: #ee8636;
+  --orange-soft: rgb(238 134 54 / 0.14);
+  --ok: #3fb07f;
+  --danger: #e5534b;
+  --warn: #d9ae4a;
+
+  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
+
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 15px;
+  --fs-lg: 20px;
+  --fs-xl: 28px;
+  --fs-xxl: 40px;
+
+  --radius: 2px;
+  --chamfer: 8px;
+  --space: 4px;
+  --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.66);
+
+  --t-fast: 120ms ease-out;
+  --t-panel: 180ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0s;
+    --t-panel: 0s;
+  }
+}
