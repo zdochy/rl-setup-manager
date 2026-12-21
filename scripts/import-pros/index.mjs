@@ -50,11 +50,20 @@ async function pagesUsingSettingsTables() {
 async function fetchPages(titles) {
   const pages = [];
   for (let i = 0; i < titles.length; i += BATCH) {
-    const { body, fetchedAt } = await client.get({
-      action: "query", prop: "revisions", rvprop: "content|timestamp|ids", rvslots: "main", redirects: "1",
-      titles: titles.slice(i, i + BATCH).join("|"),
-    });
-    for (const p of body.query.pages) pages.push({ ...p, fetchedAt });
+    // A large batch can come back in parts: pages without content then arrive after "rvcontinue".
+    const byTitle = new Map();
+    let cont = {};
+    do {
+      const { body, fetchedAt } = await client.get({
+        action: "query", prop: "revisions", rvprop: "content|timestamp|ids", rvslots: "main", redirects: "1",
+        titles: titles.slice(i, i + BATCH).join("|"), ...cont,
+      });
+      for (const p of body.query.pages) {
+        if (p.revisions || !byTitle.has(p.title)) byTitle.set(p.title, { ...p, fetchedAt });
+      }
+      cont = body.continue?.rvcontinue ? { rvcontinue: body.continue.rvcontinue } : {};
+    } while (cont.rvcontinue);
+    pages.push(...byTitle.values());
   }
   return pages;
 }
@@ -73,7 +82,11 @@ function toPlayer(page, problems) {
     return null;
   }
   const text = rev.slots.main.content;
-  const [info = {}] = findTemplates(text, "Infobox player");
+  const [info] = findTemplates(text, "Infobox player");
+  if (!info) {
+    problems.push(`${page.title}: not a player page, skipped`);
+    return null;
+  }
   const player = {
     id: plainName(info.id) ?? page.title,
     team: plainName(info.team),
