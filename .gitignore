@@ -1,0 +1,32 @@
+# OS / editors
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+*.swp
+
+# Node / SvelteKit
+node_modules/
+/build/
+/.svelte-kit/
+/package/
+vite.config.js.timestamp-*
+vite.config.ts.timestamp-*
+npm-debug.log*
+
+# Rust / Tauri
+/src-tauri/target/
+/src-tauri/gen/schemas/
+*.pdb
+
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Never commit game files or user backups
+*.upk
+*.bak
+/backups/
+/scripts/out/
