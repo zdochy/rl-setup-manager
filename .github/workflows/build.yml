@@ -44,6 +44,9 @@ jobs:
       - name: No hard-coded colors
         run: npm run lint:tokens
 
+      - name: Script tests
+        run: npm run test:scripts
+
       - name: Rust format, lint and tests
         working-directory: src-tauri
         run: |

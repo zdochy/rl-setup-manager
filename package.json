@@ -11,7 +11,9 @@
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
     "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
     "tauri": "tauri",
-    "lint:tokens": "node scripts/check-tokens.mjs"
+    "lint:tokens": "node scripts/check-tokens.mjs",
+    "import:pros": "node scripts/import-pros/index.mjs",
+    "test:scripts": "node --test \"scripts/**/*.test.mjs\""
   },
   "license": "GPL-3.0-only",
   "dependencies": {
