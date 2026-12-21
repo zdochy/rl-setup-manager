@@ -1,0 +1,163 @@
+{
+  "source": "Liquipedia Rocket League Wiki, https://liquipedia.net/rocketleague/",
+  "license": "CC BY-SA 3.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "attribution": "Player settings from Liquipedia (https://liquipedia.net/rocketleague/), licensed CC BY-SA 3.0. Checked and normalized by RL Setup Manager: values outside the game's ranges were removed. Each section keeps the date and source given on Liquipedia; each player keeps the page revision it was read from.",
+  "generatedAt": "2026-12-21T22:43:58.554Z",
+  "players": [
+    {
+      "id": "Firstkiller",
+      "team": "Shopify Rebellion",
+      "page": {
+        "title": "Firstkiller",
+        "url": "https://liquipedia.net/rocketleague/Firstkiller",
+        "revisionId": 2130524,
+        "revisionTimestamp": "2026-12-14T19:15:50Z",
+        "retrievedAt": "2026-12-21T22:43:55.691Z"
+      },
+      "camera": {
+        "values": {
+          "cameraShake": false,
+          "fov": 110,
+          "height": 100,
+          "angle": -3,
+          "distance": 270,
+          "stiffness": 0.35,
+          "swivelSpeed": 6.9,
+          "transitionSpeed": 1,
+          "ballCamera": "Toggle"
+        },
+        "date": "2025-12-11",
+        "source": "https://ballchasing.com/replay/9bfa68e8-d15a-47f9-bd32-5efc09a66936#settings"
+      },
+      "deadzone": {
+        "values": {
+          "shape": "Cross",
+          "deadzone": 0.05,
+          "dodgeDeadzone": 0.6,
+          "aerialSensitivity": 1.3,
+          "steeringSensitivity": 1.3
+        },
+        "date": "2025-12-11",
+        "source": "https://nightbot.tv/t/firstkiller/commands"
+      },
+      "controls": {
+        "values": {
+          "device": "playstation",
+          "powerslide": "square",
+          "airRoll": "square",
+          "airRollLeft": "r1",
+          "boost": "circle",
+          "jump": "cross",
+          "ballCamera": "triangle",
+          "reverse": "l2",
+          "throttle": "r2"
+        },
+        "source": "https://nightbot.tv/t/firstkiller/commands"
+      }
+    },
+    {
+      "id": "Vatira",
+      "team": "Gentle Mates",
+      "page": {
+        "title": "Vatira",
+        "url": "https://liquipedia.net/rocketleague/Vatira",
+        "revisionId": 2113453,
+        "revisionTimestamp": "2026-10-28T16:32:48Z",
+        "retrievedAt": "2026-12-21T22:43:55.691Z"
+      },
+      "camera": {
+        "values": {
+          "cameraShake": false,
+          "fov": 110,
+          "height": 90,
+          "angle": -5,
+          "distance": 270,
+          "stiffness": 0.35,
+          "swivelSpeed": 7.1,
+          "transitionSpeed": 1.5,
+          "ballCamera": "Toggle"
+        },
+        "date": "2025-04-29",
+        "source": "https://ballchasing.com/replay/54423d8c-96ad-4277-884a-bc6ed5a162bd#settings"
+      },
+      "deadzone": {
+        "values": {
+          "shape": "Cross",
+          "deadzone": 0.07,
+          "dodgeDeadzone": 0.65,
+          "aerialSensitivity": 1.5,
+          "steeringSensitivity": 1.5
+        },
+        "date": "2025-11-17",
+        "source": "https://clips.twitch.tv/AcceptableTalentedLegBabyRage-HDvwrfBma6TktLyh"
+      },
+      "controls": {
+        "values": {
+          "device": "playstation",
+          "powerslide": "square",
+          "airRoll": "square",
+          "airRollLeft": "l1",
+          "airRollRight": "r1",
+          "boost": "circle",
+          "jump": "cross",
+          "ballCamera": "triangle",
+          "reverse": "l2",
+          "throttle": "r2"
+        },
+        "source": "https://www.twitch.tv/vatira_/clip/TubularShortKumquatPupper-3AA6owqg6mRcWswF"
+      }
+    },
+    {
+      "id": "zen",
+      "team": "Gentle Mates",
+      "page": {
+        "title": "Zen",
+        "url": "https://liquipedia.net/rocketleague/Zen",
+        "revisionId": 2114474,
+        "revisionTimestamp": "2026-10-29T23:52:40Z",
+        "retrievedAt": "2026-12-21T22:43:55.691Z"
+      },
+      "camera": {
+        "values": {
+          "cameraShake": false,
+          "fov": 110,
+          "height": 100,
+          "angle": -3,
+          "distance": 270,
+          "stiffness": 0.35,
+          "swivelSpeed": 4,
+          "transitionSpeed": 1.4,
+          "ballCamera": "Toggle"
+        },
+        "date": "2026-02-12",
+        "source": "https://ballchasing.com/replay/80f8d1ca-fa4a-4442-bdef-b3dc2e0b100a#settings"
+      },
+      "deadzone": {
+        "values": {
+          "shape": "Cross",
+          "deadzone": 0.07,
+          "dodgeDeadzone": 0.8,
+          "aerialSensitivity": 1.5,
+          "steeringSensitivity": 1.5
+        },
+        "date": "2026-02-12",
+        "source": "https://ballchasing.com/replay/927570a9-765c-4c11-9322-b77099c98ed8#settings"
+      },
+      "controls": {
+        "values": {
+          "device": "playstation",
+          "powerslide": "square",
+          "airRoll": "r1",
+          "airRollLeft": "l2",
+          "boost": "circle",
+          "jump": "cross",
+          "ballCamera": "triangle",
+          "reverse": "l2",
+          "throttle": "r2"
+        },
+        "source": "https://twitter.com/zenrll/status/1626219677209821184"
+      }
+    }
+  ]
+}
