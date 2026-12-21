@@ -6,7 +6,7 @@ Status: `done` · `now` · `next` · `later`
 |---|---|---|
 | 1a | Skeleton: Tauri + SvelteKit, .gitignore, memory files, CI build, Dependabot | done |
 | 1b | DESIGN.md, tokens, mockups (8 screens + controller sheet). v3 approved | done |
-| 1c | App shell: theme tokens, base components, navigation, all screens as routes | now |
+| 1c | App shell: theme tokens, base components, navigation, all screens as routes | done (waiting for OK) |
 | 1d | Liquipedia import script (no mass run without OK) | next |
 | 0 | On Matthias's PC, game closed: full backup of settings files, map every setting | later |
 | 2 | Video + keyboard/mouse (ini files) | later |
@@ -21,4 +21,5 @@ Status: `done` · `now` · `next` · `later`
 - Fonts bundled locally (Fontsource), never loaded from a CDN: rule 5 (no network).
 - Commit email: GitHub noreply address, so the personal email never shows in the public history.
 - Installer targets: NSIS + MSI, Windows only.
+- Game state `unknown` (process list unreadable) blocks writes like `running`: fail closed.
 - Share-code alphabet: Crockford Base32 (no 0/O, 1/I/L confusion) — readable in any font.
