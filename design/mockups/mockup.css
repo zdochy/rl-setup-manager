@@ -101,7 +101,7 @@ svg.i.sm { width: 16px; height: 16px; }
   background: var(--text); border-color: var(--text); color: var(--bg); border-radius: 0; padding: 0 20px;
   clip-path: polygon(0 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% 100%, 0 100%);
 }
-.btn.primary:hover { background: #ffffff; }
+.btn.primary:hover { background: var(--text-bright); }
 .btn.lg { height: 42px; font-size: var(--fs-md); padding: 0 24px; }
 .btn.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 55%, transparent); }
 .btn.ghost { border-color: transparent; color: var(--text-dim); padding: 0 10px; }
