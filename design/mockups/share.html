@@ -4,7 +4,7 @@
 <style>
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; min-height: 0; align-items: start; }
   .code { padding: 16px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); font: 500 var(--fs-md)/1.7 var(--font-body); letter-spacing: 0.14em; color: var(--text); }
-  .code .pre { color: var(--blue); }
+  .code .pre { color: var(--text-faint); }
   .paste { padding: 14px 16px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius); font: 500 var(--fs-sm)/1.7 var(--font-body); letter-spacing: 0.12em; color: var(--text); min-height: 92px; }
   .checks > div { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .checks > div:last-child { border-bottom: 0; }
@@ -36,10 +36,10 @@
         <div class="paste">RLSM1-5TQ8-ZK2M-9WDR-0HXB-NV4C-7JPE-E3YA-61GS-QM8D</div>
         <div class="steps"><span class="done">1 · Read</span><span class="done">2 · Check</span><span class="now">3 · Review</span><span>4 · Save</span></div>
         <div class="checks">
-          <div><span class="ok" data-i="check" data-cls="sm"></span>Format and version<span class="r">RLSM v1</span></div>
-          <div><span class="ok" data-i="check" data-cls="sm"></span>Every field known and typed<span class="r">14 / 14</span></div>
-          <div><span class="warn" data-i="alert" data-cls="sm"></span>One value out of range, set to the limit<span class="r">Stiffness 1.40 → 1.00</span></div>
-          <div><span class="ok" data-i="check" data-cls="sm"></span>Checksum<span class="r">valid</span></div>
+          <div><span class="faint" data-i="check" data-cls="sm"></span>Format and version<span class="r">RLSM v1</span></div>
+          <div><span class="faint" data-i="check" data-cls="sm"></span>Every field known and typed<span class="r">14 / 14</span></div>
+          <div><span class="dim" data-i="alert" data-cls="sm"></span>One value out of range, set to the limit<span class="r">Stiffness 1.40 → 1.00</span></div>
+          <div><span class="faint" data-i="check" data-cls="sm"></span>Checksum<span class="r">valid</span></div>
         </div>
         <div class="row between">
           <span class="xs dim">Contains <b style="color:var(--text)">Camera</b> and <b style="color:var(--text)">Controller</b>. Saved as a preset; nothing is applied yet.</span>
