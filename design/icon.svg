@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <!-- App icon: the app mark. Colors match the bg and text tokens. -->
+  <path fill="#0d1015" d="M0 0h856l168 168v856H0z"/>
+  <g fill="none" stroke="#e6eaf0" stroke-width="56" stroke-linecap="square">
+    <path d="M200 200h436l188 188v436H200z"/>
+    <path d="M360 664l304-304M360 486l126-126M538 664l126-126"/>
+  </g>
+</svg>
