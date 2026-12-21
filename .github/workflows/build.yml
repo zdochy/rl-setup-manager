@@ -41,6 +41,9 @@ jobs:
       - name: Type-check front
         run: npm run check
 
+      - name: No hard-coded colors
+        run: npm run lint:tokens
+
       - name: Rust format, lint and tests
         working-directory: src-tauri
         run: |
