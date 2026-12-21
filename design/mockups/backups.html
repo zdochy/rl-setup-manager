@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Backups</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .wrap { display: grid; grid-template-columns: 1fr 380px; gap: 20px; min-height: 0; }
+  .tl { position: relative; }
+  .tl > div { display: grid; grid-template-columns: 128px 18px 1fr auto; gap: 14px; align-items: start; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .tl > div:last-child { border-bottom: 0; }
+  .tl > div.sel { background: var(--blue-soft); }
+  .tl .when { color: var(--text-dim); font-size: var(--fs-xs); line-height: 1.5; }
+  .tl .when b { display: block; color: var(--text); font-size: var(--fs-sm); font-weight: 500; }
+  .tl .node { width: 10px; height: 10px; margin: 5px 4px 0; border: 2px solid var(--text-dim); }
+  .tl .node.manual { background: var(--text-dim); }
+  .files > div { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: var(--fs-xs); }
+  .files > div:last-child { border-bottom: 0; }
+  .files .r { margin-left: auto; color: var(--text-faint); }
+  .meter { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; }
+</style></head>
+<body data-page="backup" data-title="Backups" data-game="closed">
+  <div class="head">
+    <div><div class="h1">Backups</div><p>Taken before every apply. Kept on this PC only, in your app data folder.</p></div>
+    <div class="row"><button class="btn" data-i="plus">Back up now</button></div>
+  </div>
+
+  <div class="wrap">
+    <section class="panel" style="align-self:start">
+      <div class="tl">
+        <div class="sel"><div class="when"><b>Today 21:40</b>2 min ago</div><span class="node"></span><div><b>Before applying Ranked 2v2</b><div class="xs dim">Camera, Keyboard &amp; mouse, Controller, Video · 4 files</div></div><span class="tag">Auto</span></div>
+        <div><div class="when"><b>Yesterday 18:05</b>20 Dec</div><span class="node"></span><div><b>Before applying Kestrel camera + my binds</b><div class="xs dim">Camera, Keyboard &amp; mouse · 3 files</div></div><span class="tag">Auto</span></div>
+        <div><div class="when"><b>16 Dec 22:31</b></div><span class="node manual"></span><div><b>Before the season update</b><div class="xs dim">Everything · 4 files</div></div><span class="tag blue">Manual</span></div>
+        <div><div class="when"><b>14 Dec 20:12</b></div><span class="node"></span><div><b>Before applying Low-end laptop</b><div class="xs dim">Video · 1 file</div></div><span class="tag">Auto</span></div>
+        <div><div class="when"><b>9 Dec 19:47</b></div><span class="node"></span><div><b>Before applying Freeplay training</b><div class="xs dim">Camera, Controller · 2 files</div></div><span class="tag">Auto</span></div>
+        <div><div class="when"><b>1 Dec 15:02</b></div><span class="node manual"></span><div><b>First launch: original settings</b><div class="xs dim">Everything · 4 files · never deleted</div></div><span class="tag blue">Pinned</span></div>
+      </div>
+    </section>
+
+    <div class="col" style="gap:20px">
+      <section class="panel">
+        <div class="ph"><span class="label">Today 21:40</span><span class="xs ok row" style="gap:6px" data-i="check" data-cls="sm">Verified</span></div>
+        <div class="pb files">
+          <div><span class="faint" data-i="camera" data-cls="sm"></span>Camera and controller (save file)<span class="r">48 KB</span></div>
+          <div><span class="faint" data-i="keyboard" data-cls="sm"></span>Input bindings<span class="r">12 KB</span></div>
+          <div><span class="faint" data-i="video" data-cls="sm"></span>System settings<span class="r">6 KB</span></div>
+          <div><span class="faint" data-i="video" data-cls="sm"></span>Game user settings<span class="r">3 KB</span></div>
+        </div>
+        <div class="pb col" style="border-top:1px solid var(--line)">
+          <span class="xs dim">Restoring puts these 4 files back exactly as they were. A backup of the current state is taken first, so you can undo.</span>
+          <div class="row"><button class="btn primary grow" data-i="restore">Restore this backup</button><button class="btn danger" data-i="trash"></button></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="pb meter">
+          <span class="xs dim">Space used · 9 backups</span><span class="xs">412 KB</span>
+          <div class="bar" style="grid-column:1/-1"><i style="width:18%"></i></div>
+          <span class="xs faint" style="grid-column:1/-1">The 30 most recent are kept. Pinned backups are never removed.</span>
+        </div>
+      </section>
+    </div>
+  </div>
+  <script src="shell.js"></script>
+</body>
+</html>
