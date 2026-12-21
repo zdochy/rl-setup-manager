@@ -58,15 +58,17 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 - Apply progress: a thin bar under the top bar with labeled steps (Backup, Write, Verify).
 - Respect `prefers-reduced-motion`: no transitions.
 
-## Feedback from Matthias
+## Feedback from Matthias (Retours de Matthias)
 (dated, newest first)
+- 2026-12-21 · v3 approved
+  - Grayscale version approved as the base for the real UI.
+- 2026-12-21 · v2 review
+  - Too much blue, not pretty. More sober, cleaner. → UI goes grayscale, light primary button, softer row lines.
 - 2026-12-21 · v1 review
   - Overall look: OK, clean. Keep the dark base, fonts and layout.
   - Controllers: ugly, look stretched. Redraw with real proportions.
   - Colored banners and badges ("The game is running", PRO, FEATURED, blue/red/yellow tags) look AI-made and odd. Go more neutral.
   - Keyboard players need the same treatment: add a clean keyboard + mouse view.
-- 2026-12-21 · v2 review
-  - Too much blue, not pretty. More sober, cleaner. → UI goes grayscale, light primary button, softer row lines.
 
 ## Avoid
 - Purple or generic gradients, glassmorphism, glow, neon.
