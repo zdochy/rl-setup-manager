@@ -2,7 +2,7 @@
 // Wiki data is untrusted: a value outside its range or format is dropped and reported, never kept.
 
 const num = (min, max, decimals) => (raw) => {
-  if (!/^-?\d+(\.\d+)?$/.test(raw)) return { error: `not a number: "${raw}"` };
+  if (!/^-?(\d+(\.\d+)?|\.\d+)$/.test(raw)) return { error: `not a number: "${raw}"` };
   const v = Number(raw);
   if (v < min || v > max) return { error: `${v} outside ${min}..${max}` };
   return { value: Number(v.toFixed(decimals)) };
@@ -15,14 +15,32 @@ const yesNo = (raw) => {
   const v = raw.toLowerCase();
   return v === "yes" ? { value: true } : v === "no" ? { value: false } : { error: `"${raw}" not Yes/No` };
 };
-// A controller button or key name, e.g. "r1", "square", "left mouse". Short, plain characters only.
-const binding = (raw) =>
-  /^[a-z0-9][a-z0-9 _+-]{0,23}$/i.test(raw) ? { value: raw.toLowerCase() } : { error: `bad binding "${raw}"` };
-const date = (raw) =>
-  /^\d{4}-\d{2}-\d{2}$/.test(raw) && !Number.isNaN(Date.parse(raw)) ? { value: raw } : { error: `bad date "${raw}"` };
+// A controller button or key name, e.g. "r1", "square", "left shift", "left paddle (dpad right)", "/".
+// The wiki puts arrow glyphs before some keys ("⇧ Left Shift", "↓ Arrow"): they are read, not kept.
+const ARROWS = { "↑": "up", "↓": "down", "⇧": "", "⇩": "down" };
+const binding = (raw) => {
+  let v = raw.trim();
+  const glyph = ARROWS[v[0]];
+  if (glyph !== undefined) {
+    v = v.slice(1).trim();
+    if (glyph && /^arrow$/i.test(v)) v = `${glyph} arrow`;
+  }
+  if (/^[a-z0-9][a-z0-9 ()_+-]{0,31}$/i.test(v) || /^[/*\-+.,;:'´`?![\]\\=]$/.test(v)) return { value: v.toLowerCase() };
+  return { error: `bad binding "${raw}"` };
+};
+// Accepts 2026-2-8 as well as 2026-02-08; always stores the padded form.
+const date = (raw) => {
+  const m = raw.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+  const v = m && `${m[1]}-${m[2].padStart(2, "0")}-${m[3].padStart(2, "0")}`;
+  const d = v && new Date(`${v}T00:00:00Z`);
+  return d && !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v) ? { value: v } : { error: `bad date "${raw}"` };
+};
+const INSIDE_SOURCE = "Liquipedia inside source";
 const httpUrl = (raw) => {
+  if (/^\{\{\s*inside[ _]source\b/i.test(raw)) return { value: INSIDE_SOURCE };
+  const link = raw.match(/^\[(https?:\/\/\S+)(\s[^\]]*)?\]?$/); // wiki external link: [url label]
   try {
-    const u = new URL(raw);
+    const u = new URL(link ? link[1] : raw);
     return u.protocol === "https:" || u.protocol === "http:" ? { value: u.href } : { error: `bad url "${raw}"` };
   } catch {
     return { error: `bad url "${raw}"` };
@@ -48,7 +66,7 @@ export const TABLES = {
   deadzone: {
     template: "Deadzone settings table",
     fields: {
-      shape: ["shape", oneOf("Cross", "Circle")],
+      shape: ["shape", oneOf("Cross", "Circle", "Square")],
       deadzone: ["deadzone", num(0, 1, 2)],
       dodge_deadzone: ["dodgeDeadzone", num(0, 1, 2)],
       steering_sens: ["steeringSensitivity", num(0.1, 10, 2)],
@@ -82,6 +100,8 @@ export function normalizeTable(kind, params) {
   const problems = [];
   for (const [key, raw] of Object.entries(params)) {
     if (raw === "" || key === "date" || key === "ref") continue;
+    if (key === "insidesource") continue; // a flag; see below
+    if (key === "ref2") continue; // second source: the first one is enough to trace the value
     const field = fields[key];
     if (!field) {
       problems.push(`${kind}.${key}: unknown field, ignored`);
@@ -99,5 +119,6 @@ export function normalizeTable(kind, params) {
     if ("error" in res) problems.push(`${kind}.${key}: ${res.error}, dropped`);
     else section[key === "date" ? "date" : "source"] = res.value;
   }
+  if (!section.source && params.insidesource && !/^(no|false|0)$/i.test(params.insidesource)) section.source = INSIDE_SOURCE;
   return { section, problems };
 }
