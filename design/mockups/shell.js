@@ -42,7 +42,7 @@ const NAV = [
   ["featured", "Featured", "pros.html", "6"],
   ["Tools", null],
   ["share", "Share & import", "share.html"],
-  ["controller", "Controller", "controller.html"],
+  ["controller", "Bindings", "bindings-controller.html"],
   ["backup", "Backups", "backups.html", "9"],
 ];
 
