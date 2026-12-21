@@ -17,13 +17,12 @@ setup software a pro would trust, not a toy. Team blue and orange are signals, n
 | `--text-faint` | `#646E7C` | Hints, units, disabled |
 | `--blue` | `#3D8BEB` | Primary action, selection, "your" presets |
 | `--blue-soft` | `#3D8BEB` at 14 % | Selected row / chip background |
-| `--orange` | `#EE8636` | Pro and featured content, highlights. Never for actions. |
-| `--orange-soft` | `#EE8636` at 14 % | Featured background |
+| `--orange` | `#EE8636` | Featured marker only (section title). Never for actions or backgrounds. |
 | `--ok` | `#3FB07F` | Game closed, file verified, apply done |
 | `--danger` | `#E5534B` | Game running, failed check, destructive actions |
 | `--warn` | `#D9AE4A` | Value clamped, unknown version (blocks writes) |
 
-Dosage: blue and orange together take less than 10 % of any screen. Orange never sits next to
+Dosage: blue = primary button, selection and changed values; that is all. Blue and orange together take less than 5 % of any screen. Orange never sits next to
 blue on the same control. Status colors appear only as small dots, icons and text.
 
 ## Fonts (bundled with the app, never from a CDN)
@@ -44,9 +43,15 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 - **Panel**: `--panel`, 1 px border, title in Barlow Condensed 13 px `--text-dim` uppercase.
 - **Value row**: label left (`--text-dim`), value right (`--text`, tabular). Diff shows `old → new`, new value in `--blue`.
 - **Category chips**: Camera, Keyboard & mouse, Controller, Video. Outline icon + label, filled `--blue-soft` when included.
-- **Status pill** (top bar): dot + text. Game closed = `--ok`, running = `--danger`, unknown version = `--warn`.
+- **Status** (top bar only): 8 px dot + plain text. Game closed = `--ok`, running = `--danger`, unknown version = `--warn`.
+  Elsewhere a blocked action is explained in plain text next to the disabled button. No colored banners.
+- **Labels** (Pro, Auto, Manual...): plain uppercase text in `--text-faint`, no background, no color.
 - **Icons**: our own, 20 px grid, 1.5 px stroke, square caps. No icon fonts, no emojis.
-- **Controller drawing**: our own flat outline, `--line-strong` stroke on `--panel-raised`; mapped buttons in `--text`, callout lines 1 px `--line-strong`.
+- **Controller drawing**: our own flat outline, width:height about 1.5:1, never scaled unevenly (SVG drawn at 1:1, max width).
+  Layouts: Xbox, PlayStation, Switch (same silhouette, our own button glyphs, no brand marks).
+  Leader lines 1 px `--line-strong`, horizontal with at most one bend, never crossing. Label = action, then key in `--text-faint`.
+- **Keyboard drawing**: 60 % layout + mouse, keycaps 40 px, bound keys show the action under the legend; unbound keys faint.
+  QWERTY / AZERTY switch.
 
 ## Motion
 - 120 ms ease-out for hover and press, 180 ms for panels and dialogs. No bounce, no parallax.
@@ -55,7 +60,11 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 
 ## Feedback from Matthias
 (dated, newest first)
-- _Nothing yet: mockups v1 sent 2026-12-21._
+- 2026-12-21 · v1 review
+  - Overall look: OK, clean. Keep the dark base, fonts and layout.
+  - Controllers: ugly, look stretched. Redraw with real proportions.
+  - Colored banners and badges ("The game is running", PRO, FEATURED, blue/red/yellow tags) look AI-made and odd. Go more neutral.
+  - Keyboard players need the same treatment: add a clean keyboard + mouse view.
 
 ## Avoid
 - Purple or generic gradients, glassmorphism, glow, neon.
@@ -63,4 +72,5 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 - Grids of identical cards; colored left borders on cards.
 - Empty marketing text ("Elevate your game"). Every label says what it does.
 - Orange used as a button color, or blue and orange side by side.
+- Colored badges, tinted banners, colored borders on boxes for status. Status = small dot + plain text.
 - Rounded "pill" buttons and large radii.
