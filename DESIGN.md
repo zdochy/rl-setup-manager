@@ -10,19 +10,19 @@ setup software a pro would trust, not a toy. Team blue and orange are signals, n
 | `--bg` | `#0D1015` | Window background |
 | `--panel` | `#151A21` | Panels, sidebar, tables |
 | `--panel-raised` | `#1C222B` | Hover rows, inputs, menus |
-| `--line` | `#28303B` | Borders and dividers (1 px) |
+| `--line-soft` | `#1E242C` | Row separators inside panels |
+| `--line` | `#28303B` | Panel borders (1 px) |
 | `--line-strong` | `#3A4452` | Focused or selected borders |
 | `--text` | `#E6EAF0` | Main text, values |
 | `--text-dim` | `#97A1AF` | Labels, secondary text |
 | `--text-faint` | `#646E7C` | Hints, units, disabled |
-| `--blue` | `#3D8BEB` | Primary action, selection, "your" presets |
-| `--blue-soft` | `#3D8BEB` at 14 % | Selected row / chip background |
+| `--blue` | `#7FA6D6` | Muted. Only marks what will change (diff values, changed bindings) |
 | `--orange` | `#EE8636` | Featured marker only (section title). Never for actions or backgrounds. |
 | `--ok` | `#3FB07F` | Game closed, file verified, apply done |
 | `--danger` | `#E5534B` | Game running, failed check, destructive actions |
 | `--warn` | `#D9AE4A` | Value clamped, unknown version (blocks writes) |
 
-Dosage: blue = primary button, selection and changed values; that is all. Blue and orange together take less than 5 % of any screen. Orange never sits next to
+Dosage: the UI is grayscale. Blue only on changed values, orange only on the Featured title. Selection = `--panel-raised`. Orange never sits next to
 blue on the same control. Status colors appear only as small dots, icons and text.
 
 ## Fonts (bundled with the app, never from a CDN)
@@ -37,12 +37,12 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 - Spacing grid 4 px; panel padding 16 or 20 px.
 
 ## Components
-- **Primary button**: `--blue` fill, `--bg` text, chamfer, Barlow Condensed uppercase. One per screen.
+- **Primary button**: `--text` fill, `--bg` text, chamfer, Barlow Condensed uppercase. One per screen.
 - **Secondary button**: transparent, 1 px `--line-strong` border, `--text`.
 - **Danger button**: transparent, `--danger` text and border; filled only inside a confirm dialog.
 - **Panel**: `--panel`, 1 px border, title in Barlow Condensed 13 px `--text-dim` uppercase.
 - **Value row**: label left (`--text-dim`), value right (`--text`, tabular). Diff shows `old → new`, new value in `--blue`.
-- **Category chips**: Camera, Keyboard & mouse, Controller, Video. Outline icon + label, filled `--blue-soft` when included.
+- **Category chips**: Camera, Keyboard & mouse, Controller, Video. Outline icon + label, `--panel-raised` when included.
 - **Status** (top bar only): 8 px dot + plain text. Game closed = `--ok`, running = `--danger`, unknown version = `--warn`.
   Elsewhere a blocked action is explained in plain text next to the disabled button. No colored banners.
 - **Labels** (Pro, Auto, Manual...): plain uppercase text in `--text-faint`, no background, no color.
@@ -65,6 +65,8 @@ blue on the same control. Status colors appear only as small dots, icons and tex
   - Controllers: ugly, look stretched. Redraw with real proportions.
   - Colored banners and badges ("The game is running", PRO, FEATURED, blue/red/yellow tags) look AI-made and odd. Go more neutral.
   - Keyboard players need the same treatment: add a clean keyboard + mouse view.
+- 2026-12-21 · v2 review
+  - Too much blue, not pretty. More sober, cleaner. → UI goes grayscale, light primary button, softer row lines.
 
 ## Avoid
 - Purple or generic gradients, glassmorphism, glow, neon.

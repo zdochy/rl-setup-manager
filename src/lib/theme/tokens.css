@@ -3,6 +3,7 @@
   --bg: #0d1015;
   --panel: #151a21;
   --panel-raised: #1c222b;
+  --line-soft: #1e242c;
   --line: #28303b;
   --line-strong: #3a4452;
 
@@ -10,8 +11,7 @@
   --text-dim: #97a1af;
   --text-faint: #646e7c;
 
-  --blue: #3d8beb;
-  --blue-soft: rgb(61 139 235 / 0.14);
+  --blue: #7fa6d6;
   --orange: #ee8636;
   --ok: #3fb07f;
   --danger: #e5534b;
