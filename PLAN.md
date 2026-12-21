@@ -7,7 +7,7 @@ Status: `done` · `now` · `next` · `later`
 | 1a | Skeleton: Tauri + SvelteKit, .gitignore, memory files, CI build, Dependabot | done |
 | 1b | DESIGN.md, tokens, mockups (8 screens + controller sheet). v3 approved | done |
 | 1c | App shell: theme tokens, base components, navigation, all screens as routes | done |
-| 1d | Liquipedia import script. Tested on 3 players; full run waits for OK | now |
+| 1d | Liquipedia import script + first full run (3040 players) | done |
 | 0 | On Matthias's PC, game closed: full backup of settings files, map every setting | later |
 | 2 | Video + keyboard/mouse (ini files) | later |
 | 3 | Camera + controller (save-file decoder, tested on copies first) | later |
