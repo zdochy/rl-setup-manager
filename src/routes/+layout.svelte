@@ -1,0 +1,54 @@
+<script lang="ts">
+  import "../app.css";
+  import type { Snippet } from "svelte";
+  import { onMount } from "svelte";
+  import { page } from "$app/state";
+  import { game } from "$lib/game.svelte";
+  import { titleFor } from "$lib/nav";
+  import Icon from "$lib/components/Icon.svelte";
+  import Sidebar from "$lib/components/Sidebar.svelte";
+  import TopBar from "$lib/components/TopBar.svelte";
+
+  let { children }: { children: Snippet } = $props();
+
+  onMount(() => {
+    game.start();
+    return () => game.stop();
+  });
+</script>
+
+<div class="app">
+  <div class="brand"><Icon name="mark" size={22} /><span>RL Setup Manager</span></div>
+  <TopBar title={titleFor(page.url.pathname)} />
+  <Sidebar />
+  <main>{@render children()}</main>
+</div>
+
+<style>
+  .app {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    grid-template-rows: 48px 1fr;
+    height: 100vh;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 20px;
+    background: var(--panel);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    font: 600 var(--fs-md) / 1 var(--font-display);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  main {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    padding: 24px 28px;
+    overflow-y: auto;
+  }
+</style>
