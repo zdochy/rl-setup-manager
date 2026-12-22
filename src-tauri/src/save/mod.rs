@@ -7,6 +7,7 @@
 pub mod crypto;
 pub mod files;
 pub mod format;
+pub mod guard;
 pub mod settings;
 
 use std::fmt;
@@ -28,6 +29,12 @@ pub enum SaveError {
     Io(String),
     /// A setting that is unknown, out of range, of the wrong type, or whose place in the file is unclear.
     Invalid(String),
+    /// The game is running (or we cannot tell): nothing is read or written.
+    GameNotClosed,
+    /// A format or version we have not mapped. We touch nothing.
+    Unsupported(String),
+    /// Writing failed; the message says what was restored.
+    WriteFailed(String),
     /// No file of the group can be used.
     NoUsableFile,
     /// A property type we have never mapped. We refuse instead of guessing.
@@ -44,6 +51,9 @@ impl fmt::Display for SaveError {
             Self::Malformed(what, at) => write!(f, "malformed save: {what} at byte {at}"),
             Self::Io(e) => write!(f, "file error: {e}"),
             Self::Invalid(why) => write!(f, "invalid setting: {why}"),
+            Self::GameNotClosed => write!(f, "Rocket League is running or its state is unknown"),
+            Self::Unsupported(why) => write!(f, "unsupported save: {why}"),
+            Self::WriteFailed(why) => write!(f, "write failed: {why}"),
             Self::NoUsableFile => write!(f, "no usable save file in the group"),
             Self::UnknownType(t) => write!(f, "unknown property type {t:?}"),
         }
