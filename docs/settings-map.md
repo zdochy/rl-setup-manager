@@ -1,0 +1,100 @@
+# Settings map
+
+Where each Rocket League setting is stored (Epic build, game of 2026-12-22). Found by diffing a backup against
+the files after changing settings in game. No account IDs or names here.
+Status: **confirmed** = pair matches exactly and the field is unambiguous; **by value** = matched by before/after
+values, to be isolated; **ambiguous** = several fields flipped together.
+
+## Files
+| File | Content |
+|---|---|
+| `Config\TAInput.ini` | Key bindings (sections `[Engine.PlayerInput]`, `[TAGame.PlayerInput_TA]`, `[*ControlPreset_X]`). Not changed in step 1, not mapped yet. |
+| `Config\TASystemSettings.ini` | Video (`[SystemSettings]`, `[SystemSettingsBucket*]`: Fullscreen, Bloom, ...). Not changed in step 1, not mapped yet. |
+| `SaveDataEpic\DBE_Production\<id>.save`, `<id>_1.save`, `<id>_2.save` | Per-account profile: camera, controls, gameplay. One file group per account. |
+
+The game rotates the file names: the base `.save` disappeared and `_1`, `_2` were written. Read all files of
+the group and take the newest valid one.
+
+## Save file format (our own reading, from public notes and diffs)
+- 8-byte header: `u32` length of the encrypted data, `u32` checksum. Then the data, AES-256 in ECB mode, no padding.
+- Decrypted: magic `F005BA11 7FFFFFFF`, three `i32` (version-like), `u32` length of the save block (counts itself),
+  the block, then a table of object types (`str` class, `u32` position, `u32` index), zero padding to 16.
+- Block: for each object, marker `FFFFFFFF` then a property list ended by the name `None`.
+- Property: `str name`, `str type`, `i32 size`, `i32 array index`, then the value. Types seen: Bool (1 byte, size 0),
+  Int, Float, QWord, Str, Name, Byte (enum name first), Struct (struct name first), Array (`i32` count first).
+- Strings: `i32` length incl. terminator, Latin-1; negative length = UTF-16.
+
+## Only non-default values are stored
+A field that equals the game default is **absent** from the file (an old value disappears when you set it back to
+the default). To read a setting: absent = default. To write the default: remove the field. A written value is a
+plain float, no scaling. Defaults in the tables are given in brackets.
+
+## Camera: class `TAGame.ProfileCameraSave_TA`
+| Menu setting | Field | Before -> after | Status |
+|---|---|---|---|
+| FOV | `Camera.FOV` | 110 -> 109 | confirmed |
+| Distance | `Camera.Distance` | 300 -> absent (270 = default) | confirmed |
+| Height | `Camera.Height` | 110 -> 120 | confirmed |
+| Angle | `Camera.Pitch` | -6 -> -7 | confirmed |
+| Stiffness | `Camera.Stiffness` | 0.35 -> 0.40 | confirmed |
+| Swivel speed | `Camera.SwivelSpeed` | 4.3 -> 3.8 | confirmed |
+| Transition speed | `Camera.TransitionSpeed` | 1.5 -> 1.4 | confirmed |
+| Demolition transition | `PrespawnLerpSpeed` (top level) | 0.0 -> 0.1 | by value |
+| Respawn transition preview | `DemoSelectLerpTime` (top level) | absent (0.25) -> 0.1 | by value |
+| Respawn switch transition preview | `DemoSelectChangeSpawnTime` (top level) | absent (0.10) -> 0.2 | by value |
+| Free cam acceleration (KBM) | `CameraKBM.CameraAccelRate` (also copied in `Camera.CameraAccelRate`) | absent (5.8) -> 14.6 | confirmed |
+| Free cam deceleration (KBM) | `CameraKBM.CameraDecelRate` (also in `Camera`) | absent (10.8) -> 15.4 | confirmed |
+| Free cam speed (KBM) | `CameraKBM.FreeLookSpeed` (also in `Camera`) | absent (2.5) -> 4.8 | confirmed |
+| Free cam acceleration (controller) | `CameraController.CameraAccelRate` | absent -> 15.6 | confirmed |
+| Free cam deceleration (controller) | `CameraController.CameraDecelRate` | absent -> 15.2 | confirmed |
+| Free cam speed (controller) | `CameraController.FreeLookSpeed` | absent -> 6.6 | confirmed |
+
+`Camera`, `CameraKBM` and `CameraController` are sub-structs (`ProfileCameraSettings`, `ProfileCameraInputSettings`).
+The KBM free cam values are written twice (in `Camera` and in `CameraKBM`); we must write both.
+
+### Camera checkboxes (all flipped together)
+| Menu setting | Field | Before -> after | Status |
+|---|---|---|---|
+| Invert swivel KBM | `CameraKBM.bInvertSwivelPitch` | absent -> 1 | by struct name |
+| Invert swivel controller | `CameraController.bInvertSwivelPitch` | absent -> 1 | by struct name |
+| Free cam only when ball cam off | `bDisableFreeLookInBallCam` (top level) | absent -> 1 | confirmed (only one such field) |
+| Free cam KBM | `CameraKBM.bUnconstrainRotation` | absent -> 1 | ambiguous (also changed in `Camera`) |
+| Free cam controller | `CameraController.bUnconstrainRotation` | absent -> 1 | by struct name |
+| Free cam smoothing KBM | `CameraKBM.bFreeLookSmoothing` | 0 -> absent (default = on) | by struct name |
+| Free cam smoothing controller | unchanged | | |
+
+Also changed, role unknown: top-level `bInvertSwivelPitch` 0 -> absent, and `Camera.bFreeLookSmoothing` 0 -> absent,
+`Camera.bUnconstrainRotation` absent -> 1. These look like legacy copies of the KBM values.
+
+## Controls
+| Menu setting | Class . field | Before -> after | Status |
+|---|---|---|---|
+| Steering sensitivity | `ProfileGamepadSave_TA.SteeringSensitivity` | 3.5 -> 5.8 | confirmed |
+| Aerial sensitivity | `ProfileGamepadSave_TA.AirControlSensitivity` | 5.04 -> 6.44 | confirmed |
+| Controller deadzone | `ProfileGamepadSave_TA.ControllerDeadzone` | 0.30 -> 0.47 | confirmed |
+| Free cam deadzone (controller) | `ProfileGamepadSave_TA.ControllerFreeLookDeadzone` | absent (0.10) -> 0.5 | confirmed |
+| Dodge deadzone | `ProfileGamepadSave_TA.DodgeInputThreshold` | absent (0.80) -> 0.53 | confirmed |
+| Mouse free cam safe zone (KBM) | `ProfilePCSave_TA.MouseFreeLookSafety` | absent (0.10) -> 0.55 | confirmed |
+| Mouse sensitivity | `ProfilePCSave_TA.MouseSensitivity` | absent (10) -> 37 | confirmed |
+| Keyboard accelerated input response | `ProfilePCSave_TA.KeyboardAxisBlendTime` | 0 -> 0.14 | confirmed |
+| Keyboard aerial safety | `ProfilePCSave_TA.bAirPitchSafetyEnabled` | absent (on) -> 0 | confirmed |
+| Vibration | `ProfileControlsSave_TA.ForceFeedbackMode` | enum `ForceFeedbackMode_Disabled` -> absent (Default) | confirmed |
+| Vibration intensity | `ProfileControlsSave_TA.ForceFeedbackScale` | absent (1.0) -> 1.8 | confirmed |
+| Rumble activation delay | `GameplaySettingsSave_TA.PickupActivationBuffer` | absent (0) -> 0.55 | confirmed |
+
+Deadzone shape (Cross/Circle/Square): **no game setting on PC.** No field changed; never write it.
+
+## Noise
+Save counters and timestamps in the root object and a few statistics objects change at every save. Ignore them.
+
+## Still unknown / to isolate next
+1. The three transition settings (`PrespawnLerpSpeed`, `DemoSelectLerpTime`, `DemoSelectChangeSpawnTime`) are matched
+   by value only. Change just "Demolition transition" next, then the two respawn ones one by one.
+2. The seven checkboxes: flip only "Free cam KBM" (to see if `Camera.bUnconstrainRotation` follows it or the
+   controller one), then only "Invert swivel KBM", then only "Invert swivel controller".
+3. Whether the top-level and `Camera` copies matter to the game or are legacy leftovers (test by editing only one).
+4. Defaults: 270 (distance), 0.25, 0.10 and the free cam defaults come from your pre-change values; the other
+   defaults (mouse 10, dodge 0.80, ...) also come from your notes. Check each by setting it back to default.
+5. Video (`TASystemSettings.ini`), one key binding and one controller binding (`TAInput.ini`): not tested yet.
+6. Which of the two newest `.save` files the game reads first, and the checksum (to implement and test on copies
+   before any write).
