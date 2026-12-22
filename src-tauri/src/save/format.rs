@@ -454,6 +454,38 @@ fn write_prop(out: &mut Vec<u8>, p: &Prop) -> Result<(), SaveError> {
     Ok(())
 }
 
+/// Reads the elements of an array of structs (each one a property list), strictly:
+/// the count must be right and every byte must belong to an element.
+pub fn parse_struct_array(count: i32, data: &[u8]) -> Result<Vec<Vec<Prop>>, SaveError> {
+    // The smallest element is an empty property list: the string "None" (9 bytes).
+    let count = usize::try_from(count)
+        .ok()
+        .filter(|c| *c <= data.len() / 9)
+        .ok_or(SaveError::Malformed("array count does not fit its data", 0))?;
+    let mut r = Reader::new(data, 0);
+    let mut items = Vec::with_capacity(count);
+    for _ in 0..count {
+        items.push(read_props(&mut r, 1)?);
+    }
+    if r.remaining() != 0 {
+        return Err(SaveError::Malformed(
+            "bytes left after the last array element",
+            r.pos,
+        ));
+    }
+    Ok(items)
+}
+
+/// The array value holding these struct elements.
+pub fn build_struct_array(items: &[Vec<Prop>]) -> Result<Value, SaveError> {
+    let mut data = Vec::new();
+    for item in items {
+        write_props(&mut data, item)?;
+    }
+    let count = i32::try_from(items.len()).map_err(|_| SaveError::TooLarge(items.len()))?;
+    Ok(Value::Array { count, data })
+}
+
 /// Serializes a tree to the decrypted data, ready for `crypto::seal`.
 pub fn serialize(tree: &SaveTree) -> Result<Vec<u8>, SaveError> {
     let Some(first) = tree.objects.first() else {

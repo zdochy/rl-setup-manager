@@ -88,11 +88,11 @@ Deadzone shape (Cross/Circle/Square): **no game setting on PC.** No field change
 |---|---|---|---|
 | FPS cap | `MaxFPS` (Int) | 240 -> 120 | confirmed |
 
-Only the FPS cap was tested. Other video settings are probably in the same object (to check one by one).
+Only the FPS cap was tested (another account stores `MaxFPS` 10000, probably "uncapped"). Other video settings are probably in the same object (to check one by one).
 
 ## Bindings
-Both are arrays of structs, each with `Action` (name), `Key` (name), `AxisSign`, `PressType`, `Remappable`,
-`Speed`, `bRequired`. Observed values for the last five: `AxisSign_None`, `BPT_Normal`, `Remappable_All`, 0.0, 0.
+Both are arrays of structs, each with, in this order: `Action` (name), `Key` (name), `AxisSign`, `PressType`,
+`Speed`, `bRequired`, `Remappable`. Observed values for the last five: `AxisSign_None`, `BPT_Normal`, `Remappable_All`, 0.0, 0.
 | Device | Field | Class | Change | Status |
 |---|---|---|---|---|
 | Keyboard | `PCBindings` | `ProfilePCSave_TA` | `JumpAlternative`: `None` -> `L`; `ThrottleForward`: `Z` -> `K` | confirmed |
@@ -124,3 +124,10 @@ Save counters and timestamps in the root object and a few statistics objects cha
    Also: a binding with an analog axis (steering, yaw) and a modifier/press type other than normal.
 7. Which of the two newest `.save` files the game reads first, and the checksum (to implement and test on copies
    before any write). Other accounts' save files were not touched in these steps.
+
+## Property order
+The game writes the properties of each object in a fixed order (seen in files it wrote itself). Our writer inserts a
+new property at that place (`ORDER` in `src-tauri/src/save/settings.rs`), and refuses to add one when the file has
+unknown properties where it should go. Order inside the struct `Camera` between `bInvertSwivelPitch`,
+`bUnconstrainRotation` and `bFreeLookSmoothing` is a guess (no file showed them together). Whether the game accepts
+another order is untested.
