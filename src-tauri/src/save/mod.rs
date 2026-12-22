@@ -5,6 +5,7 @@
 //! Everything here is our own code, written from the public facts and our own diffs.
 
 pub mod crypto;
+pub mod format;
 
 use std::fmt;
 
@@ -17,6 +18,12 @@ pub enum SaveError {
     BadChecksum,
     /// The input is larger than we are willing to handle.
     TooLarge(usize),
+    /// The data ends before a field is complete (position of the field).
+    Truncated(usize),
+    /// A field has an impossible or non-canonical value (what, position).
+    Malformed(&'static str, usize),
+    /// A property type we have never mapped. We refuse instead of guessing.
+    UnknownType(String),
 }
 
 impl fmt::Display for SaveError {
@@ -25,6 +32,9 @@ impl fmt::Display for SaveError {
             Self::BadLength(why) => write!(f, "bad save length: {why}"),
             Self::BadChecksum => write!(f, "save checksum mismatch"),
             Self::TooLarge(n) => write!(f, "save data too large ({n} bytes)"),
+            Self::Truncated(at) => write!(f, "save data ends too early at byte {at}"),
+            Self::Malformed(what, at) => write!(f, "malformed save: {what} at byte {at}"),
+            Self::UnknownType(t) => write!(f, "unknown property type {t:?}"),
         }
     }
 }
