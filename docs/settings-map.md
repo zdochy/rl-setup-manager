@@ -8,9 +8,8 @@ values, to be isolated; **ambiguous** = several fields flipped together.
 ## Files
 | File | Content |
 |---|---|
-| `Config\TAInput.ini` | Key bindings (sections `[Engine.PlayerInput]`, `[TAGame.PlayerInput_TA]`, `[*ControlPreset_X]`). Not changed in step 1, not mapped yet. |
-| `Config\TASystemSettings.ini` | Video (`[SystemSettings]`, `[SystemSettingsBucket*]`: Fullscreen, Bloom, ...). Not changed in step 1, not mapped yet. |
-| `SaveDataEpic\DBE_Production\<id>.save`, `<id>_1.save`, `<id>_2.save` | Per-account profile: camera, controls, gameplay. One file group per account. |
+| `Config\TAInput.ini`, `Config\TASystemSettings.ini` | **Unchanged by every setting we changed** (camera, controls, FPS cap, key and pad bindings). The game does not use them for these settings, at least on this Epic build. Do not write them. |
+| `SaveDataEpic\DBE_Production\<id>.save`, `<id>_1.save`, `<id>_2.save` | Per-account profile: camera, controls, gameplay, video (FPS cap), key and pad bindings. One file group per account. |
 
 The game rotates the file names: the base `.save` disappeared and `_1`, `_2` were written. Read all files of
 the group and take the newest valid one.
@@ -84,6 +83,30 @@ Also changed, role unknown: top-level `bInvertSwivelPitch` 0 -> absent, and `Cam
 
 Deadzone shape (Cross/Circle/Square): **no game setting on PC.** No field changed; never write it.
 
+## Video: class `TAGame.VideoSettingsSavePC_TA`
+| Menu setting | Field | Before -> after | Status |
+|---|---|---|---|
+| FPS cap | `MaxFPS` (Int) | 240 -> 120 | confirmed |
+
+Only the FPS cap was tested. Other video settings are probably in the same object (to check one by one).
+
+## Bindings
+Both are arrays of structs, each with `Action` (name), `Key` (name), `AxisSign`, `PressType`, `Remappable`,
+`Speed`, `bRequired`. Observed values for the last five: `AxisSign_None`, `BPT_Normal`, `Remappable_All`, 0.0, 0.
+| Device | Field | Class | Change | Status |
+|---|---|---|---|---|
+| Keyboard | `PCBindings` | `ProfilePCSave_TA` | `JumpAlternative`: `None` -> `L`; `ThrottleForward`: `Z` -> `K` | confirmed |
+| Controller | `GamepadBindings` | `ProfileGamepadSave_TA` | new entries `ThrottleReverse` = `XboxTypeS_B`, `ThrottleForward` = `XboxTypeS_X` | confirmed |
+
+- The entry is edited in place when it exists (keyboard: same count, 17 -> 17). An unbound action is an entry with
+  `Key` = `None`.
+- Controller list: only overridden actions are stored (4 -> 6 entries). Default pad bindings are absent. Key names
+  use the Xbox naming (`XboxTypeS_*`) even for other pads (the game maps them per vendor).
+- The keyboard list holds 17 actions and not all the game's actions (no `ThrottleReverse`, for example), so it
+  looks like overrides plus a few explicit ones. To isolate: reset one key to its default and see if the entry vanishes.
+- Same-key conflicts are not resolved by the file (X is both `SecondaryCamera` and `ThrottleForward` on the pad now).
+  The app must warn about them.
+
 ## Noise
 Save counters and timestamps in the root object and a few statistics objects change at every save. Ignore them.
 
@@ -95,6 +118,9 @@ Save counters and timestamps in the root object and a few statistics objects cha
 3. Whether the top-level and `Camera` copies matter to the game or are legacy leftovers (test by editing only one).
 4. Defaults: 270 (distance), 0.25, 0.10 and the free cam defaults come from your pre-change values; the other
    defaults (mouse 10, dodge 0.80, ...) also come from your notes. Check each by setting it back to default.
-5. Video (`TASystemSettings.ini`), one key binding and one controller binding (`TAInput.ini`): not tested yet.
-6. Which of the two newest `.save` files the game reads first, and the checksum (to implement and test on copies
-   before any write).
+5. Other video settings (resolution, quality, vsync...): same object as `MaxFPS`, not tested. Two or three more
+   (one number, one on/off, one list) before writing video presets.
+6. Keyboard list: are defaults ever stored? Reset `ThrottleForward` to its default key and look.
+   Also: a binding with an analog axis (steering, yaw) and a modifier/press type other than normal.
+7. Which of the two newest `.save` files the game reads first, and the checksum (to implement and test on copies
+   before any write). Other accounts' save files were not touched in these steps.
