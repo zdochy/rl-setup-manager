@@ -1,4 +1,5 @@
 mod game;
+pub mod save;
 
 #[tauri::command]
 fn game_status() -> game::GameStatus {
