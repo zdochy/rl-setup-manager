@@ -5,6 +5,7 @@
 //! Everything here is our own code, written from the public facts and our own diffs.
 
 pub mod crypto;
+pub mod files;
 pub mod format;
 
 use std::fmt;
@@ -22,6 +23,10 @@ pub enum SaveError {
     Truncated(usize),
     /// A field has an impossible or non-canonical value (what, position).
     Malformed(&'static str, usize),
+    /// The disk refused (message of the OS error).
+    Io(String),
+    /// No file of the group can be used.
+    NoUsableFile,
     /// A property type we have never mapped. We refuse instead of guessing.
     UnknownType(String),
 }
@@ -34,6 +39,8 @@ impl fmt::Display for SaveError {
             Self::TooLarge(n) => write!(f, "save data too large ({n} bytes)"),
             Self::Truncated(at) => write!(f, "save data ends too early at byte {at}"),
             Self::Malformed(what, at) => write!(f, "malformed save: {what} at byte {at}"),
+            Self::Io(e) => write!(f, "file error: {e}"),
+            Self::NoUsableFile => write!(f, "no usable save file in the group"),
             Self::UnknownType(t) => write!(f, "unknown property type {t:?}"),
         }
     }

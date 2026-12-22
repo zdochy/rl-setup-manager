@@ -562,6 +562,7 @@ pub(crate) mod fixtures {
                     None,
                     vec![
                         prop("SaveTick", Value::Int(40157)),
+                        prop("SaveTimestamp", Value::Int(1_797_968_126)),
                         prop("Stamp", Value::QWord(u64::MAX - 3)),
                         prop("Ref", Value::Object(-1)),
                         prop("Label", Value::Str("plain text".into())),
