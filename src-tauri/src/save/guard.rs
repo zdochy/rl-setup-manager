@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 pub const SUPPORTED_HEADER: [i32; 3] = [868, 34, 0];
 
 /// The `Version` property of each managed object as we mapped it (`None`: the object has none).
-const VERSIONS: &[(&str, Option<i32>)] = &[
+pub(crate) const VERSIONS: &[(&str, Option<i32>)] = &[
     (settings::CAMERA, Some(1)),
     (settings::GAMEPAD, Some(0)),
     (settings::PC, Some(2)),
@@ -110,8 +110,12 @@ impl OpenGroup {
         &self,
         edits: &[(&'static Field, Option<Value>)],
     ) -> Result<Vec<Planned>, SaveError> {
+        // Oldest save first: files are written in this order, so the newest save also ends
+        // up with the newest modified time and the game's own ordering stays as it was.
+        let mut order: Vec<&files::Loaded> = self.state.loaded.iter().collect();
+        order.sort_by_key(|l| (l.tick.unwrap_or(i64::MIN), l.file.slot));
         let mut out = Vec::new();
-        for l in &self.state.loaded {
+        for l in order {
             let mut tree = l.tree.clone();
             for (field, value) in edits {
                 settings::write(&mut tree, field, value.clone())?;
@@ -416,7 +420,10 @@ mod tests {
         let open = open_group(&g, CLOSED).unwrap();
         let plan = open.plan(&[(fov(), Some(Value::float(109.0)))]).unwrap();
         assert_eq!(plan.len(), 2);
-        for (p, old) in plan.iter().zip(&before) {
+        // `a.save` has tick 2 and `a_2.save` tick 1: the older one comes first.
+        assert!(plan[0].path.ends_with("a_2.save") && plan[1].path.ends_with("a.save"));
+        let planned_old = [before[1].clone(), before[0].clone()];
+        for (p, old) in plan.iter().zip(&planned_old) {
             assert_eq!(&p.old, old);
             assert_ne!(&p.new, old);
             let t = format::parse(&crypto::unseal(&p.new).unwrap()).unwrap();

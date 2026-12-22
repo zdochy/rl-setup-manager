@@ -8,9 +8,9 @@ Status: `done` · `now` · `next` · `later`
 | 1b | DESIGN.md, tokens, mockups (8 screens + controller sheet). v3 approved | done |
 | 1c | App shell: theme tokens, base components, navigation, all screens as routes | done |
 | 1d | Liquipedia import script + first full run (3040 players) | done |
-| 0 | On Matthias's PC, game closed: full backup of settings files, map every setting | later |
-| 2 | Video + keyboard/mouse (ini files) | later |
-| 3 | Camera + controller (save-file decoder, tested on copies first) | later |
+| 0 | On Matthias's PC, game closed: full backup of settings files, map every setting | done (open items in docs/settings-map.md) |
+| 2 | Video + keyboard/mouse: no ini files needed, it is all in the save file (phase 3) | merged into 3 |
+| 3 | Save-file reader/writer (camera, controls, bindings, video), tested on copies | now: core done, live test next |
 | 4 | Controller visual (vendor detection: Xbox / PlayStation / Switch) | later |
 | 5 | Catalog (pros, featured) + share codes | later |
 | 6 | Bug hunt: security review, damaged files, trapped codes, game running | later |

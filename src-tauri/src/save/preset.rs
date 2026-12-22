@@ -1,0 +1,411 @@
+//! Presets: a list of managed fields with the values to write (draft format 0).
+//!
+//! A preset file is untrusted input: it is size-limited, every field must be in our catalog,
+//! every value must fit its field, and nothing in it is ever executed. `present: false`
+//! means "not stored, i.e. the game default": applying it removes the field.
+
+use super::SaveError;
+use super::format::{ByteValue, Value};
+use super::guard::VERSIONS;
+use super::settings::{self, Field, Kind};
+use serde_json::Value as Json;
+
+pub const FORMAT: &str = "rl-setup-manager preset draft 0";
+const MAX_BYTES: usize = 2 * 1024 * 1024;
+const MAX_FIELDS: usize = 200;
+
+#[derive(Debug, Clone)]
+pub struct Preset {
+    pub name: String,
+    pub edits: Vec<(&'static Field, Option<Value>)>,
+}
+
+fn bad<T>(why: impl Into<String>) -> Result<T, SaveError> {
+    Err(SaveError::Invalid(format!("preset: {}", why.into())))
+}
+
+fn hex(s: &str) -> Result<Vec<u8>, SaveError> {
+    if !s.len().is_multiple_of(2) || !s.is_ascii() {
+        return bad("bad hex");
+    }
+    (0..s.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&s[i..i + 2], 16).or_else(|_| bad("bad hex")))
+        .collect()
+}
+
+fn text<'a>(j: &'a Json, key: &str) -> Result<&'a str, SaveError> {
+    match j.get(key) {
+        Some(Json::String(s)) => Ok(s),
+        _ => bad(format!("{key} is missing or not text")),
+    }
+}
+
+fn value_of(field: &Field, j: &Json) -> Result<Value, SaveError> {
+    let kind_name = text(j, "type")?;
+    match (field.kind, kind_name) {
+        (Kind::Float(..), "FloatProperty") => {
+            let raw = hex(text(j, "bits")?)?;
+            let bytes: [u8; 4] = raw
+                .try_into()
+                .or_else(|_| bad("float bits must be 4 bytes"))?;
+            let v = Value::Float(u32::from_le_bytes(bytes));
+            // The readable value must agree with the exact bits.
+            let shown = j.get("value").and_then(Json::as_f64);
+            let exact = f64::from(v.as_f32().unwrap_or(f32::NAN));
+            if !shown.is_some_and(|s| (s - exact).abs() < 1e-5) {
+                return bad(format!("{}: value and bits disagree", field.name));
+            }
+            Ok(v)
+        }
+        (Kind::Bool, "BoolProperty") => match j.get("value").and_then(Json::as_u64) {
+            Some(0) => Ok(Value::Bool(false)),
+            Some(1) => Ok(Value::Bool(true)),
+            _ => bad(format!("{}: bool must be 0 or 1", field.name)),
+        },
+        (Kind::Int(..), "IntProperty") => j
+            .get("value")
+            .and_then(Json::as_i64)
+            .and_then(|v| i32::try_from(v).ok())
+            .map(Value::Int)
+            .ok_or_else(|| SaveError::Invalid(format!("preset: {}: bad integer", field.name))),
+        (Kind::Resolution, "StrProperty") => Ok(Value::Str(text(j, "value")?.to_string())),
+        (Kind::Enum(_), "ByteProperty") => Ok(Value::Byte {
+            enum_name: text(j, "enum")?.to_string(),
+            value: ByteValue::Name(text(j, "value")?.to_string()),
+        }),
+        (Kind::Bindings | Kind::StructArray, "ArrayProperty") => {
+            let raw = hex(text(j, "raw")?)?;
+            if raw.len() < 4 {
+                return bad("array too short");
+            }
+            let count = i32::from_le_bytes([raw[0], raw[1], raw[2], raw[3]]);
+            Ok(Value::Array {
+                count,
+                data: raw[4..].to_vec(),
+            })
+        }
+        _ => bad(format!(
+            "{}: type {kind_name} does not fit this field",
+            field.name
+        )),
+    }
+}
+
+/// Parses and validates a preset file.
+pub fn parse(bytes: &[u8]) -> Result<Preset, SaveError> {
+    if bytes.len() > MAX_BYTES {
+        return Err(SaveError::TooLarge(bytes.len()));
+    }
+    let json: Json = serde_json::from_slice(bytes).or_else(|_| bad("not valid JSON"))?;
+    if text(&json, "format")? != FORMAT {
+        return bad("unknown format");
+    }
+    // The preset must have been made for the object versions we know.
+    let Some(Json::Object(versions)) = json.get("objectVersions") else {
+        return bad("objectVersions is missing");
+    };
+    for (class, expected) in VERSIONS {
+        let found = versions
+            .get(*class)
+            .ok_or_else(|| SaveError::Invalid(format!("preset: no version for {class}")))?;
+        let same = match expected {
+            Some(v) => found.as_i64() == Some(i64::from(*v)),
+            None => found.is_null(),
+        };
+        if !same {
+            return Err(SaveError::Unsupported(format!(
+                "preset was made for another version of {class}"
+            )));
+        }
+    }
+    let Some(Json::Array(list)) = json.get("fields") else {
+        return bad("fields is missing");
+    };
+    if list.len() > MAX_FIELDS {
+        return bad("too many fields");
+    }
+    let mut edits: Vec<(&'static Field, Option<Value>)> = Vec::new();
+    for item in list {
+        let (class, path) = (text(item, "object")?, text(item, "path")?);
+        let Some(field) = settings::find_field(class, path) else {
+            return bad(format!("{class}{path} is not a managed field"));
+        };
+        if edits.iter().any(|(f, _)| std::ptr::eq(*f, field)) {
+            return bad(format!("{class}{path} appears twice"));
+        }
+        let value = match item.get("present") {
+            Some(Json::Bool(false)) => None,
+            Some(Json::Bool(true)) => {
+                let v = value_of(field, item)?;
+                settings::validate(field, &v)?;
+                Some(v)
+            }
+            _ => return bad("present must be true or false"),
+        };
+        edits.push((field, value));
+    }
+    Ok(Preset {
+        name: text(&json, "name")?.chars().take(80).collect(),
+        edits,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::game;
+    use crate::save::files::{self, Platform};
+    use crate::save::format::{self};
+    use crate::save::guard;
+    use crate::save::settings::{CAMERA, FIELDS, PC};
+    use serde_json::json;
+    use std::path::Path;
+
+    fn float_json(class: &str, path: &str, v: f32) -> Json {
+        let bits: String = v.to_le_bytes().iter().map(|b| format!("{b:02x}")).collect();
+        json!({"object": class, "path": path, "present": true, "type": "FloatProperty", "value": v, "bits": bits})
+    }
+
+    fn preset_json(fields: Vec<Json>) -> Json {
+        let mut versions = serde_json::Map::new();
+        for (c, v) in VERSIONS {
+            versions.insert((*c).into(), v.map_or(Json::Null, Json::from));
+        }
+        json!({"format": FORMAT, "name": "t", "objectVersions": versions, "fields": fields})
+    }
+
+    fn parse_json(j: &Json) -> Result<Preset, SaveError> {
+        parse(j.to_string().as_bytes())
+    }
+
+    #[test]
+    fn a_good_preset_parses() {
+        let j = preset_json(vec![
+            float_json(CAMERA, "/Camera/FOV", 109.0),
+            json!({"object": CAMERA, "path": "/Camera/Distance", "present": false}),
+            json!({"object": PC, "path": "/bAirPitchSafetyEnabled", "present": true, "type": "BoolProperty", "value": 0}),
+        ]);
+        let p = parse_json(&j).unwrap();
+        assert_eq!(p.edits.len(), 3);
+        assert_eq!(p.edits[0].1.as_ref().unwrap().as_f32(), Some(109.0));
+        assert_eq!(p.edits[1].1, None);
+        assert_eq!(p.edits[2].1, Some(Value::Bool(false)));
+    }
+
+    #[test]
+    fn hostile_presets_are_refused() {
+        let ok = float_json(CAMERA, "/Camera/FOV", 109.0);
+        let cases: Vec<(&str, Json)> = vec![
+            (
+                "unknown field",
+                preset_json(vec![float_json(CAMERA, "/Camera/Nope", 1.0)]),
+            ),
+            (
+                "unknown class",
+                preset_json(vec![float_json("Evil.Class", "/Camera/FOV", 1.0)]),
+            ),
+            (
+                "out of range",
+                preset_json(vec![float_json(CAMERA, "/Camera/FOV", 500.0)]),
+            ),
+            (
+                "nan",
+                preset_json(vec![
+                    json!({"object": CAMERA, "path": "/Camera/FOV", "present": true, "type": "FloatProperty", "value": 1.0, "bits": "0000c07f"}),
+                ]),
+            ),
+            (
+                "bits and value disagree",
+                preset_json(vec![
+                    json!({"object": CAMERA, "path": "/Camera/FOV", "present": true, "type": "FloatProperty", "value": 90.0, "bits": "0000dc42"}),
+                ]),
+            ),
+            ("duplicate", preset_json(vec![ok.clone(), ok.clone()])),
+            (
+                "wrong type",
+                preset_json(vec![
+                    json!({"object": CAMERA, "path": "/Camera/FOV", "present": true, "type": "IntProperty", "value": 100}),
+                ]),
+            ),
+            (
+                "bad present",
+                preset_json(vec![
+                    json!({"object": CAMERA, "path": "/Camera/FOV", "present": "yes"}),
+                ]),
+            ),
+            (
+                "bad bool",
+                preset_json(vec![
+                    json!({"object": PC, "path": "/bAirPitchSafetyEnabled", "present": true, "type": "BoolProperty", "value": 2}),
+                ]),
+            ),
+            (
+                "bad hex",
+                preset_json(vec![
+                    json!({"object": PC, "path": "/PCBindings", "present": true, "type": "ArrayProperty", "raw": "zz"}),
+                ]),
+            ),
+            (
+                "junk array",
+                preset_json(vec![
+                    json!({"object": PC, "path": "/PCBindings", "present": true, "type": "ArrayProperty", "raw": "0500000001020304"}),
+                ]),
+            ),
+            (
+                "huge count",
+                preset_json(vec![
+                    json!({"object": PC, "path": "/PCBindings", "present": true, "type": "ArrayProperty", "raw": "ffffff7f"}),
+                ]),
+            ),
+        ];
+        for (what, j) in cases {
+            assert!(parse_json(&j).is_err(), "{what} was accepted");
+        }
+        // Wrong format, wrong versions, junk, empty, too big.
+        let mut j = preset_json(vec![ok.clone()]);
+        j["format"] = json!("other");
+        assert!(parse_json(&j).is_err());
+        let mut j = preset_json(vec![ok.clone()]);
+        j["objectVersions"][CAMERA] = json!(9);
+        assert!(matches!(parse_json(&j), Err(SaveError::Unsupported(_))));
+        for junk in [&b""[..], b"{", b"[]", b"null", b"\xff\xfe"] {
+            assert!(parse(junk).is_err());
+        }
+        assert!(matches!(
+            parse(&vec![b' '; MAX_BYTES + 1]),
+            Err(SaveError::TooLarge(_))
+        ));
+        let many: Vec<Json> = (0..=MAX_FIELDS).map(|_| ok.clone()).collect();
+        assert!(parse_json(&preset_json(many)).is_err());
+    }
+
+    fn fmt(v: &Option<Value>) -> String {
+        match v {
+            None => "(absent)".into(),
+            Some(Value::Float(b)) => {
+                format!("{}", (f64::from(f32::from_bits(*b)) * 1e4).round() / 1e4)
+            }
+            Some(Value::Bool(b)) => b.to_string(),
+            Some(Value::Int(i)) => i.to_string(),
+            Some(Value::Str(s)) => s.clone(),
+            Some(Value::Byte {
+                value: ByteValue::Name(n),
+                ..
+            }) => n.clone(),
+            Some(Value::Array { count, data }) => match settings::decode_bindings(*count, data) {
+                Ok(b) => format!(
+                    "{} bindings: {}",
+                    b.len(),
+                    b.iter()
+                        .map(|x| format!("{}={}", x.action, x.key))
+                        .collect::<Vec<_>>()
+                        .join(" ")
+                ),
+                Err(_) => format!("{count} elements"),
+            },
+            Some(other) => format!("{other:?}"),
+        }
+    }
+
+    /// Manual test. `RL_TEST_COPY` = a COPY of the TAGame folder, `RL_TEST_PRESET` = the preset file.
+    /// Applies the preset to the copy only and prints before/after/expected for every field.
+    #[test]
+    fn manual_apply_preset_to_a_copy() {
+        let (Ok(copy), Ok(preset_path)) = (
+            std::env::var("RL_TEST_COPY"),
+            std::env::var("RL_TEST_PRESET"),
+        ) else {
+            return;
+        };
+        let lower = copy.replace('\\', "/").to_lowercase();
+        assert!(
+            !lower.contains("my games/rocket league"),
+            "this is the live game folder"
+        );
+        let preset = parse(&std::fs::read(preset_path).unwrap()).unwrap();
+        let mut groups = files::list_groups(Path::new(&copy)).unwrap();
+        groups.retain(|g| g.platform == Platform::Epic);
+        assert_eq!(groups.len(), 1, "the copy must hold one account group");
+        let group = &groups[0];
+
+        // Round-trip of every file as it is, before anything changes.
+        let open = guard::open_group(group, game::status).unwrap();
+        for l in &open.state().loaded {
+            let plain = crate::save::crypto::unseal(&l.bytes).unwrap();
+            assert_eq!(format::serialize(&l.tree).unwrap(), plain);
+            assert_eq!(crate::save::crypto::seal(&plain).unwrap(), l.bytes);
+        }
+        eprintln!(
+            "ROUND-TRIP before: {} file(s) decode and re-encode to the same bytes",
+            open.state().loaded.len()
+        );
+        eprintln!("PICKED: {}", open.state().reason);
+
+        let before: Vec<Option<Value>> = preset
+            .edits
+            .iter()
+            .map(|(f, _)| open.read(f).unwrap())
+            .collect();
+        let plan = open.plan(&preset.edits).unwrap();
+        let backups = Path::new(&copy).join("backups");
+        guard::commit(&plan, &backups, game::status).unwrap();
+
+        let after_open = guard::open_group(group, game::status).unwrap();
+        eprintln!(
+            "{:<58} {:<24} {:<24} {:<24} OK",
+            "FIELD", "BEFORE", "AFTER", "EXPECTED"
+        );
+        let mut bad = 0;
+        for ((field, want), was) in preset.edits.iter().zip(&before) {
+            let now = after_open.read(field).unwrap();
+            // Expected: the preset value, or absent when it is absent or equals the default.
+            let expected = want
+                .clone()
+                .filter(|v| settings::default_value_of(field).as_ref() != Some(v));
+            let ok = now == expected;
+            bad += usize::from(!ok);
+            let name = format!(
+                "{}{}",
+                field
+                    .class
+                    .trim_start_matches("TAGame.")
+                    .trim_end_matches("_TA"),
+                field.path()
+            );
+            eprintln!(
+                "{name:<58} {:<24.24} {:<24.24} {:<24.24} {}",
+                fmt(was),
+                fmt(&now),
+                fmt(&expected),
+                if ok { "yes" } else { "NO" }
+            );
+        }
+        // Everything outside the managed fields must be untouched, in every file.
+        for (l, a) in open.state().loaded.iter().zip(&after_open.state().loaded) {
+            let strip = |t: &format::SaveTree| {
+                let mut t = t.clone();
+                for f in &FIELDS {
+                    settings::write(&mut t, f, None).ok();
+                }
+                t
+            };
+            assert_eq!(
+                strip(&l.tree),
+                strip(&a.tree),
+                "something outside the managed fields changed"
+            );
+            let plain = crate::save::crypto::unseal(&a.bytes).unwrap();
+            assert_eq!(
+                crate::save::crypto::seal(&format::serialize(&a.tree).unwrap()).unwrap(),
+                a.bytes
+            );
+            assert_eq!(format::serialize(&a.tree).unwrap(), plain);
+        }
+        eprintln!(
+            "ROUND-TRIP after: files decode and re-encode to the same bytes; nothing outside the {} managed fields changed",
+            FIELDS.len()
+        );
+        assert_eq!(bad, 0, "{bad} field(s) differ from what was expected");
+    }
+}

@@ -8,6 +8,7 @@ pub mod crypto;
 pub mod files;
 pub mod format;
 pub mod guard;
+pub mod preset;
 pub mod settings;
 
 use std::fmt;

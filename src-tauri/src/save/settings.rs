@@ -57,7 +57,7 @@ impl Field {
         }
     }
 
-    fn default_value(&self) -> Option<Value> {
+    pub(crate) fn default_value(&self) -> Option<Value> {
         match self.default {
             Default::Unknown => None,
             Default::Float(v) => Some(Value::float(v)),
@@ -394,6 +394,11 @@ const INPUTS: [Field; 12] = {
 
 pub fn find_field(class: &str, path: &str) -> Option<&'static Field> {
     FIELDS.iter().find(|f| f.class == class && f.path() == path)
+}
+
+/// The default of a field, when we know it.
+pub fn default_value_of(field: &Field) -> Option<Value> {
+    field.default_value()
 }
 
 // ---------------------------------------------------------------- order in the file
