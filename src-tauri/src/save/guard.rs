@@ -139,6 +139,28 @@ impl OpenGroup {
     }
 }
 
+/// Plans putting backed-up files back over the live ones (`live path`, `backup bytes`).
+/// Every backup is checked like any save file; the oldest save is written first.
+pub fn plan_restore(items: &[(PathBuf, Vec<u8>)]) -> Result<Vec<Planned>, SaveError> {
+    let mut checked = Vec::new();
+    for (path, bytes) in items {
+        let tree = format::parse(&crypto::unseal(bytes)?)?;
+        check_tree(&tree)?;
+        let tick = files::save_tick(&tree);
+        let old = fs::read(path).map_err(|e| io(&e))?;
+        checked.push((
+            tick,
+            Planned {
+                path: path.clone(),
+                old,
+                new: bytes.clone(),
+            },
+        ));
+    }
+    checked.sort_by_key(|(tick, p)| (tick.unwrap_or(i64::MIN), p.path.clone()));
+    Ok(checked.into_iter().map(|(_, p)| p).collect())
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Planned {
     pub path: PathBuf,
@@ -256,63 +278,10 @@ mod tests {
     use super::*;
     use crate::save::files::list_groups;
     use crate::save::format::fixtures::*;
-    use crate::save::settings::{CAMERA, FIELDS, PC, find_field};
-    use std::sync::atomic::{AtomicU32, Ordering};
+    use crate::save::settings::{CAMERA, FIELDS, find_field};
+    use crate::save::testkit::*;
 
     const CLOSED: fn() -> GameStatus = || GameStatus::Closed;
-
-    struct TempDir(PathBuf);
-    impl TempDir {
-        fn new() -> Self {
-            static N: AtomicU32 = AtomicU32::new(0);
-            let d = std::env::temp_dir().join(format!(
-                "rlsm-guard-{}-{}",
-                std::process::id(),
-                N.fetch_add(1, Ordering::Relaxed)
-            ));
-            fs::create_dir_all(&d).unwrap();
-            Self(d)
-        }
-        fn saves(&self) -> PathBuf {
-            let d = self.0.join("SaveDataEpic").join("DBE_Production");
-            fs::create_dir_all(&d).unwrap();
-            d
-        }
-    }
-    impl Drop for TempDir {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
-
-    /// A tree the guard accepts: the six managed objects with their mapped versions.
-    fn good_tree(tick: i32) -> SaveTree {
-        let mut t = sample_tree();
-        t.header = SUPPORTED_HEADER;
-        t.objects = vec![object(None, vec![prop("SaveTick", Value::Int(tick))])];
-        for (class, version) in VERSIONS {
-            let mut props = Vec::new();
-            if class == &PC {
-                props.push(prop("PCBindings", settings::encode_bindings(&[]).unwrap()));
-            }
-            if let Some(v) = version {
-                props.push(prop("Version", Value::Int(*v)));
-            }
-            t.objects.push(object(Some(class), props));
-        }
-        t
-    }
-
-    fn file_of(t: &SaveTree) -> Vec<u8> {
-        crypto::seal(&format::serialize(t).unwrap()).unwrap()
-    }
-
-    fn write_group(dir: &TempDir, trees: &[(&str, SaveTree)]) -> Group {
-        for (name, t) in trees {
-            fs::write(dir.saves().join(name), file_of(t)).unwrap();
-        }
-        list_groups(&dir.0).unwrap().remove(0)
-    }
 
     #[test]
     fn only_closed_passes() {

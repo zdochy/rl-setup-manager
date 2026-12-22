@@ -8,7 +8,7 @@ use super::SaveError;
 use super::format::{ByteValue, Value};
 use super::guard::VERSIONS;
 use super::settings::{self, Field, Kind};
-use serde_json::Value as Json;
+use serde_json::{Value as Json, json};
 
 pub const FORMAT: &str = "rl-setup-manager preset draft 0";
 const MAX_BYTES: usize = 2 * 1024 * 1024;
@@ -151,6 +151,80 @@ pub fn parse(bytes: &[u8]) -> Result<Preset, SaveError> {
     })
 }
 
+fn to_hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+/// A short readable form of a value, for lists and diffs. `None` is "not stored" (the default).
+pub fn describe(v: &Option<Value>) -> String {
+    match v {
+        None => "(default)".into(),
+        Some(Value::Float(b)) => format!("{}", (f64::from(f32::from_bits(*b)) * 1e4).round() / 1e4),
+        Some(Value::Bool(b)) => b.to_string(),
+        Some(Value::Int(i)) => i.to_string(),
+        Some(Value::Str(s)) => s.clone(),
+        Some(Value::Byte {
+            value: ByteValue::Name(n),
+            ..
+        }) => n.clone(),
+        Some(Value::Array { count, data }) => match settings::decode_bindings(*count, data) {
+            Ok(b) => format!("{} bindings", b.len()),
+            Err(_) => format!("{count} elements"),
+        },
+        Some(other) => format!("{other:?}"),
+    }
+}
+
+fn value_json(v: &Value) -> Json {
+    match v {
+        Value::Float(b) => {
+            json!({"type": "FloatProperty", "value": f64::from(f32::from_bits(*b)), "bits": to_hex(&b.to_le_bytes())})
+        }
+        Value::Bool(b) => json!({"type": "BoolProperty", "value": u8::from(*b)}),
+        Value::Int(i) => json!({"type": "IntProperty", "value": i}),
+        Value::Str(s) => json!({"type": "StrProperty", "value": s}),
+        Value::Byte {
+            enum_name,
+            value: ByteValue::Name(n),
+        } => json!({"type": "ByteProperty", "enum": enum_name, "value": n}),
+        Value::Array { count, data } => {
+            let mut raw = count.to_le_bytes().to_vec();
+            raw.extend_from_slice(data);
+            json!({"type": "ArrayProperty", "raw": to_hex(&raw)})
+        }
+        _ => Json::Null,
+    }
+}
+
+/// Writes the managed fields of a save as a preset file (the text, ready to store).
+/// A field that is not stored becomes `present: false`.
+pub fn export(tree: &super::format::SaveTree, name: &str) -> Result<String, SaveError> {
+    let mut fields = Vec::new();
+    for field in &settings::FIELDS {
+        let mut item = serde_json::Map::new();
+        item.insert("object".into(), field.class.into());
+        item.insert("path".into(), field.path().into());
+        match settings::read(tree, field)? {
+            None => {
+                item.insert("present".into(), false.into());
+            }
+            Some(v) => {
+                item.insert("present".into(), true.into());
+                if let Json::Object(m) = value_json(&v) {
+                    item.extend(m);
+                }
+            }
+        }
+        fields.push(Json::Object(item));
+    }
+    let mut versions = serde_json::Map::new();
+    for (c, v) in VERSIONS {
+        versions.insert((*c).into(), v.map_or(Json::Null, Json::from));
+    }
+    let doc = json!({"format": FORMAT, "name": name, "objectVersions": versions, "fields": fields});
+    serde_json::to_string_pretty(&doc).or_else(|_| bad("cannot write the preset"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -159,7 +233,6 @@ mod tests {
     use crate::save::format::{self};
     use crate::save::guard;
     use crate::save::settings::{CAMERA, FIELDS, PC};
-    use serde_json::json;
     use std::path::Path;
 
     fn float_json(class: &str, path: &str, v: f32) -> Json {
@@ -177,6 +250,26 @@ mod tests {
 
     fn parse_json(j: &Json) -> Result<Preset, SaveError> {
         parse(j.to_string().as_bytes())
+    }
+
+    #[test]
+    fn export_then_parse_gives_the_same_values() {
+        let mut t = crate::save::testkit::good_tree(1);
+        let fov = settings::find_field(CAMERA, "/Camera/FOV").unwrap();
+        settings::write(&mut t, fov, Some(Value::float(109.0))).unwrap();
+        let text = export(&t, "mine").unwrap();
+        let p = parse(text.as_bytes()).unwrap();
+        assert_eq!(p.name, "mine");
+        assert_eq!(p.edits.len(), FIELDS.len());
+        for (f, v) in &p.edits {
+            assert_eq!(
+                *v,
+                settings::read(&t, f).unwrap(),
+                "{}{}",
+                f.class,
+                f.path()
+            );
+        }
     }
 
     #[test]
@@ -281,31 +374,7 @@ mod tests {
     }
 
     fn fmt(v: &Option<Value>) -> String {
-        match v {
-            None => "(absent)".into(),
-            Some(Value::Float(b)) => {
-                format!("{}", (f64::from(f32::from_bits(*b)) * 1e4).round() / 1e4)
-            }
-            Some(Value::Bool(b)) => b.to_string(),
-            Some(Value::Int(i)) => i.to_string(),
-            Some(Value::Str(s)) => s.clone(),
-            Some(Value::Byte {
-                value: ByteValue::Name(n),
-                ..
-            }) => n.clone(),
-            Some(Value::Array { count, data }) => match settings::decode_bindings(*count, data) {
-                Ok(b) => format!(
-                    "{} bindings: {}",
-                    b.len(),
-                    b.iter()
-                        .map(|x| format!("{}={}", x.action, x.key))
-                        .collect::<Vec<_>>()
-                        .join(" ")
-                ),
-                Err(_) => format!("{count} elements"),
-            },
-            Some(other) => format!("{other:?}"),
-        }
+        describe(v)
     }
 
     /// Manual test. `RL_TEST_COPY` = a COPY of the TAGame folder, `RL_TEST_PRESET` = the preset file.

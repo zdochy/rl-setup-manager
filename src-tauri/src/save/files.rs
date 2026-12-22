@@ -147,6 +147,16 @@ pub fn list_groups(tagame: &Path) -> Result<Vec<Group>, SaveError> {
     Ok(groups)
 }
 
+/// The save counter of the root object, when it has one.
+pub fn save_tick(tree: &format::SaveTree) -> Option<i64> {
+    tree.objects.first().and_then(|root| {
+        root.props.iter().find_map(|p| match (&*p.name, &p.value) {
+            ("SaveTick", Value::Int(t)) => Some(i64::from(*t)),
+            _ => None,
+        })
+    })
+}
+
 fn read_one(file: &GroupFile) -> Result<Loaded, SaveError> {
     let meta = fs::metadata(&file.path).map_err(|e| io_err(&e))?;
     // Refuse before reading: a huge file must not be loaded to find out it is bad.
@@ -157,12 +167,7 @@ fn read_one(file: &GroupFile) -> Result<Loaded, SaveError> {
     }
     let bytes = fs::read(&file.path).map_err(|e| io_err(&e))?;
     let tree = format::parse(&crypto::unseal(&bytes)?)?;
-    let tick = tree.objects.first().and_then(|root| {
-        root.props.iter().find_map(|p| match (&*p.name, &p.value) {
-            ("SaveTick", Value::Int(t)) => Some(i64::from(*t)),
-            _ => None,
-        })
-    });
+    let tick = save_tick(&tree);
     Ok(Loaded {
         file: file.clone(),
         bytes,

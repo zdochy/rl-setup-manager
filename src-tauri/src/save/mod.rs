@@ -10,6 +10,8 @@ pub mod format;
 pub mod guard;
 pub mod preset;
 pub mod settings;
+#[cfg(test)]
+pub(crate) mod testkit;
 
 use std::fmt;
 

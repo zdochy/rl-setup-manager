@@ -1,0 +1,689 @@
+//! What the front may ask. Every function here is plain Rust over explicit folders, so it is
+//! tested without a window. The front never sees a path to the game: it names an account
+//! (as listed here), a preset file and a backup, and this module resolves them.
+//!
+//! Every read and write goes through `save::guard`: game closed, formats and versions as
+//! mapped, backup first, verify after, restore on failure.
+
+use crate::game::GameStatus;
+use crate::save::SaveError;
+use crate::save::files::{self, Group, Platform};
+use crate::save::guard::{self, OpenGroup};
+use crate::save::preset;
+use crate::save::settings::{self, Field};
+use serde::Serialize;
+use std::fs;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+const MAX_PRESET_BYTES: u64 = 2 * 1024 * 1024;
+const PRESET_SUFFIX: &str = ".preset.json";
+
+/// Where things are. `tagame` is `Documents\My Games\Rocket League\TAGame`, `data` is
+/// `Documents\RL Setup Manager` (presets and backups live there, outside the game folder).
+#[derive(Debug, Clone)]
+pub struct Env {
+    pub tagame: PathBuf,
+    pub data: PathBuf,
+}
+
+impl Env {
+    pub fn from_documents(documents: &Path) -> Self {
+        Self {
+            tagame: documents
+                .join("My Games")
+                .join("Rocket League")
+                .join("TAGame"),
+            data: documents.join("RL Setup Manager"),
+        }
+    }
+    fn presets(&self) -> PathBuf {
+        self.data.join("presets")
+    }
+    fn backups(&self) -> PathBuf {
+        self.data.join("backups")
+    }
+}
+
+type Status<'a> = &'a dyn Fn() -> GameStatus;
+
+fn err(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+// ---------------------------------------------------------------- accounts
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct FileInfo {
+    pub slot: u32,
+    pub tick: Option<i64>,
+    pub picked: bool,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct AccountInfo {
+    /// Opaque name to pass back to the other calls.
+    pub account: String,
+    pub platform: &'static str,
+    /// `false` when we refuse to touch it (other format or versions, unreadable file).
+    pub usable: bool,
+    /// Why it is not usable, or why a file was picked, in plain words.
+    pub note: String,
+    pub files: Vec<FileInfo>,
+}
+
+fn platform_name(p: Platform) -> &'static str {
+    match p {
+        Platform::Epic => "epic",
+        Platform::Steam => "steam",
+    }
+}
+
+fn find_group(env: &Env, account: &str) -> Result<Group, String> {
+    files::list_groups(&env.tagame)
+        .map_err(err)?
+        .into_iter()
+        .find(|g| g.account == account)
+        .ok_or_else(|| "this account was not found".to_string())
+}
+
+fn open(env: &Env, account: &str, status: Status) -> Result<(Group, OpenGroup), String> {
+    let group = find_group(env, account)?;
+    let open = guard::open_group(&group, status).map_err(err)?;
+    Ok((group, open))
+}
+
+/// Lists the accounts that have save files. Needs the game closed (it reads the files).
+pub fn accounts(env: &Env, status: Status) -> Result<Vec<AccountInfo>, String> {
+    let mut out = Vec::new();
+    for group in files::list_groups(&env.tagame).map_err(err)? {
+        let (usable, note, files) = match guard::open_group(&group, status) {
+            Ok(open) => {
+                let st = open.state();
+                let files = st
+                    .loaded
+                    .iter()
+                    .enumerate()
+                    .map(|(i, l)| FileInfo {
+                        slot: l.file.slot,
+                        tick: l.tick,
+                        picked: i == st.picked,
+                    })
+                    .collect();
+                (true, st.reason.clone(), files)
+            }
+            Err(SaveError::GameNotClosed) => return Err(err(SaveError::GameNotClosed)),
+            Err(e) => (false, err(e), Vec::new()),
+        };
+        out.push(AccountInfo {
+            account: group.account.clone(),
+            platform: platform_name(group.platform),
+            usable,
+            note,
+            files,
+        });
+    }
+    Ok(out)
+}
+
+// ---------------------------------------------------------------- reading settings
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct FieldView {
+    /// `class` + `path`, the name used in presets.
+    pub id: String,
+    /// Readable value, or "(default)" when the file stores nothing.
+    pub value: String,
+    pub stored: bool,
+}
+
+fn id_of(f: &Field) -> String {
+    format!("{}{}", f.class, f.path())
+}
+
+/// The managed settings of the account's newest file.
+pub fn current(env: &Env, account: &str, status: Status) -> Result<Vec<FieldView>, String> {
+    let (_, open) = open(env, account, status)?;
+    settings::FIELDS
+        .iter()
+        .map(|f| {
+            let v = open.read(f).map_err(err)?;
+            Ok(FieldView {
+                id: id_of(f),
+                value: preset::describe(&v),
+                stored: v.is_some(),
+            })
+        })
+        .collect()
+}
+
+// ---------------------------------------------------------------- presets
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct PresetInfo {
+    pub file: String,
+    pub name: String,
+    pub fields: usize,
+    /// Set when the file is refused; the other fields are then empty.
+    pub problem: Option<String>,
+}
+
+/// A preset file name must be plain: no folders, no `..`, only safe characters.
+fn check_preset_file(file: &str) -> Result<(), String> {
+    let stem = file.strip_suffix(PRESET_SUFFIX).unwrap_or("");
+    let ok = !stem.is_empty()
+        && stem.len() <= 80
+        && !stem.starts_with('.')
+        && stem
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_' | '-' | '.'));
+    if ok {
+        Ok(())
+    } else {
+        Err("not a valid preset file name".into())
+    }
+}
+
+fn read_preset(env: &Env, file: &str) -> Result<preset::Preset, String> {
+    check_preset_file(file)?;
+    let mut bytes = Vec::new();
+    fs::File::open(env.presets().join(file))
+        .and_then(|f| f.take(MAX_PRESET_BYTES + 1).read_to_end(&mut bytes))
+        .map_err(err)?;
+    preset::parse(&bytes).map_err(err)
+}
+
+/// The presets in the presets folder. A bad one is listed with its problem, never hidden.
+pub fn presets(env: &Env) -> Result<Vec<PresetInfo>, String> {
+    let Ok(dir) = fs::read_dir(env.presets()) else {
+        return Ok(Vec::new());
+    };
+    let mut names: Vec<String> = dir
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_file()))
+        .filter_map(|e| e.file_name().into_string().ok())
+        .filter(|n| n.ends_with(PRESET_SUFFIX))
+        .collect();
+    names.sort();
+    Ok(names
+        .into_iter()
+        .map(|file| match read_preset(env, &file) {
+            Ok(p) => PresetInfo {
+                file,
+                name: p.name,
+                fields: p.edits.len(),
+                problem: None,
+            },
+            Err(e) => PresetInfo {
+                file,
+                name: String::new(),
+                fields: 0,
+                problem: Some(e),
+            },
+        })
+        .collect())
+}
+
+/// Saves the account's current managed settings as a new preset. Never overwrites.
+pub fn save_current_as_preset(
+    env: &Env,
+    account: &str,
+    name: &str,
+    status: Status,
+) -> Result<String, String> {
+    let name = name.trim();
+    let file = format!("{name}{PRESET_SUFFIX}");
+    check_preset_file(&file)?;
+    let (_, open) = open(env, account, status)?;
+    let text = preset::export(&open.state().picked().tree, name).map_err(err)?;
+    fs::create_dir_all(env.presets()).map_err(err)?;
+    let mut f = fs::File::options()
+        .write(true)
+        .create_new(true)
+        .open(env.presets().join(&file))
+        .map_err(|e| {
+            if e.kind() == std::io::ErrorKind::AlreadyExists {
+                "a preset with this name already exists".to_string()
+            } else {
+                err(e)
+            }
+        })?;
+    std::io::Write::write_all(&mut f, text.as_bytes()).map_err(err)?;
+    Ok(file)
+}
+
+// ---------------------------------------------------------------- apply
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct DiffRow {
+    pub id: String,
+    pub current: String,
+    pub new: String,
+}
+
+type Edits = Vec<(&'static Field, Option<crate::save::format::Value>)>;
+
+/// The edits of a preset that would change this account: a value equal to the default
+/// counts as "not stored".
+fn changes(open: &OpenGroup, p: &preset::Preset) -> Result<(Edits, Vec<DiffRow>), String> {
+    let (mut edits, mut rows) = (Vec::new(), Vec::new());
+    for (field, want) in &p.edits {
+        let want = want
+            .clone()
+            .filter(|v| settings::default_value_of(field).as_ref() != Some(v));
+        let now = open.read(field).map_err(err)?;
+        if now != want {
+            rows.push(DiffRow {
+                id: id_of(field),
+                current: preset::describe(&now),
+                new: preset::describe(&want),
+            });
+            edits.push((*field, want));
+        }
+    }
+    Ok((edits, rows))
+}
+
+/// What applying the preset would change. Writes nothing.
+pub fn preview(
+    env: &Env,
+    account: &str,
+    file: &str,
+    status: Status,
+) -> Result<Vec<DiffRow>, String> {
+    let p = read_preset(env, file)?;
+    let (_, open) = open(env, account, status)?;
+    changes(&open, &p).map(|(_, rows)| rows)
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct ApplyReport {
+    pub changed: usize,
+    /// Backup id to give to `restore`; empty when nothing had to change.
+    pub backup: String,
+}
+
+/// Days since 1970-01-01 to a civil date (proleptic Gregorian).
+fn civil(days: i64) -> (i64, i64, i64) {
+    let z = days + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let d = doy - (153 * mp + 2) / 5 + 1;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(m <= 2), m, d)
+}
+
+fn stamp() -> String {
+    let secs = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs()) as i64;
+    let (y, m, d) = civil(secs.div_euclid(86_400));
+    let t = secs.rem_euclid(86_400);
+    format!(
+        "{y:04}{m:02}{d:02}-{:02}{:02}{:02}",
+        t / 3600,
+        t % 3600 / 60,
+        t % 60
+    )
+}
+
+/// A backup id that does not exist yet (a second one in the same second gets `-2`, `-3`).
+fn fresh_backup_id(env: &Env) -> String {
+    let base = stamp();
+    let mut id = base.clone();
+    let mut n = 1;
+    while env.backups().join(&id).exists() {
+        n += 1;
+        id = format!("{base}-{n}");
+    }
+    id
+}
+
+/// Applies a preset to the account: every file of the group, backup first.
+pub fn apply(env: &Env, account: &str, file: &str, status: Status) -> Result<ApplyReport, String> {
+    let p = read_preset(env, file)?;
+    let (_, open) = open(env, account, status)?;
+    let (edits, _) = changes(&open, &p)?;
+    if edits.is_empty() {
+        return Ok(ApplyReport {
+            changed: 0,
+            backup: String::new(),
+        });
+    }
+    let plan = open.plan(&edits).map_err(err)?;
+    let backup = fresh_backup_id(env);
+    guard::commit(&plan, &env.backups().join(&backup), status).map_err(err)?;
+    Ok(ApplyReport {
+        changed: edits.len(),
+        backup,
+    })
+}
+
+// ---------------------------------------------------------------- backups
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct BackupInfo {
+    pub id: String,
+    pub files: usize,
+}
+
+fn valid_backup_id(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 40 && id.chars().all(|c| c.is_ascii_digit() || c == '-')
+}
+
+/// The backups made by `apply`, newest first.
+pub fn backups(env: &Env) -> Result<Vec<BackupInfo>, String> {
+    let Ok(dir) = fs::read_dir(env.backups()) else {
+        return Ok(Vec::new());
+    };
+    let mut out: Vec<BackupInfo> = dir
+        .filter_map(Result::ok)
+        .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+        .filter_map(|e| {
+            let id = e
+                .file_name()
+                .into_string()
+                .ok()
+                .filter(|i| valid_backup_id(i))?;
+            let files = fs::read_dir(e.path())
+                .ok()?
+                .filter_map(Result::ok)
+                .filter(|f| f.file_name().to_string_lossy().ends_with(".save.bak"))
+                .count();
+            Some(BackupInfo { id, files })
+        })
+        .collect();
+    out.sort_by(|a, b| b.id.cmp(&a.id));
+    Ok(out)
+}
+
+/// Puts a backup back (after making a new backup of what is there now).
+pub fn restore(env: &Env, id: &str, status: Status) -> Result<usize, String> {
+    if !valid_backup_id(id) {
+        return Err("not a valid backup id".into());
+    }
+    let dir = env.backups().join(id);
+    let live: Vec<PathBuf> = files::list_groups(&env.tagame)
+        .map_err(err)?
+        .into_iter()
+        .flat_map(|g| g.files.into_iter().map(|f| f.path))
+        .collect();
+    let mut items = Vec::new();
+    for entry in fs::read_dir(&dir).map_err(err)?.filter_map(Result::ok) {
+        let name = entry.file_name().to_string_lossy().into_owned();
+        let Some(original) = name.strip_suffix(".bak") else {
+            continue;
+        };
+        let Some(target) = live
+            .iter()
+            .find(|p| p.file_name().is_some_and(|n| n == original))
+        else {
+            return Err(format!(
+                "the file {original} is not in the game folder any more"
+            ));
+        };
+        let bytes = fs::read(entry.path()).map_err(err)?;
+        items.push((target.clone(), bytes));
+    }
+    if items.is_empty() {
+        return Err("this backup holds no save file".into());
+    }
+    let plan = guard::plan_restore(&items).map_err(err)?;
+    guard::commit(&plan, &env.backups().join(fresh_backup_id(env)), status).map_err(err)?;
+    Ok(plan.len())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::save::format::Value;
+    use crate::save::settings::{CAMERA, find_field};
+    use crate::save::testkit::*;
+    use std::sync::atomic::{AtomicU32, Ordering};
+
+    const CLOSED: fn() -> GameStatus = || GameStatus::Closed;
+
+    /// A fake Documents folder with one account of two synthetic files.
+    struct Fixture {
+        dir: TempDir,
+        env: Env,
+        account: String,
+    }
+
+    fn fixture() -> Fixture {
+        static N: AtomicU32 = AtomicU32::new(0);
+        let dir = TempDir::new();
+        let g = write_group(
+            &dir,
+            &[("acc.save", good_tree(2)), ("acc_2.save", good_tree(1))],
+        );
+        let data = std::env::temp_dir().join(format!(
+            "rlsm-data-{}-{}",
+            std::process::id(),
+            N.fetch_add(1, Ordering::Relaxed)
+        ));
+        Fixture {
+            env: Env {
+                tagame: dir.0.clone(),
+                data,
+            },
+            account: g.account,
+            dir,
+        }
+    }
+
+    impl Drop for Fixture {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.env.data);
+            let _ = &self.dir;
+        }
+    }
+
+    fn fov_preset(env: &Env, name: &str, value: f32) {
+        let mut t = good_tree(1);
+        let f = find_field(CAMERA, "/Camera/FOV").unwrap();
+        settings::write(&mut t, f, Some(Value::float(value))).unwrap();
+        fs::create_dir_all(env.presets()).unwrap();
+        fs::write(
+            env.presets().join(format!("{name}{PRESET_SUFFIX}")),
+            preset::export(&t, name).unwrap(),
+        )
+        .unwrap();
+    }
+
+    fn fov(env: &Env, account: &str) -> String {
+        current(env, account, &CLOSED)
+            .unwrap()
+            .into_iter()
+            .find(|f| f.id.ends_with("/Camera/FOV"))
+            .unwrap()
+            .value
+    }
+
+    #[test]
+    fn accounts_and_current_settings_are_listed() {
+        let fx = fixture();
+        let a = accounts(&fx.env, &CLOSED).unwrap();
+        assert_eq!(a.len(), 1);
+        assert!(a[0].usable && a[0].files.len() == 2);
+        assert_eq!(a[0].files.iter().filter(|f| f.picked).count(), 1);
+        let cur = current(&fx.env, &fx.account, &CLOSED).unwrap();
+        assert_eq!(cur.len(), settings::FIELDS.len());
+        assert_eq!(fov(&fx.env, &fx.account), "(default)");
+        assert!(current(&fx.env, "nobody", &CLOSED).is_err());
+    }
+
+    #[test]
+    fn a_running_or_unknown_game_blocks_everything() {
+        let fx = fixture();
+        fov_preset(&fx.env, "p", 100.0);
+        for s in [GameStatus::Running, GameStatus::Unknown] {
+            let st = move || s;
+            assert!(accounts(&fx.env, &st).is_err());
+            assert!(current(&fx.env, &fx.account, &st).is_err());
+            assert!(preview(&fx.env, &fx.account, "p.preset.json", &st).is_err());
+            assert!(apply(&fx.env, &fx.account, "p.preset.json", &st).is_err());
+            assert!(restore(&fx.env, "20260101-000000", &st).is_err());
+        }
+        assert_eq!(fov(&fx.env, &fx.account), "(default)");
+    }
+
+    #[test]
+    fn preview_apply_backup_and_restore() {
+        let fx = fixture();
+        fov_preset(&fx.env, "wide", 100.0);
+        let list = presets(&fx.env).unwrap();
+        assert_eq!(list.len(), 1);
+        assert!(list[0].problem.is_none() && list[0].fields == settings::FIELDS.len());
+
+        let rows = preview(&fx.env, &fx.account, "wide.preset.json", &CLOSED).unwrap();
+        assert_eq!(rows.len(), 1, "only FOV differs");
+        assert_eq!(
+            (rows[0].current.as_str(), rows[0].new.as_str()),
+            ("(default)", "100")
+        );
+        assert_eq!(
+            fov(&fx.env, &fx.account),
+            "(default)",
+            "preview writes nothing"
+        );
+
+        let report = apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED).unwrap();
+        assert_eq!(report.changed, 1);
+        assert_eq!(fov(&fx.env, &fx.account), "100");
+        // Applying again changes nothing and makes no backup.
+        let again = apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED).unwrap();
+        assert_eq!(
+            again,
+            ApplyReport {
+                changed: 0,
+                backup: String::new()
+            }
+        );
+        assert_eq!(
+            backups(&fx.env).unwrap(),
+            vec![BackupInfo {
+                id: report.backup.clone(),
+                files: 2
+            }]
+        );
+
+        assert_eq!(restore(&fx.env, &report.backup, &CLOSED).unwrap(), 2);
+        assert_eq!(fov(&fx.env, &fx.account), "(default)");
+        // Restoring made a backup of the state it replaced.
+        assert_eq!(backups(&fx.env).unwrap().len(), 2);
+    }
+
+    #[test]
+    fn current_settings_can_be_saved_as_a_preset_once() {
+        let fx = fixture();
+        fov_preset(&fx.env, "wide", 100.0);
+        apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED).unwrap();
+        let file = save_current_as_preset(&fx.env, &fx.account, "my setup", &CLOSED).unwrap();
+        assert_eq!(file, "my setup.preset.json");
+        assert!(save_current_as_preset(&fx.env, &fx.account, "my setup", &CLOSED).is_err());
+        assert!(
+            preview(&fx.env, &fx.account, &file, &CLOSED)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn names_from_the_front_are_never_paths() {
+        let fx = fixture();
+        fov_preset(&fx.env, "ok", 100.0);
+        for bad in [
+            "../x.preset.json",
+            "a/b.preset.json",
+            "a\\b.preset.json",
+            ".preset.json",
+            "x.json",
+            "..preset.json",
+            "C:\\x.preset.json",
+            "a\0b.preset.json",
+        ] {
+            assert!(
+                preview(&fx.env, &fx.account, bad, &CLOSED).is_err(),
+                "{bad}"
+            );
+        }
+        for bad in ["", "../x", "a/b", "a\\b", ".hidden", "x\0"] {
+            assert!(
+                save_current_as_preset(&fx.env, &fx.account, bad, &CLOSED).is_err(),
+                "{bad:?}"
+            );
+        }
+        for bad in ["", "..", "../x", "a/b", "2026\\x", "abc"] {
+            assert!(restore(&fx.env, bad, &CLOSED).is_err(), "{bad:?}");
+        }
+    }
+
+    #[test]
+    fn bad_presets_are_listed_with_their_problem_and_cannot_be_applied() {
+        let fx = fixture();
+        fs::create_dir_all(fx.env.presets()).unwrap();
+        fs::write(fx.env.presets().join("junk.preset.json"), b"not json").unwrap();
+        fs::write(
+            fx.env.presets().join("big.preset.json"),
+            vec![b' '; (MAX_PRESET_BYTES + 10) as usize],
+        )
+        .unwrap();
+        fs::write(fx.env.presets().join("note.txt"), b"x").unwrap();
+        let list = presets(&fx.env).unwrap();
+        assert_eq!(list.len(), 2);
+        assert!(list.iter().all(|p| p.problem.is_some()));
+        assert!(apply(&fx.env, &fx.account, "junk.preset.json", &CLOSED).is_err());
+        assert!(apply(&fx.env, &fx.account, "big.preset.json", &CLOSED).is_err());
+        assert!(apply(&fx.env, &fx.account, "missing.preset.json", &CLOSED).is_err());
+        assert_eq!(
+            presets(&Env {
+                tagame: fx.env.tagame.clone(),
+                data: fx.env.data.join("none")
+            })
+            .unwrap(),
+            vec![]
+        );
+    }
+
+    #[test]
+    fn restore_refuses_a_damaged_or_foreign_backup() {
+        let fx = fixture();
+        fov_preset(&fx.env, "wide", 100.0);
+        let id = apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED)
+            .unwrap()
+            .backup;
+        let dir = fx.env.backups().join(&id);
+        let live_before = fs::read(fx.dir.saves().join("acc.save")).unwrap();
+        // A damaged backup file.
+        let mut bad = fs::read(dir.join("acc.save.bak")).unwrap();
+        let last = bad.len() - 1;
+        bad[last] ^= 1;
+        fs::write(dir.join("acc.save.bak"), bad).unwrap();
+        assert!(restore(&fx.env, &id, &CLOSED).is_err());
+        assert_eq!(
+            fs::read(fx.dir.saves().join("acc.save")).unwrap(),
+            live_before
+        );
+        // A backup of a file that is not in the game folder.
+        fs::write(dir.join("other.save.bak"), b"x").unwrap();
+        fs::remove_file(dir.join("acc.save.bak")).unwrap();
+        assert!(restore(&fx.env, &id, &CLOSED).is_err());
+        assert_eq!(
+            fs::read(fx.dir.saves().join("acc.save")).unwrap(),
+            live_before
+        );
+    }
+
+    #[test]
+    fn dates_are_right() {
+        assert_eq!(civil(0), (1970, 1, 1));
+        assert_eq!(civil(20_809), (2026, 12, 22));
+        assert_eq!(civil(11_016), (2000, 2, 29));
+        assert_eq!(stamp().len(), 15);
+    }
+}

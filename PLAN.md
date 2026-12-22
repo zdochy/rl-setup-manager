@@ -10,7 +10,8 @@ Status: `done` · `now` · `next` · `later`
 | 1d | Liquipedia import script + first full run (3040 players) | done |
 | 0 | On Matthias's PC, game closed: full backup of settings files, map every setting | done (open items in docs/settings-map.md) |
 | 2 | Video + keyboard/mouse: no ini files needed, it is all in the save file (phase 3) | merged into 3 |
-| 3 | Save-file reader/writer (camera, controls, bindings, video), tested on copies | now: core done, live test next |
+| 3 | Save-file reader/writer (camera, controls, bindings, video), tested on copies and live | done |
+| 3b | Tauri command layer (`src-tauri/src/api.rs`): accounts, current settings, presets, preview, apply, backups, restore | now: done in Rust, no screen calls it yet |
 | 4 | Controller visual (vendor detection: Xbox / PlayStation / Switch) | later |
 | 5 | Catalog (pros, featured) + share codes | later |
 | 6 | Bug hunt: security review, damaged files, trapped codes, game running | later |
