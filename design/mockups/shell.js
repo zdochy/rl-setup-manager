@@ -37,19 +37,19 @@ window.icon = (name, cls = "") =>
 const NAV = [
   ["Library", null],
   ["home", "Home", "home.html"],
-  ["presets", "My presets", "my-presets.html", "12"],
+  ["presets", "My presets", "my-presets.html", "4"],
   ["pro", "Pro presets", "pros.html", "318"],
   ["featured", "Featured", "pros.html", "6"],
   ["Tools", null],
   ["share", "Share & import", "share.html"],
   ["controller", "Bindings", "bindings-controller.html"],
-  ["backup", "Backups", "backups.html", "9"],
+  ["backup", "Backups", "backups.html", "5"],
 ];
 
 const GAME = {
   closed: ['', "Game closed", "safe to apply"],
   running: ["danger", "Game running", "close it to apply"],
-  unknown: ["warn", "Unknown game version", "writing disabled"],
+  unknown: ["warn", "Game state unknown", "writing disabled"],
 };
 
 function frame() {
@@ -71,9 +71,7 @@ function frame() {
       <span class="spacer"></span>
       <span class="status"><span class="dot ${dotCls}"></span><b>${state}</b><span>${hint}</span></span>
       <span class="vsep"></span>
-      <span class="status">Game build <b>v2.51</b></span>
-      <span class="vsep"></span>
-      <span class="status">Save format <b class="${b.dataset.game === "unknown" ? "warn" : ""}">${b.dataset.game === "unknown" ? "not recognized" : "recognized"}</b></span>
+      <span class="status">Account <b>${b.dataset.account || "Epic account"}</b></span>
     </header>
     <nav class="nav">${nav}
       <div class="foot">v0.1.0 · offline · no telemetry</div>

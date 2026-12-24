@@ -2,58 +2,51 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>My presets</title><link rel="stylesheet" href="mockup.css">
 <style>
-  .split { display: grid; grid-template-columns: 1fr 360px; gap: 20px; min-height: 0; flex: 1; }
-  .cats { display: flex; gap: 4px; }
-  .cats span { width: 26px; height: 24px; display: grid; place-items: center; border-radius: var(--radius); color: var(--text-faint); opacity: 0.45; }
-  .cats span.on { background: var(--panel-raised); color: var(--text); opacity: 1; }
-  .cats svg.i { width: 15px; height: 15px; }
-  .name b { font-weight: 600; }
-  .mixrow { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 11px 16px; border-bottom: 1px solid var(--line); }
-  .mixrow:last-child { border-bottom: 0; }
-  .src { color: var(--text-dim); font-size: var(--fs-xs); }
-  .select { display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px 0 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel-raised); font-size: var(--fs-xs); font-weight: 500; }
-  .select svg.i { width: 14px; height: 14px; color: var(--text-faint); }
+  .split { display: grid; grid-template-columns: 1fr 340px; gap: 20px; align-items: start; }
+  .actions { display: flex; gap: 8px; justify-content: flex-end; }
+  .bad td { color: var(--text-dim); }
+  .why { color: var(--text-faint); font-size: var(--fs-xs); white-space: normal; }
+  .table td.name { height: 52px; }
+  .table tr.bad td { height: 60px; }
+  .save { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); background: var(--panel-raised); }
 </style></head>
-<body data-page="presets" data-title="My presets" data-game="closed">
+<body data-page="presets" data-title="My presets" data-game="closed" data-account="Epic account">
   <div class="head">
-    <div><div class="h1">My presets</div><p>12 presets. Pick one to apply it whole, or mix categories from several.</p></div>
-    <div class="row"><button class="btn" data-i="import">Import code</button><button class="btn primary lg" data-i="plus">Save current setup</button></div>
-  </div>
-
-  <div class="row">
-    <div class="input" style="width:300px" data-i="search" data-cls="sm">Search presets</div>
-    <div class="seg"><span class="on">All</span><span>Full setup</span><span>Camera</span><span>Controls</span><span>Video</span></div>
-    <span class="spacer grow"></span>
-    <span class="xs faint">Sorted by last applied</span>
+    <div><div class="h1">My presets</div><p>4 files in Documents\RL Setup Manager\presets. Apply shows what will change first.</p></div>
+    <div class="row"><button class="btn primary lg" data-i="plus">Save current settings</button></div>
   </div>
 
   <div class="split">
-    <section class="panel" style="overflow:hidden;align-self:start">
+    <section class="panel" style="overflow:hidden">
+      <div class="save">
+        <span class="dim xs" style="white-space:nowrap">Name of the new preset</span>
+        <div class="field grow">Ranked camera<span class="caret"></span></div>
+        <button class="btn">Save</button><button class="btn ghost">Cancel</button>
+      </div>
       <table class="table">
-        <thead><tr><th>Name</th><th>Contains</th><th>Source</th><th class="num">Last applied</th><th></th></tr></thead>
+        <thead><tr><th>Name</th><th class="num">Settings</th><th></th></tr></thead>
         <tbody>
-          <tr class="sel"><td class="name"><b>Ranked 2v2</b> <span class="tag" style="margin-left:8px">In game now</span></td><td><div class="cats"><span class="on" data-i="camera"></span><span class="on" data-i="keyboard"></span><span class="on" data-i="controller"></span><span class="on" data-i="video"></span></div></td><td class="dim">Mine</td><td class="num dim">Today 21:40</td><td class="faint" data-i="dots"></td></tr>
-          <tr><td class="name"><b>Kestrel camera + my binds</b></td><td><div class="cats"><span class="on" data-i="camera"></span><span class="on" data-i="keyboard"></span><span data-i="controller"></span><span data-i="video"></span></div></td><td class="dim">Mixed</td><td class="num dim">Yesterday</td><td class="faint" data-i="dots"></td></tr>
-          <tr><td class="name"><b>Low-end laptop</b></td><td><div class="cats"><span data-i="camera"></span><span data-i="keyboard"></span><span data-i="controller"></span><span class="on" data-i="video"></span></div></td><td class="dim">Mine</td><td class="num dim">14 Dec</td><td class="faint" data-i="dots"></td></tr>
-          <tr><td class="name"><b>Freeplay training</b></td><td><div class="cats"><span class="on" data-i="camera"></span><span data-i="keyboard"></span><span class="on" data-i="controller"></span><span data-i="video"></span></div></td><td class="dim">Mine</td><td class="num dim">9 Dec</td><td class="faint" data-i="dots"></td></tr>
-          <tr><td class="name"><b>From Theo</b></td><td><div class="cats"><span class="on" data-i="camera"></span><span data-i="keyboard"></span><span class="on" data-i="controller"></span><span data-i="video"></span></div></td><td class="dim">Share code</td><td class="num dim">2 Dec</td><td class="faint" data-i="dots"></td></tr>
-          <tr><td class="name"><b>Hoops camera</b></td><td><div class="cats"><span class="on" data-i="camera"></span><span data-i="keyboard"></span><span data-i="controller"></span><span data-i="video"></span></div></td><td class="dim">Mine</td><td class="num dim">28 Nov</td><td class="faint" data-i="dots"></td></tr>
-          <tr><td class="name"><b>Vanta camera</b></td><td><div class="cats"><span class="on" data-i="camera"></span><span data-i="keyboard"></span><span data-i="controller"></span><span data-i="video"></span></div></td><td class="dim">Pro copy</td><td class="num dim">20 Nov</td><td class="faint" data-i="dots"></td></tr>
-          <tr><td class="name"><b>Couch with friends</b></td><td><div class="cats"><span data-i="camera"></span><span data-i="keyboard"></span><span class="on" data-i="controller"></span><span class="on" data-i="video"></span></div></td><td class="dim">Mine</td><td class="num dim">Never</td><td class="faint" data-i="dots"></td></tr>
+          <tr class="sel"><td class="name"><b>My profile</b><div class="why">my-profile.preset.json</div></td><td class="num dim">51</td><td><div class="actions"><button class="btn sm primary">Preview and apply</button></div></td></tr>
+          <tr><td class="name"><b>Hoops camera</b><div class="why">hoops-camera.preset.json</div></td><td class="num dim">9</td><td><div class="actions"><button class="btn sm">Preview and apply</button></div></td></tr>
+          <tr><td class="name"><b>Low-end laptop</b><div class="why">low-end-laptop.preset.json</div></td><td class="num dim">4</td><td><div class="actions"><button class="btn sm">Preview and apply</button></div></td></tr>
+          <tr class="bad"><td class="name"><span class="row" style="gap:8px"><span class="dot danger"></span><b>broken.preset.json</b></span><div class="why">Refused: Camera/FOV is outside the game's range (60 to 110). Nothing was changed.</div></td><td class="num faint">-</td><td><div class="actions"><button class="btn sm" disabled>Preview and apply</button></div></td></tr>
         </tbody>
       </table>
     </section>
 
-    <section class="panel" style="align-self:start">
-      <div class="ph"><span class="row label" data-i="mix"> Mix and apply</span></div>
-      <div class="mixrow"><span data-i="camera"></span><div><b>Camera</b><div class="src">FOV 110 · Dist 270 · Height 100</div></div><span class="select">Ranked 2v2<span data-i="down"></span></span></div>
-      <div class="mixrow"><span data-i="keyboard"></span><div><b>Keyboard &amp; mouse</b><div class="src">Sens 2.80 · Boost M1</div></div><span class="select">Ranked 2v2<span data-i="down"></span></span></div>
-      <div class="mixrow"><span data-i="controller"></span><div><b>Controller</b><div class="src">Deadzone 0.05 · Sens 1.60</div></div><span class="select">Freeplay training<span data-i="down"></span></span></div>
-      <div class="mixrow"><span class="faint" data-i="video"></span><div><b class="faint">Video</b><div class="src">Keep what's in the game</div></div><span class="select faint">Don't change<span data-i="down"></span></span></div>
-      <div class="pb col" style="border-top:1px solid var(--line)">
-        <div class="row xs dim"><span class="faint" data-i="backup" data-cls="sm"></span>A backup is taken before anything is written.</div>
-        <div class="row"><button class="btn primary grow">Apply 3 categories</button><button class="btn">Save mix</button></div>
+    <section class="panel">
+      <div class="ph"><span class="row label" data-i="camera"> In your game now</span><span class="xs faint">51 settings</span></div>
+      <div class="pb kv">
+        <div class="k">Field of view</div><div class="v">108</div>
+        <div class="k">Distance</div><div class="v">270</div>
+        <div class="k">Height</div><div class="v">100</div>
+        <div class="k">Camera angle</div><div class="v">-4</div>
+        <div class="k">Stiffness</div><div class="v faint">default</div>
+        <div class="k">Swivel speed</div><div class="v">4.7</div>
+        <div class="k">Max FPS</div><div class="v">120</div>
+        <div class="k">Resolution</div><div class="v">1920x1080</div>
       </div>
+      <div class="pb" style="border-top:1px solid var(--line)"><span class="xs dim">From the newest save file. Settings the game stores no value for show as default.</span></div>
     </section>
   </div>
   <script src="shell.js"></script>
