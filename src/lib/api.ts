@@ -23,6 +23,7 @@ export type PresetInfo = {
   fields: number;
   categories: CategoryCount[];
   problem: string | null;
+  account: string | null;
 };
 export type MixChoice = { category: string; preset: string | null };
 export type MixGroup = {

@@ -291,7 +291,7 @@
             <tr class={{ bad: p.problem, fresh: p.file === saved?.file }}>
               <td>
                 <span class="name">{#if p.problem}<span class="dot"></span>{/if}<b>{p.problem ? p.file : p.name}</b></span>
-                <div class="sub">{p.problem ? `Refused: ${p.problem} Nothing was changed.` : p.file}</div>
+                <div class="sub">{p.problem ? `Refused: ${p.problem} Nothing was changed.` : p.account ? `${p.file} · from ${accounts.namesOf([p.account])}` : p.file}</div>
               </td>
               <td>{#if !p.problem}<CategoryChips all={categories} held={p.categories} />{/if}</td>
               <td class="num dim">{p.problem ? "-" : p.fields}</td>

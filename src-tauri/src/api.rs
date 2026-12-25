@@ -50,6 +50,10 @@ impl Env {
     fn backups(&self) -> PathBuf {
         self.data.join("backups")
     }
+    /// Which account each preset was made from. A local note, never inside a preset (presets are shared).
+    fn origins(&self) -> PathBuf {
+        self.data.join("preset-accounts.json")
+    }
 }
 
 type Status<'a> = &'a dyn Fn() -> GameStatus;
@@ -219,6 +223,9 @@ pub struct PresetInfo {
     pub categories: Vec<CategoryCount>,
     /// Set when the file is refused; the other fields are then empty.
     pub problem: Option<String>,
+    /// The account it was made from on this PC (same names as `AccountInfo::account`); `None` for
+    /// a preset from a code, a copy or an older save.
+    pub account: Option<String>,
 }
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -287,6 +294,26 @@ fn read_preset(env: &Env, file: &str) -> Result<preset::Preset, String> {
     preset::parse(&bytes).map_err(err)
 }
 
+/// The saved preset -> account notes. A missing, damaged or oversized file reads as no notes.
+fn read_origins(env: &Env) -> std::collections::HashMap<String, String> {
+    let mut bytes = Vec::new();
+    let read = fs::File::open(env.origins()).and_then(|f| f.take(1 << 20).read_to_end(&mut bytes));
+    if read.is_err() {
+        return Default::default();
+    }
+    serde_json::from_slice(&bytes).unwrap_or_default()
+}
+
+/// Notes which account a new preset came from. Best effort: the preset is already saved, so a
+/// failure here is not an error for the player.
+fn remember_origin(env: &Env, file: &str, account: &str) {
+    let mut all = read_origins(env);
+    all.insert(file.to_string(), account.to_string());
+    if let Ok(text) = serde_json::to_string_pretty(&all) {
+        let _ = fs::write(env.origins(), text);
+    }
+}
+
 /// The presets in the presets folder. A bad one is listed with its problem, never hidden.
 pub fn presets(env: &Env) -> Result<Vec<PresetInfo>, String> {
     let Ok(dir) = fs::read_dir(env.presets()) else {
@@ -299,12 +326,14 @@ pub fn presets(env: &Env) -> Result<Vec<PresetInfo>, String> {
         .filter(|n| n.ends_with(PRESET_SUFFIX))
         .collect();
     names.sort();
+    let origins = read_origins(env);
     Ok(names
         .into_iter()
         .map(|file| match read_preset(env, &file) {
             Ok(p) => {
                 let categories = counts(&p);
                 PresetInfo {
+                    account: origins.get(&file).cloned(),
                     file,
                     name: p.name,
                     fields: p.edits.len(),
@@ -313,6 +342,7 @@ pub fn presets(env: &Env) -> Result<Vec<PresetInfo>, String> {
                 }
             }
             Err(e) => PresetInfo {
+                account: None,
                 file,
                 name: String::new(),
                 fields: 0,
@@ -347,7 +377,9 @@ pub fn save_current_as_preset(
     }
     let (_, open) = open(env, account, status)?;
     let text = preset::export_categories(&open.state().picked().tree, name, &cats).map_err(err)?;
-    write_new_preset(env, &file, &text)
+    let saved = write_new_preset(env, &file, &text)?;
+    remember_origin(env, &file, account);
+    Ok(saved)
 }
 
 /// Writes a new preset file (never over an existing one) and reads it back.
@@ -470,7 +502,9 @@ pub fn pro_to_preset(
     let tree = tree_with_pro_camera(&open, id)?;
     let text = preset::export_categories(&tree, name, &[Category::Camera]).map_err(err)?;
     fs::create_dir_all(env.presets()).map_err(err)?;
-    write_new_preset(env, &file, &text)
+    let saved = write_new_preset(env, &file, &text)?;
+    remember_origin(env, &file, account);
+    Ok(saved)
 }
 
 // ---------------------------------------------------------------- bindings (read only)
@@ -1149,6 +1183,26 @@ mod tests {
                 .unwrap()
                 .is_empty()
         );
+    }
+
+    #[test]
+    fn a_saved_preset_remembers_its_account_and_never_holds_the_id() {
+        let fx = fixture();
+        fov_preset(&fx.env, "wide", 100.0);
+        let file = save_current_as_preset(&fx.env, &fx.account, "mine", None, &CLOSED)
+            .unwrap()
+            .file;
+        let list = presets(&fx.env).unwrap();
+        let by = |f: &str| list.iter().find(|p| p.file == f).unwrap().account.clone();
+        assert_eq!(by(&file), Some(fx.account.clone()));
+        // A preset that came from elsewhere has no account.
+        assert_eq!(by("wide.preset.json"), None);
+        // The preset file itself stays free of the account id: it is shared by code.
+        let text = fs::read_to_string(fx.env.presets().join(&file)).unwrap();
+        assert!(!text.contains(&fx.account));
+        // A damaged note file reads as no notes.
+        fs::write(fx.env.origins(), b"{ not json").unwrap();
+        assert_eq!(presets(&fx.env).unwrap()[0].account, None);
     }
 
     #[test]
