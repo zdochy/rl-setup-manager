@@ -8,6 +8,7 @@
 use crate::game::GameStatus;
 use crate::save::SaveError;
 use crate::save::category::{self, Category};
+use crate::save::diff;
 use crate::save::files::{self, Group, Platform};
 use crate::save::guard::{self, OpenGroup};
 use crate::save::preset;
@@ -327,9 +328,29 @@ pub struct SavedPreset {
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
 pub struct DiffRow {
+    /// The field (`class` + path). Several rows can share it: one per changed binding.
     pub id: String,
+    /// What changed inside an array field ("Steer left"); `None` for a plain setting.
+    pub label: Option<String>,
     pub current: String,
     pub new: String,
+}
+
+/// The readable rows of one changed field: one per changed binding or option.
+fn diff_rows(
+    field: &Field,
+    now: &Option<crate::save::format::Value>,
+    then: &Option<crate::save::format::Value>,
+) -> Vec<DiffRow> {
+    diff::changes(field, now, then, preset::describe)
+        .into_iter()
+        .map(|c| DiffRow {
+            id: id_of(field),
+            label: c.label,
+            current: c.current,
+            new: c.new,
+        })
+        .collect()
 }
 
 type Edits = Vec<(&'static Field, Option<crate::save::format::Value>)>;
@@ -344,11 +365,7 @@ fn changes(open: &OpenGroup, p: &preset::Preset) -> Result<(Edits, Vec<DiffRow>)
             .filter(|v| settings::default_value_of(field).as_ref() != Some(v));
         let now = open.read(field).map_err(err)?;
         if now != want {
-            rows.push(DiffRow {
-                id: id_of(field),
-                current: preset::describe(&now),
-                new: preset::describe(&want),
-            });
+            rows.extend(diff_rows(field, &now, &want));
             edits.push((*field, want));
         }
     }
@@ -461,6 +478,17 @@ pub struct MixGroup {
     pub name: String,
     /// What changes in this category; empty when the game already matches.
     pub rows: Vec<DiffRow>,
+    /// When the preset file was saved (seconds since 1970), if the system says.
+    pub saved: Option<i64>,
+    /// The preset file is older than the save file it would change: the player may have
+    /// changed things in the game since.
+    pub older_than_game: bool,
+}
+
+fn modified(path: &Path) -> Option<i64> {
+    let t = fs::metadata(path).ok()?.modified().ok()?;
+    let secs = t.duration_since(std::time::UNIX_EPOCH).ok()?.as_secs();
+    i64::try_from(secs).ok()
 }
 
 /// The edits and the per-category groups of a mix. Fails on an unknown or repeated category,
@@ -505,11 +533,15 @@ fn mix(
         };
         let (e, rows) = changes(open, &part)?;
         edits.extend(e);
+        let saved = modified(&env.presets().join(file));
+        let game = modified(&open.state().picked().file.path);
         groups.push(MixGroup {
             category: cat.id(),
             preset: file.clone(),
             name: p.name.clone(),
             rows,
+            saved,
+            older_than_game: matches!((saved, game), (Some(s), Some(g)) if s < g),
         });
     }
     Ok((edits, groups))
@@ -627,11 +659,7 @@ pub fn preview_restore(env: &Env, id: &str, status: Status) -> Result<Vec<DiffRo
             settings::read(&back, f).map_err(err)?,
         );
         if now != then {
-            rows.push(DiffRow {
-                id: id_of(f),
-                current: preset::describe(&now),
-                new: preset::describe(&then),
-            });
+            rows.extend(diff_rows(f, &now, &then));
         }
     }
     Ok(rows)
@@ -1132,6 +1160,94 @@ mod tests {
         assert!(
             save_current_as_preset(&fx.env, &fx.account, "bogus", Some(&bogus), &CLOSED).is_err()
         );
+    }
+
+    fn binding(action: &str, key: &str) -> settings::Binding {
+        settings::Binding {
+            action: action.into(),
+            key: key.into(),
+            axis_sign: "AxisSign_None".into(),
+            press_type: "BPT_Normal".into(),
+            remappable: "Remappable_All".into(),
+            speed: 0,
+            required: false,
+        }
+    }
+
+    fn binds_preset(env: &Env, name: &str, list: &[(&str, &str)]) {
+        let list: Vec<_> = list.iter().map(|(a, k)| binding(a, k)).collect();
+        category_preset(
+            env,
+            name,
+            &[Category::KeyboardMouse],
+            &[(
+                settings::PC,
+                "/PCBindings",
+                settings::encode_bindings(&list).unwrap(),
+            )],
+        );
+    }
+
+    #[test]
+    fn previews_list_binding_changes_one_by_one() {
+        let fx = fixture();
+        binds_preset(
+            &fx.env,
+            "old",
+            &[
+                ("SteerLeft", "Q"),
+                ("SteerRight", "D"),
+                ("Jump", "SpaceBar"),
+            ],
+        );
+        binds_preset(&fx.env, "new", &[("SteerRight", "D"), ("Jump", "SpaceBar")]);
+        let keyboard = |p: &str| [choice("keyboard-mouse", Some(p))];
+        apply_mix(&fx.env, &fx.account, &keyboard("old"), &CLOSED).unwrap();
+
+        // Mix preview: "Steer left: Q -> none", not "3 bindings -> 2 bindings".
+        let g = preview_mix(&fx.env, &fx.account, &keyboard("new"), &CLOSED).unwrap();
+        assert_eq!(g[0].rows.len(), 1, "{:?}", g[0].rows);
+        let row = &g[0].rows[0];
+        assert_eq!(row.label.as_deref(), Some("Steer left"));
+        assert_eq!((row.current.as_str(), row.new.as_str()), ("Q", "none"));
+        // The same through the single-preset preview.
+        let rows = preview(&fx.env, &fx.account, "new.preset.json", &CLOSED).unwrap();
+        assert_eq!(rows[0].label.as_deref(), Some("Steer left"));
+
+        // And through a restore preview: apply "new", then look at going back.
+        let id = apply(&fx.env, &fx.account, "new.preset.json", &CLOSED)
+            .unwrap()
+            .backup;
+        let back = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(back.len(), 1, "{back:?}");
+        assert_eq!(back[0].label.as_deref(), Some("Steer left"));
+        assert_eq!(
+            (back[0].current.as_str(), back[0].new.as_str()),
+            ("none", "Q")
+        );
+    }
+
+    #[test]
+    fn a_mix_says_when_a_preset_is_older_than_the_game_files() {
+        let fx = mix_fixture();
+        let file = fx.env.presets().join("cam.preset.json");
+        let set = |when: std::time::SystemTime| {
+            fs::File::options()
+                .write(true)
+                .open(&file)
+                .unwrap()
+                .set_modified(when)
+                .unwrap();
+        };
+        let picks = [choice("camera", Some("cam"))];
+        let day = std::time::Duration::from_secs(86_400);
+        set(std::time::SystemTime::now() - 30 * day);
+        let g = preview_mix(&fx.env, &fx.account, &picks, &CLOSED).unwrap();
+        assert!(g[0].older_than_game);
+        assert!(g[0].saved.is_some());
+        set(std::time::SystemTime::now() + day);
+        let g = preview_mix(&fx.env, &fx.account, &picks, &CLOSED).unwrap();
+        assert!(!g[0].older_than_game);
     }
 
     #[test]

@@ -6,6 +6,7 @@
 
 pub mod category;
 pub mod crypto;
+pub mod diff;
 pub mod files;
 pub mod format;
 pub mod guard;
