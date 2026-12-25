@@ -3,7 +3,7 @@
   import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { shown } from "$lib/labels";
-  import { capOf, keyboardSVG, mouseSVG, onDrawing, padKeyOf, padSVG, type KeyLayout, type PadKey, type PadLayout } from "$lib/pads";
+  import { capOf, keyboardSVG, mouseSVG, onDrawing, padKeyOf, padSVG, type KeyLayout, type PadKey, type PadLayout, type PadSkin } from "$lib/pads";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
   import Panel from "$lib/components/Panel.svelte";
@@ -13,6 +13,7 @@
   let fields = $state<FieldView[] | null>(null);
   let device = $state<"controller" | "keyboard">("controller");
   let pad = $state<PadLayout>("xbox");
+  let skin = $state<PadSkin>("carbon");
   let keys = $state<KeyLayout>("qwerty");
 
   const account = $derived(accounts.selected);
@@ -117,7 +118,7 @@
     {#snippet aside()}
       <div class="tabs small" role="group" aria-label={device === "controller" ? "Controller layout" : "Keyboard layout"}>
         {#if device === "controller"}
-          {#each [["xbox", "Xbox"], ["playstation", "PlayStation"], ["switch", "Switch"]] as [id, label] (id)}
+          {#each [["xbox", "Xbox"], ["playstation", "PlayStation"], ["switch", "Switch"], ["tarantula", "GameSir Tarantula"], ["royale", "GameSir Royale 2"]] as [id, label] (id)}
             <button aria-pressed={pad === id} class={{ on: pad === id }} onclick={() => (pad = id as PadLayout)}>{label}</button>
           {/each}
         {:else}
@@ -128,7 +129,14 @@
       </div>
     {/snippet}
     {#if device === "controller"}
-      <div class="stage pads">{@html padSVG(pad, pd.on)}</div>
+      <div class="stage pads">{@html padSVG(pad, pd.on, skin)}</div>
+      {#if pad === "xbox"}
+        <div class="skins tabs small" role="group" aria-label="Xbox pad colour">
+          {#each [["carbon", "Carbon"], ["red", "Red"], ["camo", "Camo"], ["marble", "Marble"]] as [id, label] (id)}
+            <button aria-pressed={skin === id} class={{ on: skin === id }} onclick={() => (skin = id as PadSkin)}>{label}</button>
+          {/each}
+        </div>
+      {/if}
       <p class="note">The game stores only the buttons you changed. A button shown as Default uses the game's own setting.</p>
       <p class="feel">
         {#each feel as s (s.label)}<span>{s.label} <b>{s.value}</b></span>{/each}
@@ -213,6 +221,11 @@
   .pads :global(svg) {
     max-width: 860px;
   }
+  .skins {
+    display: flex;
+    width: fit-content;
+    margin: 0 auto 16px;
+  }
   .note {
     margin: 0;
     padding: 0 20px 20px;
@@ -276,15 +289,11 @@
     margin: 0 auto;
     overflow: visible;
   }
-  :global(.pad .body) { fill: var(--panel-raised); stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; }
-  :global(.pad .part) { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; }
-  :global(.pad .part.mapped) { stroke: var(--text-dim); }
-  :global(.pad .cap) { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
-  :global(.pad .glyph) { fill: var(--text); font: 600 13px var(--font-display); text-anchor: middle; dominant-baseline: central; }
-  :global(.pad .glyph.sm) { font-size: 11px; fill: var(--text-dim); }
-  :global(.pad .sym) { fill: none; stroke: var(--text); stroke-width: 1.5; }
   :global(.pad .lead) { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+  :global(.pad .lead.mapped) { stroke: var(--accent); }
   :global(.pad .pin) { fill: var(--text-dim); }
+  :global(.pad .pin.mapped) { fill: var(--accent); }
+  :global(.pad .ring) { fill: none; stroke: var(--accent); stroke-width: 1.5; }
   :global(.pad .lbl) { dominant-baseline: central; }
   :global(.pad .lbl.l) { text-anchor: end; }
   :global(.pad .act) { fill: var(--text); font: 600 14px var(--font-body); }
