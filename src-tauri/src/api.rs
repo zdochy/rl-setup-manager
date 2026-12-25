@@ -11,6 +11,7 @@ use crate::save::files::{self, Group, Platform};
 use crate::save::guard::{self, OpenGroup};
 use crate::save::preset;
 use crate::save::settings::{self, Field};
+use crate::save::{crypto, format};
 use serde::Serialize;
 use std::fs;
 use std::io::Read;
@@ -401,8 +402,8 @@ pub fn backups(env: &Env) -> Result<Vec<BackupInfo>, String> {
     Ok(out)
 }
 
-/// Puts a backup back (after making a new backup of what is there now).
-pub fn restore(env: &Env, id: &str, status: Status) -> Result<usize, String> {
+/// The files of a backup paired with the live files they would replace.
+fn restore_items(env: &Env, id: &str) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
     if !valid_backup_id(id) {
         return Err("not a valid backup id".into());
     }
@@ -432,6 +433,39 @@ pub fn restore(env: &Env, id: &str, status: Status) -> Result<usize, String> {
     if items.is_empty() {
         return Err("this backup holds no save file".into());
     }
+    Ok(items)
+}
+
+/// What restoring a backup would change, compared with the newest backed-up file
+/// against the live file it replaces. Writes nothing; needs the game closed.
+pub fn preview_restore(env: &Env, id: &str, status: Status) -> Result<Vec<DiffRow>, String> {
+    guard::require_closed(status()).map_err(err)?;
+    let items = restore_items(env, id)?;
+    let plan = guard::plan_restore(&items).map_err(err)?;
+    // `plan_restore` sorts oldest first: the last one is the newest save.
+    let newest = plan.last().ok_or("this backup holds no save file")?;
+    let live = format::parse(&crypto::unseal(&newest.old).map_err(err)?).map_err(err)?;
+    let back = format::parse(&crypto::unseal(&newest.new).map_err(err)?).map_err(err)?;
+    let mut rows = Vec::new();
+    for f in settings::FIELDS.iter() {
+        let (now, then) = (
+            settings::read(&live, f).map_err(err)?,
+            settings::read(&back, f).map_err(err)?,
+        );
+        if now != then {
+            rows.push(DiffRow {
+                id: id_of(f),
+                current: preset::describe(&now),
+                new: preset::describe(&then),
+            });
+        }
+    }
+    Ok(rows)
+}
+
+/// Puts a backup back (after making a new backup of what is there now).
+pub fn restore(env: &Env, id: &str, status: Status) -> Result<usize, String> {
+    let items = restore_items(env, id)?;
     let plan = guard::plan_restore(&items).map_err(err)?;
     guard::commit(&plan, &env.backups().join(fresh_backup_id(env)), status).map_err(err)?;
     Ok(plan.len())
@@ -677,6 +711,29 @@ mod tests {
             fs::read(fx.dir.saves().join("acc.save")).unwrap(),
             live_before
         );
+    }
+
+    #[test]
+    fn preview_restore_lists_what_a_restore_changes() {
+        let fx = fixture();
+        fov_preset(&fx.env, "wide", 100.0);
+        let id = apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED)
+            .unwrap()
+            .backup;
+        let rows = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(rows.len(), 1);
+        assert!(rows[0].id.ends_with("/Camera/FOV"));
+        assert_eq!(
+            (rows[0].current.as_str(), rows[0].new.as_str()),
+            ("100", "(default)")
+        );
+        assert!(preview_restore(&fx.env, &id, &|| GameStatus::Running).is_err());
+        assert!(preview_restore(&fx.env, "../x", &CLOSED).is_err());
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        let fresh = backups(&fx.env).unwrap();
+        let newest = &fresh[0].id;
+        assert_eq!(preview_restore(&fx.env, newest, &CLOSED).unwrap().len(), 1);
+        assert_eq!(fov(&fx.env, &fx.account), "(default)");
     }
 
     #[test]

@@ -65,6 +65,11 @@ fn backups(app: tauri::AppHandle) -> Result<Vec<api::BackupInfo>, String> {
 }
 
 #[tauri::command(async)]
+fn preview_restore(app: tauri::AppHandle, id: String) -> Result<Vec<api::DiffRow>, String> {
+    api::preview_restore(&env(&app)?, &id, &game::status)
+}
+
+#[tauri::command(async)]
 fn restore_backup(app: tauri::AppHandle, id: String) -> Result<usize, String> {
     api::restore(&env(&app)?, &id, &game::status)
 }
@@ -81,6 +86,7 @@ pub fn run() {
             preview_preset,
             apply_preset,
             backups,
+            preview_restore,
             restore_backup
         ])
         .run(tauri::generate_context!())
