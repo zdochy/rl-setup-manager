@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Extra buttons</title><link rel="stylesheet" href="mockup.css">
+<style>
+  body { padding: 32px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  .stage { display: grid; grid-template-columns: 1fr 280px; gap: 24px; align-items: center; padding: 20px; }
+  .stage img { width: 100%; }
+  .row { display: grid; gap: 4px; padding: 14px 0; border-top: 1px solid var(--line); }
+  .row:first-child { border-top: 0; }
+  .row b { font-weight: 600; }
+  .key { display: inline-flex; align-items: center; justify-content: center; min-width: 28px; height: 28px; padding: 0 8px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--panel-raised); font-weight: 600; }
+  .line { display: flex; align-items: center; gap: 8px; color: var(--text-dim); font-size: var(--fs-sm); }
+  .act { color: var(--text); font-weight: 600; }
+  .note { padding: 0 20px 20px; font-size: var(--fs-xs); color: var(--text-faint); }
+  h2 { margin: 0 0 8px; font-size: var(--fs-md); }
+</style></head>
+<body><div class="wrap">
+<div class="panel"><div class="stage">
+  <img src="../../static/pads/royale.svg" alt="">
+  <div>
+    <h2>Extra buttons</h2>
+    <div class="row"><b>Left top button</b><span class="line">Sends key <span class="key">P</span> in the pad's own app</span><span class="line">In the game, P does <span class="act">Boost</span></span></div>
+    <div class="row"><b>Right top button</b><span class="line">Sends key <span class="key">L</span> in the pad's own app</span><span class="line">In the game, L does <span class="act">Reset training</span></span></div>
+    <div class="row"><b>Back paddles</b><span class="line">Not set</span></div>
+  </div>
+</div>
+<p class="note">The game does not see these buttons by themselves. Set them to send a keyboard key in the pad's own app, type that key here, and the screen shows what the game does on it. Saved on this PC only.</p>
+</div></div></body></html>
