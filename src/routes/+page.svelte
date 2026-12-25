@@ -1,6 +1,6 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { api, message, type BackupInfo, type FieldView, type PresetInfo } from "$lib/api";
+  import { api, message, type BackupInfo, type BindingsView, type FieldView, type PresetInfo } from "$lib/api";
   import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { backupLabel, shown } from "$lib/labels";
@@ -11,6 +11,7 @@
   import Panel from "$lib/components/Panel.svelte";
 
   let fields = $state<FieldView[] | null>(null);
+  let binds = $state<BindingsView | null>(null);
   let presets = $state<PresetInfo[]>([]);
   let backups = $state<BackupInfo[]>([]);
   let error = $state<string | null>(null);
@@ -26,10 +27,11 @@
     }
     let stale = false;
     error = null;
-    Promise.all([api.current(a), api.presets(), api.backups()]).then(
-      ([f, p, b]) => {
+    Promise.all([api.current(a), api.presets(), api.backups(), api.bindings(a)]).then(
+      ([f, p, b, bv]) => {
         if (stale) return;
         fields = f;
+        binds = bv;
         presets = p;
         backups = b;
       },
@@ -37,6 +39,13 @@
     );
     return () => (stale = true);
   });
+
+  /** "5 set, 6 unbound": the file also keeps the keys the player unbound, which are not drawn. */
+  const bindText = (rows: { key: string }[] | undefined) => {
+    if (!rows) return "-";
+    const unbound = rows.filter((r) => r.key === "None").length;
+    return unbound ? `${rows.length - unbound} set, ${unbound} unbound` : `${rows.length} set`;
+  };
 
   const find = (suffix: string) => fields?.find((f) => f.id.endsWith(suffix));
   const value = (suffix: string) => {
@@ -104,7 +113,7 @@
       <div class="trio">
         <Panel title="Controller" icon="controller" flush>
           <div class="kv">
-            <div class="k">Changed buttons</div><div class="v">{count("/GamepadBindings")}</div>
+            <div class="k">Buttons</div><div class="v">{bindText(binds?.controller)}</div>
             <div class="k">Deadzone</div><div class="v">{value("/ControllerDeadzone")}</div>
             <div class="k">Dodge deadzone</div><div class="v">{value("/DodgeInputThreshold")}</div>
             <div class="k">Steering sensitivity</div><div class="v">{value("/SteeringSensitivity")}</div>
@@ -114,7 +123,7 @@
         </Panel>
         <Panel title="Keyboard & mouse" icon="keyboard" flush>
           <div class="kv">
-            <div class="k">Bindings</div><div class="v">{count("/PCBindings")}</div>
+            <div class="k">Keys</div><div class="v">{bindText(binds?.keyboard)}</div>
             <div class="k">Air pitch safety</div><div class="v">{value("/bAirPitchSafetyEnabled")}</div>
           </div>
         </Panel>

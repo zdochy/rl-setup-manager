@@ -74,7 +74,9 @@
         ] as [string, string][]).filter(([, v]) => v !== "-")
       : [],
   );
-  const changes = $derived(compare?.filter((r) => r.differs).length ?? 0);
+  // A row whose game value is null stores nothing and has a default we do not know: we cannot say it differs.
+  const changes = $derived(compare?.filter((r) => r.differs && r.game !== null).length ?? 0);
+  const unknown = $derived(compare?.filter((r) => r.game === null).length ?? 0);
 
   // Liquipedia opens at once. Sources come from a wiki anyone can edit: any other site shows its
   // domain and waits for a yes.
@@ -136,7 +138,7 @@
   <div class="body">
     <Panel title="Camera" icon="camera" flush>
       {#snippet aside()}
-        {#if compare}{changes} of {compare.length} differ from your game
+        {#if compare}{changes} of {compare.length} differ from your game{unknown ? `, ${unknown} unknown (default not known)` : ""}
         {:else if !closed}Close the game to compare{/if}
       {/snippet}
       <div class="diff">
