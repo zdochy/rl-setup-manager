@@ -60,6 +60,12 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 
 ## Feedback from Matthias (Retours de Matthias)
 (dated, newest first)
+- 2026-12-25 · real-window tour (account 4)
+  - Account picker mockup validated; the app must never pick an account silently.
+  - Home, Bindings, Share and Pro presets match his game; the controller binds he checked are right.
+  - Restore keeps its 2 steps but with clearer buttons. Empty binds read "Unbound". Show his own deadzone and sensitivity. Known defaults show the number.
+  - PlayStation drawing "does not have the right look"; back paddles are not drawn (his pad has paddles and macros). To redo.
+  - Says the work so far is clean; more feedback to come once everything is finished.
 - 2026-12-21 · v3 approved
   - Grayscale version approved as the base for the real UI.
 - 2026-12-21 · v2 review

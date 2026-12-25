@@ -13,9 +13,10 @@ Status: `done` · `now` · `next` · `later`
 | 3 | Save-file reader/writer (camera, controls, bindings, video), tested on copies and live | done |
 | 3b | Tauri command layer (`src-tauri/src/api.rs`) + screens: My presets (save, preview, apply) and Backups (preview, restore) connected, tested in the real window | done |
 | 3c | Mix categories: categories, partial presets, preview_mix / apply_mix, binding diffs, audit | done |
-| 4 | Bindings screen (read only: controller drawings, 60 % keyboard, AZERTY switch) | coded, live check pending |
-| 5 | Pro presets screen: list, player page, copy camera to a preset (controller copy later) | coded, live check pending |
-| 5b | Share codes (export, import as a preset file) | coded, live check pending |
+| 4 | Bindings screen (read only: controller drawings, 60 % keyboard, AZERTY switch) | checked live on account 4 (some fixes open) |
+| 5 | Pro presets screen: list, player page, copy camera to a preset (controller copy later) | checked live (.limbo, Copy camera, link confirm) |
+| 5b | Share codes (export, import as a preset file) | checked live (copy, check, save as preset) |
+| 5d | Account picker (choose the account, last use, refused account greyed), backups and presets tell their account, nicknames | picker done; nicknames and preset account: next |
 | 5c | Featured: a curated list from the GitHub catalog (page kept, hidden in the sidebar) | later: curated list |
 | 6 | Bug hunt: damaged files, trapped codes, locked/read-only files, two accounts, long paths (tests in `api.rs`) | done (real full disk and OneDrive lock not tested live) |
 | 7 | Release (signed build from Actions, real screenshots). README written | later |
