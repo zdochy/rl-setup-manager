@@ -51,6 +51,7 @@
     const f = file;
     const cats = [...chosen];
     out = null;
+    manual = false;
     outError = null;
     copied = false;
     if (!f || !cats.length) return;
@@ -62,6 +63,9 @@
     return () => (stale = true);
   });
 
+  /** Set when the clipboard is refused: only then is the long code shown, to copy by hand. */
+  let manual = $state(false);
+
   async function copy() {
     if (!out) return;
     try {
@@ -69,7 +73,7 @@
       copied = true;
       setTimeout(() => (copied = false), 2000);
     } catch {
-      outError = "The app could not use the clipboard. Select the code and copy it yourself.";
+      manual = true;
     }
   }
 
@@ -152,7 +156,10 @@
         {:else if !chosen.length}
           <p class="faint">Pick at least one category.</p>
         {:else if out}
-          <p class="code" aria-label="Your code">{out.code}</p>
+          {#if manual}
+            <p class="faint">The app could not use the clipboard. Select the code and copy it yourself.</p>
+            <p class="code" aria-label="Your code">{out.code}</p>
+          {/if}
           <div class="row between">
             <span class="xs faint">{out.chars} characters · {list(out.categories)} · version 1</span>
             <Button variant="primary" icon="copy" onclick={copy}>{copied ? "Copied" : "Copy code"}</Button>
