@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Controller drawings v4</title><link rel="stylesheet" href="mockup.css">
+<style>
+  body { overflow: auto; padding: 40px 48px; }
+  .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 28px; }
+  .sheet .panel { padding: 24px 24px 16px; }
+  .cap2 { margin-top: 12px; display: flex; justify-content: space-between; align-items: baseline; }
+  svg.pad { display: block; width: 100%; max-width: 520px; height: auto; margin: 0 auto; overflow: visible; }
+  .note { margin-top: 8px; color: var(--text-dim); font-size: var(--fs-xs); }
+  /* Controller colours live only inside the drawings. */
+  .pad { --edge: rgb(0 0 0 / 0.55); --cap: #15171a; --cap-edge: #3a3f45; --metal: #2a2e33; --on-cap: #eef0f2; }
+  .pad .sh { stroke: var(--edge); stroke-width: 1.5; stroke-linejoin: round; }
+  .pad .dark { fill: var(--cap); stroke: var(--cap-edge); stroke-width: 1.2; stroke-linejoin: round; }
+  .pad .dark2 { fill: var(--metal); stroke: var(--cap-edge); stroke-width: 1.2; stroke-linejoin: round; }
+  .pad .ring2 { fill: none; stroke: var(--cap-edge); stroke-width: 1; }
+  .pad .knurl { fill: #4a5057; }
+  .pad .gl { font: 600 13px var(--font-body); text-anchor: middle; dominant-baseline: central; }
+  .pad .gs { font: 600 10px var(--font-body); text-anchor: middle; fill: var(--on-cap); opacity: 0.75; }
+  .pad .sym { fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .pad .line { fill: none; stroke: var(--cap-edge); stroke-width: 1; }
+  .pad .tex { fill: none; stroke: rgb(0 0 0 / 0.16); stroke-width: 1.4; }
+  .pad .led { stroke-width: 2; fill: none; stroke-linecap: round; }
+</style></head>
+<body>
+  <div class="h1">Controller drawings, v4</div>
+  <p class="dim" style="margin-top:6px">Redrawn from photos of real pads, used only to get the proportions and the layout right. Every shape and colour here is our own: no logos, no brand marks. Pad colours stay inside the drawings.</p>
+  <div class="sheet">
+    <section class="panel"><div id="x"></div><div class="cap2"><span class="label">Xbox layout</span><span class="xs faint">Carbon black, staggered sticks</span></div></section>
+    <section class="panel"><div id="p"></div><div class="cap2"><span class="label">PlayStation layout</span><span class="xs faint">White shell, black face, touchpad and light bar</span></div></section>
+    <section class="panel"><div id="s"></div><div class="cap2"><span class="label">Switch layout</span><span class="xs faint">Gray shell, one blue and one red rail</span></div></section>
+    <section class="panel"><div id="t"></div><div class="cap2"><span class="label">Pro pad with back paddles</span><span class="xs faint">Orange, textured grips, light strip</span></div>
+      <p class="note">Back paddles copy a normal button inside the pad's own app, so the game only sees that button. They have no binding of their own.</p></section>
+  </div>
+<script>
+const mx = (p) => [420 - p[0], p[1]];
+function body(top, left) {
+  let d = `M${top[0]} ${top[1]}`;
+  for (const s of left) d += ` C${s.map((p) => p.join(" ")).join(" ")}`;
+  const pts = [top, ...left.map((s) => s[2])];
+  for (let i = left.length - 1; i >= 0; i--) {
+    const [c1, c2] = left[i];
+    d += ` C${mx(c2).join(" ")} ${mx(c1).join(" ")} ${mx(pts[i]).join(" ")}`;
+  }
+  return d + " Z";
+}
+const XB = body([210, 46], [
+  [[182, 44], [156, 36], [124, 38]], [[78, 42], [46, 66], [32, 108]], [[16, 156], [6, 212], [8, 256]],
+  [[10, 298], [40, 318], [66, 304]], [[92, 288], [102, 252], [128, 238]], [[152, 228], [182, 228], [210, 228]],
+]);
+const PS = body([210, 38], [
+  [[170, 36], [140, 28], [110, 32]], [[66, 38], [28, 78], [14, 140]], [[2, 192], [-6, 252], [8, 292]],
+  [[18, 322], [66, 328], [82, 296]], [[98, 262], [110, 236], [150, 232]], [[172, 230], [190, 228], [210, 228]],
+]);
+const SW = body([210, 50], [
+  [[180, 50], [150, 44], [122, 44]], [[84, 44], [50, 62], [32, 104]], [[14, 150], [8, 208], [14, 250]],
+  [[20, 290], [48, 306], [72, 292]], [[96, 276], [104, 244], [132, 236]], [[154, 230], [182, 230], [210, 230]],
+]);
+const TA = body([210, 40], [
+  [[182, 38], [150, 30], [116, 34]], [[70, 40], [32, 72], [20, 128]], [[8, 182], [2, 244], [12, 290]],
+  [[22, 326], [72, 334], [90, 300]], [[104, 268], [114, 240], [152, 234]], [[174, 231], [192, 230], [210, 230]],
+]);
+const flipT = 'transform="matrix(-1 0 0 1 420 0)"';
+const grad = (id, a, b) => `<linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
+const stick = (x, y, r = 24) => `<circle class="dark" cx="${x}" cy="${y}" r="${r}"/><circle class="dark2" cx="${x}" cy="${y}" r="${r - 8}"/><circle class="ring2" cx="${x}" cy="${y}" r="${r - 13}"/>` +
+  [0, 60, 120, 180, 240, 300].map((a) => `<circle class="knurl" cx="${(x + (r - 4) * Math.cos((a * Math.PI) / 180)).toFixed(1)}" cy="${(y + (r - 4) * Math.sin((a * Math.PI) / 180)).toFixed(1)}" r="1"/>`).join("");
+const dpad = (x, y, fill = "dark") => `<path class="${fill}" d="M${x - 7} ${y - 21} H${x + 7} V${y - 7} H${x + 21} V${y + 7} H${x + 7} V${y + 21} H${x - 7} V${y + 7} H${x - 21} V${y - 7} H${x - 7} Z"/><circle class="ring2" cx="${x}" cy="${y}" r="3.5"/>`;
+const btn = (x, y, inner, r = 12) => `<circle class="dark" cx="${x}" cy="${y}" r="${r}"/>${inner}`;
+const letter = (x, y, t, c) => `<text class="gl" x="${x}" y="${y + 0.5}" fill="${c}">${t}</text>`;
+const pill = (x, y, w = 16) => `<rect class="dark2" x="${x - w / 2}" y="${y - 4.5}" width="${w}" height="9" rx="4.5"/>`;
+const trig = "M82 36 C86 10 104 -2 126 0 H152 V36 Z";
+const bump = "M52 82 C60 46 88 22 124 22 H160 V50 H126 C102 50 82 62 72 82 Z";
+const shoulders = (fillT, fillB, g) =>
+  `<path class="dark2" d="${trig}" fill="${fillT}"/><path class="dark2" d="${trig}" fill="${fillT}" ${flipT}/>` +
+  `<path class="sh" d="${bump}" fill="${fillB}"/><path class="sh" d="${bump}" fill="${fillB}" ${flipT}/>` +
+  `<text class="gs" x="126" y="16">${g[0]}</text><text class="gs" x="294" y="16">${g[1]}</text>`;
+const wrap = (inner) => `<svg class="pad" viewBox="-14 -10 448 352" role="img">${inner}</svg>`;
+const sheen = (path, id) => `<path d="${path}" fill="url(#${id})" pointer-events="none"/>`;
+
+/* ---------- Xbox ---------- */
+x.innerHTML = wrap(`<defs>${grad("xs", "#3a3f45", "#1c1f23")}${grad("xh", "#ffffff22", "#ffffff00")}</defs>` +
+  shoulders("#23272b", "#30353a", ["LT", "RT"]) +
+  `<path class="sh" d="${XB}" fill="url(#xs)"/>${sheen(XB, "xh")}` +
+  stick(120, 108, 26) + dpad(160, 178) + stick(264, 178, 24) + pill(180, 100) + pill(240, 100) +
+  `<circle class="dark" cx="210" cy="72" r="11"/><circle class="ring2" cx="210" cy="72" r="6"/>` +
+  btn(304, 82, letter(304, 82, "Y", "#d9b84a")) + btn(278, 108, letter(278, 108, "X", "#6a9be0")) +
+  btn(330, 108, letter(330, 108, "B", "#e0625a")) + btn(304, 134, letter(304, 134, "A", "#6cc07a")) +
+  `<rect class="dark2" x="194" y="204" width="32" height="6" rx="3"/>`);
+
+/* ---------- PlayStation ---------- */
+const PLATE = "M118 34 C170 40 250 40 302 34 C346 38 380 84 380 136 C378 182 340 214 296 226 H124 C80 214 42 182 40 136 C40 84 74 38 118 34 Z";
+p.innerHTML = wrap(`<defs>${grad("ps", "#f6f7f9", "#cfd3d8")}${grad("pp", "#23262a", "#121416")}<clipPath id="pc"><path d="${PS}"/></clipPath></defs>` +
+  shoulders("#202327", "#e7e9ec", ["L2", "R2"]) +
+  `<path class="sh" d="${PS}" fill="url(#ps)"/>` +
+  `<g clip-path="url(#pc)"><path d="${PLATE}" fill="url(#pp)"/></g>` +
+  `<rect x="150" y="50" width="120" height="60" rx="8" fill="#2c3035" stroke="#555b62" stroke-width="1.2"/><path class="line" d="M210 54 V106"/>` +
+  `<path class="led" d="M142 50 C118 52 108 72 110 100" stroke="#6fa8e8"/><path class="led" d="M278 50 C302 52 312 72 310 100" stroke="#6fa8e8"/>` +
+  dpad(86, 108, "dark2") + pill(126, 62, 14) + pill(294, 62, 14) +
+  btn(330, 84, `<path class="sym" stroke="#58c08a" d="M330 78.5 L335.5 87.5 H324.5 Z"/>`) + btn(304, 110, `<rect class="sym" stroke="#d98ab4" x="299.5" y="105.5" width="9" height="9"/>`) +
+  btn(356, 110, `<circle class="sym" stroke="#e0625a" cx="356" cy="110" r="5"/>`) + btn(330, 136, `<path class="sym" stroke="#6a9be0" d="M325.5 131.5 L334.5 140.5 M334.5 131.5 L325.5 140.5"/>`) +
+  stick(160, 180, 24) + stick(260, 180, 24) + `<circle class="dark2" cx="210" cy="150" r="8"/><circle class="ring2" cx="210" cy="150" r="4"/>` +
+  [-14, 0, 14].map((o) => `<circle class="knurl" cx="${210 + o}" cy="208" r="1.6"/>`).join(""));
+
+/* ---------- Switch ---------- */
+s.innerHTML = wrap(`<defs>${grad("ss", "#8e949c", "#656b73")}${grad("sh2", "#ffffff22", "#ffffff00")}<clipPath id="sc"><path d="${SW}"/></clipPath></defs>` +
+  shoulders("#3a3e44", "#575c63", ["ZL", "ZR"]) +
+  `<path class="sh" d="${SW}" fill="url(#ss)"/>${sheen(SW, "sh2")}` +
+  `<g clip-path="url(#sc)"><rect x="0" y="110" width="40" height="200" fill="#4fa6d8" opacity="0.85"/><rect x="380" y="110" width="40" height="200" fill="#e0625a" opacity="0.85"/></g>` +
+  stick(112, 110, 26) + dpad(158, 180) + stick(264, 180, 24) +
+  `<path class="dark2" d="M172 92 H188"/><path class="dark2" d="M232 92 H248 M240 84 V100"/>` +
+  `<rect class="dark2" x="180" y="128" width="14" height="14" rx="3"/><circle class="dark2" cx="232" cy="134" r="8"/>` +
+  btn(310, 84, letter(310, 84, "X", "#eef0f2")) + btn(284, 110, letter(284, 110, "Y", "#eef0f2")) +
+  btn(336, 110, letter(336, 110, "A", "#eef0f2")) + btn(310, 136, letter(310, 136, "B", "#eef0f2")));
+
+/* ---------- Pro pad with paddles ---------- */
+const PADDLE = "M92 246 C82 270 82 296 94 314 C104 326 124 320 126 300 L130 240 Z";
+t.innerHTML = wrap(`<defs>${grad("ts", "#f08a3c", "#cf5b18")}${grad("th", "#ffffff2e", "#ffffff00")}<clipPath id="tc"><path d="${TA}"/></clipPath>
+  <linearGradient id="tl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0625a"/><stop offset="0.25" stop-color="#e9a13a"/><stop offset="0.5" stop-color="#6cc07a"/><stop offset="0.75" stop-color="#4fb3e8"/><stop offset="1" stop-color="#9b7be0"/></linearGradient></defs>` +
+  `<path d="${PADDLE}" fill="#23272b" stroke="#3a3f45" stroke-width="1.2"/><path d="${PADDLE}" fill="#23272b" stroke="#3a3f45" stroke-width="1.2" ${flipT}/>` +
+  shoulders("#202327", "#2c3035", ["LT", "RT"]) +
+  `<path class="sh" d="${TA}" fill="url(#ts)"/>${sheen(TA, "th")}` +
+  `<g clip-path="url(#tc)">` +
+  [0, 1, 2, 3, 4, 5, 6, 7].map((i) => `<path class="tex" d="M${10 + i * 7} ${180 + i * 3} l14 22 M${10 + i * 7} ${210 + i * 3} l14 22"/><path class="tex" ${flipT} d="M${10 + i * 7} ${180 + i * 3} l14 22 M${10 + i * 7} ${210 + i * 3} l14 22"/>`).join("") +
+  `</g>` +
+  `<path d="M148 36 H272 L290 82 H130 Z" fill="#1d2024" stroke="#3a3f45" stroke-width="1.2"/><path d="M152 44 H268" stroke="url(#tl)" stroke-width="3" stroke-linecap="round"/>` +
+  [-22, 0, 22].map((o) => `<circle class="dark2" cx="${210 + o}" cy="66" r="5"/>`).join("") +
+  dpad(92, 108) + stick(160, 184, 26) + stick(262, 184, 26) +
+  btn(210, 150, `<circle class="ring2" cx="210" cy="150" r="5"/>`, 9) +
+  [-30, -10, 10, 30].map((o) => `<rect x="${206 + o - 5}" y="116" width="10" height="2.5" rx="1.2" fill="#eef0f2" opacity="0.8"/>`).join("") +
+  btn(326, 84, letter(326, 84, "Y", "#d9b84a")) + btn(300, 110, letter(300, 110, "X", "#6a9be0")) +
+  btn(352, 110, letter(352, 110, "B", "#e0625a")) + btn(326, 136, letter(326, 136, "A", "#6cc07a")));
+</script>
+</body>
+</html>
