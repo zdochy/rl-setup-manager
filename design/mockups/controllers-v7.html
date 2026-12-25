@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Controller drawings v6</title><link rel="stylesheet" href="mockup.css">
+<head><meta charset="utf-8"><title>Controller drawings v7</title><link rel="stylesheet" href="mockup.css">
 <style>
   body { overflow: auto; padding: 40px 48px; }
   .sheet { display: grid; grid-template-columns: repeat(2, 1fr); gap: 24px; margin-top: 28px; }
@@ -14,14 +14,14 @@
   .pad .fine { fill: none; stroke-width: 1; }
 </style></head>
 <body>
-  <div class="h1">Controller drawings, v6</div>
+  <div class="h1">Controller drawings, v7</div>
   <p class="dim" style="margin-top:6px">Drawn from photos of the real pads (proportions, layout, surface details). Every shape is our own and carries no logo. Pad colours stay inside the drawings.</p>
   <div class="sheet">
     <section class="panel"><div id="x"></div><div class="cap2"><span class="label">Xbox</span><span class="xs faint">Carbon black, textured grips, dished d-pad</span></div></section>
     <section class="panel"><div id="p"></div><div class="cap2"><span class="label">PlayStation</span><span class="xs faint">White shell, big touchpad, light bar, black rim</span></div></section>
     <section class="panel"><div id="s"></div><div class="cap2"><span class="label">Switch</span><span class="xs faint">Dark shell, dimpled grips, small centre buttons</span></div></section>
-    <section class="panel"><div id="t"></div><div class="cap2"><span class="label">GameSir Tarantula</span><span class="xs faint">Orange face plate on black grips, light strip, extra buttons</span></div></section>
-    <section class="panel"><div id="g"></div><div class="cap2"><span class="label">Xbox layout with back paddles</span><span class="xs faint">Same buttons as Xbox, paddles underneath</span></div>
+    <section class="panel"><div id="t"></div><div class="cap2"><span class="label">GameSir Tarantula 8K</span><span class="xs faint">Smooth orange shell, black top inset, black buttons</span></div></section>
+    <section class="panel"><div id="g"></div><div class="cap2"><span class="label">GameSir Royale 2, starry skin</span><span class="xs faint">Your pad: Xbox layout, round d-pad, M button, back paddles</span></div>
       <p class="note">Paddles copy a normal button inside the pad's own app, so the game only sees that button. They have no binding of their own.</p></section>
   </div>
 <script>
@@ -60,9 +60,13 @@ const SW = body([210, 50], [
   [[180, 50], [150, 44], [122, 44]], [[84, 44], [50, 62], [32, 104]], [[14, 150], [8, 208], [14, 250]],
   [[20, 290], [48, 306], [72, 292]], [[96, 276], [104, 244], [132, 236]], [[154, 230], [182, 230], [210, 230]],
 ]);
-const TA = half([210, 44], [
-  ["L", [140, 40]], ["Q", [98, 38], [74, 60]], ["L", [32, 112]], ["Q", [14, 138], [12, 176]], ["L", [8, 248]],
-  ["Q", [6, 292], [28, 316]], ["Q", [58, 338], [84, 308]], ["L", [112, 258]], ["Q", [124, 238], [152, 236]], ["L", [210, 234]],
+const TA = body([210, 44], [
+  [[184, 42], [152, 32], [114, 34]], [[68, 38], [30, 68], [18, 124]], [[6, 178], [0, 240], [10, 288]],
+  [[20, 326], [74, 336], [92, 300]], [[106, 268], [116, 242], [154, 236]], [[176, 233], [194, 232], [210, 232]],
+]);
+const GS = half([210, 40], [
+  ["L", [150, 37]], ["Q", [98, 34], [66, 54]], ["L", [20, 108]], ["Q", [0, 134], [0, 168]], ["L", [2, 246]],
+  ["Q", [4, 300], [46, 318]], ["Q", [86, 330], [104, 296]], ["Q", [112, 278], [134, 276]], ["L", [210, 276]],
 ]);
 const F = 'transform="matrix(-1 0 0 1 420 0)"';
 const lin = (id, a, b, dir = "v") => `<linearGradient id="${id}" x1="0" y1="0" x2="${dir === "v" ? 0 : 1}" y2="${dir === "v" ? 1 : 0}"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>`;
@@ -130,32 +134,35 @@ s.innerHTML = wrap(`<defs>${lin("sa", "#3f434a", "#212428")}${dots("sd", "#fff",
 
 /* ===== Tarantula and the Xbox layout with paddles share one drawing routine ===== */
 const PADDLE = "M92 246 C82 272 82 298 96 316 C106 328 126 322 128 300 L132 238 Z";
-t.innerHTML = wrap(`<defs>${lin("ta", "#2d3035", "#17191c")}${lin("to", "#f59245", "#d2601c")}${dots("td", "#fff", 0.3)}${texDefs("tc")}<clipPath id="tc"><path d="${TA}"/></clipPath>
-  <linearGradient id="tl" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#e0625a"/><stop offset=".3" stop-color="#e9b13a"/><stop offset=".55" stop-color="#6cc07a"/><stop offset=".8" stop-color="#4fb3e8"/><stop offset="1" stop-color="#9b7be0"/></linearGradient></defs>` +
-  `<path d="${PADDLE}" fill="#14161a" stroke="#0b0c0e" stroke-width="1.3"/><path d="${PADDLE}" fill="#14161a" stroke="#0b0c0e" stroke-width="1.3" ${F}/>` +
-  shoulders("#16181b", "#25282d", "#0b0c0e", ["LT", "RT"], "#aab0b6") +
-  `<path d="${TA}" fill="url(#ta)" stroke="#0b0c0e" stroke-width="1.6"/>${lower("tc", "url(#td)")}` +
-  `<g clip-path="url(#tc)"><path d="M-10 30 H430 V176 C396 190 352 204 336 238 H84 C68 204 24 190 -10 176 Z" fill="url(#to)" stroke="#8a3a0c" stroke-width="1.4"/><path d="M-10 176 C24 190 68 204 84 238 M430 176 C396 190 352 204 336 238" fill="none" stroke="rgb(0 0 0/.18)" stroke-width="1.2"/></g>` +
-  `<path d="M156 40 H264 L282 86 H138 Z" fill="#17191d" stroke="#0b0c0e" stroke-width="1.3"/><path d="M148 88 C176 96 244 96 272 88" fill="none" stroke="url(#tl)" stroke-width="3" stroke-linecap="round"/>` +
-  [[100, 56], [118, 48], [320, 56], [302, 48]].map(([cx, cy]) => `<ellipse cx="${cx}" cy="${cy}" rx="9" ry="5" fill="#1c1f23" stroke="#0b0c0e" transform="rotate(${cx < 210 ? -22 : 22} ${cx} ${cy})"/>`).join("") +
-  [-22, 0, 22].map((o) => `<circle cx="${210 + o}" cy="66" r="5" fill="#25282d" stroke="#0b0c0e"/>`).join("") +
-  `<circle cx="96" cy="114" r="25" fill="#17191d" stroke="#0b0c0e" stroke-width="1.3"/>${crossPad(96, 114, "#2e3237", "#0b0c0e")}` +
-  stick(160, 190, 27, "#121417", "#25282d", "#8a6a4a") + stick(262, 190, 27, "#121417", "#25282d", "#8a6a4a") +
-  `<circle cx="210" cy="156" r="11" fill="#17191d" stroke="#0b0c0e" stroke-width="1.3"/><circle cx="210" cy="156" r="6.5" fill="none" stroke="#f2f3f4" stroke-width="1.4"/>` +
-  [-30, -10, 10, 30].map((o) => `<rect x="${205 + o}" y="130" width="10" height="2.6" rx="1.3" fill="#17191d"/>`).join("") +
-  face(330, 90, 13, "#17191d", "#0b0c0e", letter(330, 90, "Y", "#e0c050")) + face(304, 116, 13, "#17191d", "#0b0c0e", letter(304, 116, "X", "#6a9be0")) +
-  face(356, 116, 13, "#17191d", "#0b0c0e", letter(356, 116, "B", "#e0625a")) + face(330, 142, 13, "#17191d", "#0b0c0e", letter(330, 142, "A", "#6cc07a")));
+t.innerHTML = wrap(`<defs>${lin("ta", "#f77a28", "#d4530f")}${lin("tk", "#26292e", "#131518")}</defs>` +
+  shoulders("#16181b", "#23262a", "#0b0c0e", ["LT", "RT"], "#aab0b6") +
+  `<path d="${TA}" fill="url(#ta)" stroke="#7a2e08" stroke-width="1.6"/>${shine(TA, "ts")}` +
+  `<path d="M150 38 H270 C284 38 292 46 296 60 L300 84 H120 L124 60 C128 46 136 38 150 38 Z" fill="url(#tk)" stroke="#0b0c0e" stroke-width="1.3"/>` +
+  [-30, -15, 0, 15, 30].map((o) => `<circle cx="${210 + o}" cy="62" r="2" fill="#f77a28"/>`).join("") +
+  `<circle cx="96" cy="112" r="24" fill="#d4530f" stroke="#7a2e08" stroke-width="1.2" opacity=".55"/>${crossPad(96, 112, "#17191c", "#0b0c0e")}` +
+  stick(158, 190, 28, "#101214", "#202327", "#7a8087") + stick(262, 190, 28, "#101214", "#202327", "#7a8087") +
+  `<circle cx="210" cy="152" r="14" fill="#17191c" stroke="#0b0c0e" stroke-width="1.3"/><circle cx="210" cy="152" r="8.5" fill="none" stroke="#f2f3f4" stroke-width="1.5"/><circle cx="210" cy="152" r="3" fill="#f77a28"/>` +
+  face(330, 90, 13, "#17191c", "#0b0c0e", letter(330, 90, "Y", "#e8e9ea")) + face(304, 116, 13, "#17191c", "#0b0c0e", letter(304, 116, "X", "#e8e9ea")) +
+  face(356, 116, 13, "#17191c", "#0b0c0e", letter(356, 116, "B", "#e8e9ea")) + face(330, 142, 13, "#17191c", "#0b0c0e", letter(330, 142, "A", "#e8e9ea")) +
+  `<circle cx="190" cy="112" r="6" fill="#17191c" stroke="#0b0c0e"/><circle cx="230" cy="112" r="6" fill="#17191c" stroke="#0b0c0e"/>`);
 
-g.innerHTML = wrap(`<defs>${lin("ga", "#30343a", "#16181b")}${dots("gd", "#fff", 0.28)}${texDefs("gc")}<clipPath id="gc"><path d="${XB}"/></clipPath></defs>` +
-  `<path d="${PADDLE}" fill="#14161a" stroke="#0b0c0e" stroke-width="1.3" transform="translate(-4 2)"/><path d="${PADDLE}" fill="#14161a" stroke="#0b0c0e" stroke-width="1.3" transform="translate(424 2) scale(-1 1)"/>` +
-  shoulders("#25292d", "#3a3f45", "#0d0e10", ["LT", "RT"], "#9aa1a8") +
-  `<path d="${XB}" fill="url(#ga)" stroke="#0b0c0e" stroke-width="1.6"/>${lower("gc", "url(#gd)")}${shine(XB, "gs2")}` +
-  stick(120, 108, 27, "#16181b", "#2a2e33", "#6b7279") + stick(262, 178, 25, "#16181b", "#2a2e33", "#6b7279") +
-  `<circle cx="158" cy="178" r="23" fill="#202328" stroke="#0b0c0e" stroke-width="1.3"/>${crossPad(158, 178, "#34393f", "#0b0c0e")}` +
-  `<circle cx="180" cy="100" r="6.5" fill="#25292d" stroke="#0b0c0e"/><circle cx="240" cy="100" r="6.5" fill="#25292d" stroke="#0b0c0e"/>` +
-  `<circle cx="210" cy="72" r="12" fill="#25292d" stroke="#0b0c0e" stroke-width="1.3"/><circle cx="210" cy="72" r="7" fill="none" stroke="#c4c9ce" stroke-width="1.2"/>` +
-  face(306, 82, 12.5, "#202328", "#0b0c0e", letter(306, 82, "Y", "#e0c050")) + face(280, 108, 12.5, "#202328", "#0b0c0e", letter(280, 108, "X", "#6a9be0")) +
-  face(332, 108, 12.5, "#202328", "#0b0c0e", letter(332, 108, "B", "#e0625a")) + face(306, 134, 12.5, "#202328", "#0b0c0e", letter(306, 134, "A", "#6cc07a")));
+const rnd = (() => { let s = 7; return () => ((s = (s * 16807) % 2147483647) / 2147483647); })();
+const star = Array.from({ length: 320 }, () => { const x = rnd() * 420, y = 30 + rnd() * 300, r = rnd() < 0.1 ? 1.4 : rnd() < 0.4 ? 0.9 : 0.55; return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${rnd() < 0.15 ? "#9fb0d8" : "#e8ebf2"}" opacity="${(0.5 + rnd() * 0.5).toFixed(2)}"/>`; }).join("");
+const PAD2 = "M90 252 C80 276 80 300 94 316 C104 326 124 320 126 300 L130 248 Z";
+g.innerHTML = wrap(`<defs>${lin("ga", "#2c2f35", "#0f1012")}<clipPath id="gc"><path d="${GS}"/></clipPath></defs>` +
+  `<path d="${PAD2}" fill="#101215" stroke="#0b0c0e" stroke-width="1.3" transform="translate(-6 8)"/><path d="${PAD2}" fill="#101215" stroke="#0b0c0e" stroke-width="1.3" transform="translate(426 8) scale(-1 1)"/>` +
+  shoulders("#15171a", "#202327", "#07080a", ["LT", "RT"], "#9aa1a8") +
+  `<path d="${GS}" fill="url(#ga)" stroke="#050607" stroke-width="1.6"/><g clip-path="url(#gc)">${star}</g>${shine(GS, "gs3")}` +
+  `<circle cx="62" cy="98" r="34" fill="#0a0b0d" stroke="#2a2d32" stroke-width="1"/>` + stick(62, 98, 26, "#0b0c0e", "#17191c", "#8d949b") +
+  `<circle cx="138" cy="172" r="44" fill="#0e0f12" stroke="#2a2d32" stroke-width="1.2"/><circle cx="138" cy="172" r="33" fill="#15171a" stroke="#2a2d32"/><path d="M138 142 V202 M108 172 H168" stroke="#2a2d32" stroke-width="1"/>` +
+  `<circle cx="268" cy="164" r="36" fill="#0a0b0d" stroke="#2a2d32" stroke-width="1"/>` + stick(268, 164, 27, "#0b0c0e", "#17191c", "#8d949b") +
+  `<circle cx="206" cy="80" r="17" fill="#15171a" stroke="#050607" stroke-width="1.3"/><circle cx="206" cy="80" r="11" fill="none" stroke="#e8e9ea" stroke-width="1.5"/>` +
+  `<rect x="136" y="62" width="14" height="14" rx="4" fill="#17191c" stroke="#2a2d32"/><rect x="139" y="65" width="8" height="8" rx="2" fill="none" stroke="#9aa1a8" stroke-width="1"/>` +
+  `<circle cx="274" cy="68" r="8" fill="#17191c" stroke="#2a2d32"/><path d="M270 65 h8 M270 68 h8 M270 71 h8" stroke="#9aa1a8" stroke-width="1"/>` +
+  `<circle cx="206" cy="116" r="8.5" fill="#17191c" stroke="#2a2d32"/><circle cx="206" cy="116" r="2" fill="#9aa1a8"/><circle cx="200" cy="116" r="1" fill="#9aa1a8"/><circle cx="212" cy="116" r="1" fill="#9aa1a8"/>` +
+  `<circle cx="206" cy="206" r="8" fill="#17191c" stroke="#2a2d32"/><text class="gs" x="206" y="209" fill="#cfd3d8">M</text>` +
+  face(338, 74, 14, "#15171a", "#050607", letter(338, 74, "Y", "#cfd3d8")) + face(300, 101, 14, "#15171a", "#050607", letter(300, 101, "X", "#cfd3d8")) +
+  face(372, 101, 14, "#15171a", "#050607", letter(372, 101, "B", "#cfd3d8")) + face(338, 128, 14, "#15171a", "#050607", letter(338, 128, "A", "#cfd3d8")));
 </script>
 </body>
 </html>
