@@ -8,6 +8,8 @@
   import ProPlayer from "$lib/components/ProPlayer.svelte";
 
   const PAGE = 50;
+  /** Well-known players, as listed in the data (a shortcut for the search, nothing more). */
+  const QUICK = ["Atomic", "Firstkiller", "Vatira", "Kaydop", "GarrettG", "Daniel", "BeastMode", "Rw9", "Seikoo", "Extra"];
 
   let query = $state("");
   let input = $state<"all" | "controller" | "keyboard">("all");
@@ -74,6 +76,13 @@
     <span class="dim">Sorted by name</span>
   </div>
 
+  <div class="quick" role="group" aria-label="Well-known players">
+    <span class="faint">Well-known</span>
+    {#each QUICK as name (name)}
+      <button class={{ on: query === name }} onclick={() => (query = query === name ? "" : name)}>{name}</button>
+    {/each}
+  </div>
+
   <Panel flush>
     {#if error}
       <p class="error">{error}</p>
@@ -132,6 +141,37 @@
     display: flex;
     align-items: center;
     gap: 12px;
+  }
+  .quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 16px;
+    font-size: var(--fs-sm);
+  }
+  .quick button {
+    height: 28px;
+    padding: 0 12px;
+    font: 500 var(--fs-sm) / 1 var(--font-body);
+    color: var(--text-dim);
+    background: none;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .quick button:hover {
+    color: var(--text);
+    border-color: var(--line-strong);
+  }
+  .quick button.on {
+    color: var(--text);
+    background: var(--panel-raised);
+    border-color: var(--line-strong);
+  }
+  .quick button:focus-visible {
+    outline: 1px solid var(--text-dim);
+    outline-offset: 2px;
   }
   .grow {
     flex: 1;
