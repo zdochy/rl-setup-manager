@@ -101,6 +101,10 @@
         <Panel title="Controller" icon="controller" flush>
           <div class="kv">
             <div class="k">Changed buttons</div><div class="v">{count("/GamepadBindings")}</div>
+            <div class="k">Deadzone</div><div class="v">{value("/ControllerDeadzone")}</div>
+            <div class="k">Dodge deadzone</div><div class="v">{value("/DodgeInputThreshold")}</div>
+            <div class="k">Steering sensitivity</div><div class="v">{value("/SteeringSensitivity")}</div>
+            <div class="k">Aerial sensitivity</div><div class="v">{value("/AirControlSensitivity")}</div>
             <div class="k">Vibration</div><div class="v">{value("/ForceFeedbackMode")}</div>
           </div>
         </Panel>

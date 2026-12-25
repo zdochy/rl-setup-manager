@@ -1,7 +1,8 @@
 <script lang="ts">
-  import { api, message, type BindRow, type BindingsView } from "$lib/api";
+  import { api, message, type BindRow, type BindingsView, type FieldView } from "$lib/api";
   import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
+  import { shown } from "$lib/labels";
   import { capOf, keyboardSVG, mouseSVG, onDrawing, padKeyOf, padSVG, type KeyLayout, type PadKey, type PadLayout } from "$lib/pads";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
@@ -9,6 +10,7 @@
 
   let view = $state<BindingsView | null>(null);
   let error = $state<string | null>(null);
+  let fields = $state<FieldView[] | null>(null);
   let device = $state<"controller" | "keyboard">("controller");
   let pad = $state<PadLayout>("xbox");
   let keys = $state<KeyLayout>("qwerty");
@@ -24,12 +26,28 @@
     }
     let stale = false;
     error = null;
+    api.current(a).then(
+      (f) => !stale && (fields = f),
+      () => !stale && (fields = null),
+    );
     api.bindings(a).then(
       (v) => !stale && (view = v),
       (e) => !stale && ((view = null), (error = message(e))),
     );
     return () => (stale = true);
   });
+
+  /** Your own controller feel, as the game menu shows it. */
+  const feel = $derived(
+    (
+      [
+        ["Deadzone", "/ControllerDeadzone"],
+        ["Dodge deadzone", "/DodgeInputThreshold"],
+        ["Steering sensitivity", "/SteeringSensitivity"],
+        ["Aerial sensitivity", "/AirControlSensitivity"],
+      ] as const
+    ).map(([label, suffix]) => ({ label, value: shown(fields?.find((f) => f.id.endsWith(suffix))?.value ?? "-") })),
+  );
 
   const bound = (rows: BindRow[]) => rows.filter((r) => r.key !== "None");
 
@@ -107,6 +125,9 @@
     {#if device === "controller"}
       <div class="stage pads">{@html padSVG(pad, pd.on)}</div>
       <p class="note">The game stores only the buttons you changed. A button shown as Default uses the game's own setting.</p>
+      <p class="feel">
+        {#each feel as s (s.label)}<span>{s.label} <b>{s.value}</b></span>{/each}
+      </p>
     {:else}
       <div class="stage">
         <div class="kbw">{@html keyboardSVG(kb.keys, keys)}</div>
@@ -193,6 +214,19 @@
     font-size: var(--fs-xs);
     color: var(--text-faint);
     text-align: left;
+  }
+  .feel {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin: 0;
+    padding: 0 20px 20px;
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+  }
+  .feel b {
+    color: var(--text);
+    font-weight: 500;
   }
   .info {
     display: grid;
