@@ -1,6 +1,6 @@
 import type { IconName } from "./icons";
 
-export type NavItem = { href: string; label: string; icon: IconName };
+export type NavItem = { href: string; label: string; icon: IconName; hidden?: boolean };
 export type NavGroup = { title: string; items: NavItem[] };
 
 export const nav: NavGroup[] = [
@@ -10,6 +10,8 @@ export const nav: NavGroup[] = [
       { href: "/", label: "Home", icon: "home" },
       { href: "/presets", label: "My presets", icon: "presets" },
       { href: "/pros", label: "Pro presets", icon: "pro" },
+      // Later: a curated list. The page exists but stays out of the sidebar until it has data.
+      { href: "/featured", label: "Featured", icon: "featured", hidden: true },
     ],
   },
   {

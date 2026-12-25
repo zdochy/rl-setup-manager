@@ -104,12 +104,19 @@ fn pro_to_preset(
     api::pro_to_preset(&env(&app)?, &account, &id, &name, &game::status)
 }
 
-/// Opens one of the player's own links in the default browser. The front names the player and
-/// which link (page, camera, deadzone, controls); the address always comes from the bundled data
-/// and is https only. Nothing is sent by the app itself.
+/// Where one of the player's links goes (domain, and whether it opens without asking).
 #[tauri::command]
-fn open_pro_link(id: String, which: String) -> Result<(), String> {
-    let url = pros::link(&id, &which)?;
+fn pro_link_info(id: String, which: String) -> Result<pros::LinkInfo, String> {
+    pros::link_info(&id, &which)
+}
+
+/// Opens one of the player's own links in the default browser. The front names the player and
+/// which link (page, camera, deadzone, controls); the https address always comes from the bundled
+/// data. Only Liquipedia opens directly: the sources come from a wiki anyone can edit, so any
+/// other site is refused unless `confirmed` (the screen shows the domain and asks first).
+#[tauri::command]
+fn open_pro_link(id: String, which: String, confirmed: bool) -> Result<(), String> {
+    let url = pros::link(&id, &which, confirmed)?;
     #[cfg(windows)]
     let mut cmd = std::process::Command::new("explorer.exe");
     #[cfg(not(windows))]
@@ -176,6 +183,7 @@ pub fn run() {
             pro_player,
             pro_camera_compare,
             pro_to_preset,
+            pro_link_info,
             open_pro_link
         ])
         .run(tauri::generate_context!())

@@ -326,8 +326,36 @@ fn link_of(s: Option<&str>) -> Option<&str> {
     ok.then_some(s)
 }
 
-/// The address to open for a player: "page" (Liquipedia) or the source of a section.
-pub fn link(id: &str, which: &str) -> Result<String, String> {
+/// The host of an https address, lower case. `None` when the address has user info or a port
+/// (`liquipedia.net@evil.example` must never read as Liquipedia) or an odd host.
+fn host_of(url: &str) -> Option<String> {
+    let rest = url.strip_prefix("https://")?;
+    let host = rest.split(['/', '?', '#']).next()?;
+    let ok = !host.is_empty()
+        && host.len() <= 253
+        && host.contains('.')
+        && !host.starts_with(['.', '-'])
+        && !host.ends_with(['.', '-'])
+        && !host.contains("..")
+        && host
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-');
+    ok.then(|| host.to_ascii_lowercase())
+}
+
+/// Only Liquipedia itself opens without asking: its pages are the source of this catalog.
+fn is_liquipedia(host: &str) -> bool {
+    host == "liquipedia.net"
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct LinkInfo {
+    pub domain: String,
+    /// `true` for Liquipedia: opens at once. Any other site needs the player's confirmation.
+    pub direct: bool,
+}
+
+fn resolve(id: &str, which: &str) -> Result<(String, String), String> {
     let p = find(id)?;
     let url = match which {
         "page" => Some(p.page.url.as_str()),
@@ -337,10 +365,33 @@ pub fn link(id: &str, which: &str) -> Result<String, String> {
         _ => None,
     };
     let url = link_of(url).ok_or_else(|| "no link for this".to_string())?;
-    if which == "page" && !url.starts_with("https://liquipedia.net/rocketleague/") {
+    let host = host_of(url).ok_or_else(|| "no link for this".to_string())?;
+    // The player page is always on Liquipedia; anything else there is damaged data.
+    if which == "page"
+        && (!is_liquipedia(&host) || !url.starts_with("https://liquipedia.net/rocketleague/"))
+    {
         return Err("no link for this".into());
     }
-    Ok(url.to_string())
+    Ok((url.to_string(), host))
+}
+
+/// Where a link goes, so the screen can ask first when it is not Liquipedia.
+pub fn link_info(id: &str, which: &str) -> Result<LinkInfo, String> {
+    let (_, host) = resolve(id, which)?;
+    Ok(LinkInfo {
+        direct: is_liquipedia(&host),
+        domain: host,
+    })
+}
+
+/// The address to open for a player: "page" (Liquipedia) or the source of a section. Source links
+/// come from a wiki anyone can edit: anything but Liquipedia is refused unless `confirmed`.
+pub fn link(id: &str, which: &str, confirmed: bool) -> Result<String, String> {
+    let (url, host) = resolve(id, which)?;
+    if !is_liquipedia(&host) && !confirmed {
+        return Err(format!("{host} needs your confirmation first"));
+    }
+    Ok(url)
 }
 
 /// The camera values of a player, as (field path, value) for the fields it lists.
@@ -438,24 +489,95 @@ mod tests {
     #[test]
     fn links_are_https_only_and_come_from_the_data() {
         assert!(
-            link(".limbo", "page")
+            link(".limbo", "page", false)
                 .unwrap()
                 .starts_with("https://liquipedia.net/rocketleague/")
         );
-        assert!(link(".limbo", "camera").unwrap().starts_with("https://"));
-        assert!(link(".limbo", "nope").is_err());
-        assert!(link("no such player", "page").is_err());
+        assert!(link(".limbo", "nope", true).is_err());
+        assert!(link("no such player", "page", true).is_err());
         assert!(link_of(Some("http://x.example/")).is_none());
         assert!(link_of(Some("https://x.example/a b")).is_none());
         assert!(link_of(Some("https://x.example/\"&calc")).is_none());
         assert!(link_of(Some("file:///C:/Windows")).is_none());
         assert!(link_of(Some("Liquipedia inside source")).is_none());
-        // Every link in the whole catalog is safe to open or is refused.
         for p in catalog().unwrap() {
             for w in ["page", "camera", "deadzone", "controls"] {
-                if let Ok(u) = link(&p.id, w) {
+                if let Ok(u) = link(&p.id, w, true) {
                     assert!(u.starts_with("https://") && !u.contains(' '), "{u}");
                 }
+            }
+        }
+    }
+
+    #[test]
+    fn only_liquipedia_opens_without_asking() {
+        // The player page is Liquipedia: direct.
+        let info = link_info(".limbo", "page").unwrap();
+        assert_eq!(
+            info,
+            LinkInfo {
+                domain: "liquipedia.net".into(),
+                direct: true
+            }
+        );
+        // A replay source is another site: it shows its domain and is refused until confirmed.
+        let info = link_info(".limbo", "camera").unwrap();
+        assert!(!info.direct, "{info:?}");
+        assert!(!info.domain.contains('/') && !info.domain.is_empty());
+        let refused = link(".limbo", "camera", false).unwrap_err();
+        assert!(refused.contains(&info.domain), "{refused}");
+        assert!(
+            link(".limbo", "camera", true)
+                .unwrap()
+                .starts_with("https://")
+        );
+        // Across the whole catalog: unconfirmed links open only when their host is exactly Liquipedia.
+        for p in catalog().unwrap() {
+            for w in ["page", "camera", "deadzone", "controls"] {
+                if let Ok(i) = link_info(&p.id, w) {
+                    assert_eq!(
+                        link(&p.id, w, false).is_ok(),
+                        i.domain == "liquipedia.net",
+                        "{} {w}",
+                        p.id
+                    );
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn look_alike_hosts_are_never_liquipedia() {
+        for (url, host) in [
+            (
+                "https://liquipedia.net/rocketleague/X",
+                Some("liquipedia.net"),
+            ),
+            ("https://LIQUIPEDIA.NET/x", Some("liquipedia.net")),
+            (
+                "https://liquipedia.net.evil.example/x",
+                Some("liquipedia.net.evil.example"),
+            ),
+            ("https://evil.example/liquipedia.net", Some("evil.example")),
+            ("https://evil.example?liquipedia.net", Some("evil.example")),
+            ("https://evil.example#liquipedia.net", Some("evil.example")),
+            ("https://notliquipedia.net/x", Some("notliquipedia.net")),
+            ("https://www.liquipedia.net/x", Some("www.liquipedia.net")),
+            ("https://liquipedia.net@evil.example/x", None),
+            ("https://liquipedia.net:443@evil.example/x", None),
+            ("https://liquipedia.net:8080/x", None),
+            ("https://liquipedia.net\\@evil.example/x", None),
+            ("https://[::1]/x", None),
+            ("https://localhost/x", None),
+            ("https://127.0.0.1/x", Some("127.0.0.1")),
+            ("https://-evil.example/x", None),
+            ("https://evil..example/x", None),
+            ("https:///x", None),
+            ("http://liquipedia.net/x", None),
+        ] {
+            assert_eq!(host_of(url).as_deref(), host, "{url}");
+            if let Some(h) = host {
+                assert_eq!(is_liquipedia(h), h == "liquipedia.net", "{url}");
             }
         }
     }

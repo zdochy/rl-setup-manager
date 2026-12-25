@@ -11,6 +11,7 @@
   import { game } from "$lib/game.svelte";
   import { glyph, num, proDate, proInput, shown, slug } from "$lib/labels";
   import Button from "./Button.svelte";
+  import Dialog from "./Dialog.svelte";
   import Icon from "./Icon.svelte";
   import Panel from "./Panel.svelte";
 
@@ -75,8 +76,25 @@
   );
   const changes = $derived(compare?.filter((r) => r.differs).length ?? 0);
 
-  function link(which: ProLink) {
-    api.openProLink(id, which).catch((e) => (copyError = message(e)));
+  // Liquipedia opens at once. Sources come from a wiki anyone can edit: any other site shows its
+  // domain and waits for a yes.
+  let ask = $state<{ which: ProLink; domain: string } | null>(null);
+
+  async function link(which: ProLink, confirmed = false) {
+    try {
+      if (!confirmed) {
+        const info = await api.proLinkInfo(id, which);
+        if (!info.direct) {
+          ask = { which, domain: info.domain };
+          return;
+        }
+      }
+      ask = null;
+      await api.openProLink(id, which, confirmed);
+    } catch (e) {
+      ask = null;
+      copyError = message(e);
+    }
   }
 
   async function copy() {
@@ -206,6 +224,16 @@
       </form>
     </div>
   </div>
+  {#if ask}
+    <Dialog title="Open another site?" lead="This link comes from a wiki that anyone can edit." onclose={() => (ask = null)}>
+      <p class="domain">{ask.domain}</p>
+      <p class="hint">It opens in your browser. Only continue if you trust this site.</p>
+      {#snippet footer()}
+        <Button variant="ghost" onclick={() => (ask = null)}>Cancel</Button>
+        <Button variant="primary" onclick={() => ask && link(ask.which, true)}>Open {ask?.domain}</Button>
+      {/snippet}
+    </Dialog>
+  {/if}
   <p class="credit">Data from Liquipedia, licensed CC BY-SA 3.0. Values outside the game's ranges were removed.</p>
 {/if}
 
@@ -398,6 +426,12 @@
   }
   .ok a {
     color: var(--text-dim);
+  }
+  .domain {
+    margin: 0 0 8px;
+    font: 600 var(--fs-lg) / 1.2 var(--font-display);
+    letter-spacing: 0.04em;
+    overflow-wrap: anywhere;
   }
   .credit {
     margin: 0;

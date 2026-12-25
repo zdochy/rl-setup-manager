@@ -78,6 +78,7 @@ export type ProPlayer = {
   buttons_has_source: boolean;
 };
 export type CameraRow = { label: string; game: string | null; pro: string; differs: boolean };
+export type LinkInfo = { domain: string; direct: boolean };
 export type ProLink = "page" | "camera" | "deadzone" | "controls";
 
 /** Errors from the core are plain sentences; anything else is shown as text too. */
@@ -113,5 +114,7 @@ export const api = {
     call<CameraRow[]>("pro_camera_compare", { account, id }),
   proToPreset: (account: string, id: string, name: string) =>
     call<SavedPreset>("pro_to_preset", { account, id, name }),
-  openProLink: (id: string, which: ProLink) => call<void>("open_pro_link", { id, which }),
+  proLinkInfo: (id: string, which: ProLink) => call<LinkInfo>("pro_link_info", { id, which }),
+  openProLink: (id: string, which: ProLink, confirmed = false) =>
+    call<void>("open_pro_link", { id, which, confirmed }),
 };

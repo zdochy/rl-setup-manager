@@ -9,7 +9,7 @@
 <nav>
   {#each nav as group (group.title)}
     <div class="group">{group.title}</div>
-    {#each group.items as item (item.href)}
+    {#each group.items.filter((i) => !i.hidden) as item (item.href)}
       <a href={item.href} class={{ active: page.url.pathname === item.href }} aria-current={page.url.pathname === item.href ? "page" : undefined}>
         <Icon name={item.icon} />
         <span>{item.label}</span>
