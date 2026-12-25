@@ -90,6 +90,7 @@
       .then((c) => {
         categories = c;
         saveCats = c.map((x) => x.id);
+        picks = Object.fromEntries(c.map((x) => [x.id, picks[x.id] ?? null]));
       })
       .catch(() => {});
   });

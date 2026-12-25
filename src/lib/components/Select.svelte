@@ -4,12 +4,12 @@
   type Option = { value: string | null; label: string; hint?: string };
   let {
     options,
-    value = $bindable(null),
+    value = $bindable(),
     label,
-  }: { options: Option[]; value: string | null; label: string } = $props();
+  }: { options: Option[]; value?: string | null; label: string } = $props();
 
   let open = $state(false);
-  const chosen = $derived(options.find((o) => o.value === value) ?? options[0]);
+  const chosen = $derived(options.find((o) => o.value === (value ?? null)) ?? options[0]);
 
   function pick(o: Option) {
     value = o.value;
