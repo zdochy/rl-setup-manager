@@ -60,6 +60,13 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 
 ## Feedback from Matthias (Retours de Matthias)
 (dated, newest first)
+- 2026-12-25 · after the fixes (voice)
+  - App is "rather clean". Priority now: bugs first, looks last.
+  - Redraw the pads with a real PlayStation look for PlayStation and a Switch look for Switch (Xbox is close already).
+  - Share & import: do not show the huge code. Only a Copy button that copies it.
+  - Pro presets: add a quick pick of the most chosen players (Zen, Atto, Firstkiller...), search stays.
+  - Look: sober and clean, no colour or at most one small colour, never blue.
+  - At the very end: make it more attractive (nicer preset cards, Home, Share, Bindings), still sober; check design skills.
 - 2026-12-25 · real-window tour (account 4)
   - Account picker mockup validated; the app must never pick an account silently.
   - Home, Bindings, Share and Pro presets match his game; the controller binds he checked are right.
