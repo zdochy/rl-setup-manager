@@ -382,10 +382,10 @@ pub fn decode(text: &str) -> Result<Contents, String> {
         .split_once('-')
         .ok_or("This does not look like a code. A code starts with RLSM1-.")?;
     if !head.eq_ignore_ascii_case(PREFIX) {
-        let other = head.len() == PREFIX.len()
-            && head[..4].eq_ignore_ascii_case("RLSM")
-            && head.is_char_boundary(4)
-            && head[4..].bytes().all(|b| b.is_ascii_digit());
+        let h = head.as_bytes();
+        let other = h.len() == PREFIX.len()
+            && h[..4].eq_ignore_ascii_case(b"RLSM")
+            && h[4..].iter().all(u8::is_ascii_digit);
         return Err(if other {
             format!(
                 "This code is from another version of the app ({}). This one reads {PREFIX}.",
@@ -604,6 +604,8 @@ mod tests {
             ("other version", good.replacen("RLSM1", "RLSM2", 1)),
             ("other version 99", good.replacen("RLSM1", "RLSM99", 1)),
             ("json", r#"{"format": "x"}"#.into()),
+            ("multibyte head", "RLS\u{e9}-0000".into()),
+            ("multibyte head 2", "\u{e9}\u{e9}\u{e9}-0000".into()),
             ("bad letter U", good.replacen('-', "-U", 2)),
             ("symbols", format!("{good}!!")),
             ("emoji", format!("{good}\u{1F600}")),
