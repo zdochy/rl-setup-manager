@@ -12,6 +12,7 @@ Status: `done` · `now` · `next` · `later`
 | 2 | Video + keyboard/mouse: no ini files needed, it is all in the save file (phase 3) | merged into 3 |
 | 3 | Save-file reader/writer (camera, controls, bindings, video), tested on copies and live | done |
 | 3b | Tauri command layer (`src-tauri/src/api.rs`) + screens: My presets (save, preview, apply) and Backups (preview, restore) connected, tested in the real window | done |
+| 3c | Mix categories: categories, partial presets, preview_mix / apply_mix, binding diffs, audit | done |
 | 4 | Controller visual (vendor detection: Xbox / PlayStation / Switch) | later |
 | 5 | Catalog (pros, featured) + share codes | later |
 | 6 | Bug hunt: security review, damaged files, trapped codes, game running | later |

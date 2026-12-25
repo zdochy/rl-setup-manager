@@ -13,7 +13,7 @@
     "tauri": "tauri",
     "lint:tokens": "node scripts/check-tokens.mjs",
     "import:pros": "node scripts/import-pros/index.mjs",
-    "test:scripts": "node --test \"scripts/**/*.test.mjs\""
+    "test:scripts": "node --experimental-strip-types --test \"scripts/**/*.test.mjs\""
   },
   "license": "GPL-3.0-only",
   "dependencies": {

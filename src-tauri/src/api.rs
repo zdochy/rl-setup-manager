@@ -199,12 +199,28 @@ fn counts(p: &preset::Preset) -> Vec<CategoryCount> {
         .collect()
 }
 
-/// A preset file name must be plain: no folders, no `..`, only safe characters.
+/// Names Windows treats as devices, whatever the extension ("nul.preset.json" is the null device).
+const RESERVED: [&str; 22] = [
+    "con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8",
+    "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9",
+];
+
+/// A preset file name must be plain: no folders, no `..`, only safe characters, and nothing
+/// Windows would read differently (device names, trailing dots or spaces).
 fn check_preset_file(file: &str) -> Result<(), String> {
     let stem = file.strip_suffix(PRESET_SUFFIX).unwrap_or("");
+    let first_part = stem
+        .split('.')
+        .next()
+        .unwrap_or("")
+        .trim_end()
+        .to_ascii_lowercase();
     let ok = !stem.is_empty()
         && stem.len() <= 80
         && !stem.starts_with('.')
+        && !stem.ends_with(['.', ' '])
+        && !stem.starts_with(' ')
+        && !RESERVED.contains(&first_part.as_str())
         && stem
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, ' ' | '_' | '-' | '.'));
@@ -1248,6 +1264,189 @@ mod tests {
         set(std::time::SystemTime::now() + day);
         let g = preview_mix(&fx.env, &fx.account, &picks, &CLOSED).unwrap();
         assert!(!g[0].older_than_game);
+    }
+
+    #[test]
+    fn windows_device_names_and_odd_endings_are_not_preset_names() {
+        let fx = fixture();
+        // Refused whatever way they arrive (the save path trims the typed name first).
+        for bad in [
+            "nul", "CON", "com1", "Lpt9", "aux", "prn", "nul.x", "a.", ".a", "",
+        ] {
+            assert!(
+                save_current_as_preset(&fx.env, &fx.account, bad, None, &CLOSED).is_err(),
+                "{bad:?} was accepted"
+            );
+        }
+        // As a file name from the front, spaces at the ends are refused too.
+        for bad in [
+            "nul",
+            "con ",
+            "a ",
+            " a",
+            "a.",
+            ".a",
+            "",
+            "COM1.backup",
+            "x/y",
+            "x\\y",
+        ] {
+            assert!(
+                check_preset_file(&format!("{bad}{PRESET_SUFFIX}")).is_err(),
+                "{bad:?}"
+            );
+        }
+        for fine in ["console", "com10", "my.setup", "a b", "x-1_2"] {
+            assert!(
+                check_preset_file(&format!("{fine}{PRESET_SUFFIX}")).is_ok(),
+                "{fine:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn account_names_from_the_front_are_never_paths() {
+        let fx = mix_fixture();
+        let long = "a".repeat(10_000);
+        for acct in [
+            "",
+            "..",
+            "../x",
+            "a\\b",
+            "a\0b",
+            "C:\\Windows",
+            long.as_str(),
+        ] {
+            assert!(current(&fx.env, acct, &CLOSED).is_err());
+            assert!(preview(&fx.env, acct, "cam.preset.json", &CLOSED).is_err());
+            assert!(apply(&fx.env, acct, "cam.preset.json", &CLOSED).is_err());
+            assert!(preview_mix(&fx.env, acct, &[choice("camera", Some("cam"))], &CLOSED).is_err());
+            assert!(apply_mix(&fx.env, acct, &[choice("camera", Some("cam"))], &CLOSED).is_err());
+            assert!(save_current_as_preset(&fx.env, acct, "x", None, &CLOSED).is_err());
+        }
+        assert!(backups(&fx.env).unwrap().is_empty());
+    }
+
+    #[test]
+    fn backup_ids_from_the_front_are_never_paths() {
+        let fx = mix_fixture();
+        for id in [
+            "",
+            "..",
+            "../x",
+            "a/b",
+            "a\\b",
+            "1234567890123456789012345678901234567890-1",
+            "C:",
+            "2026 12",
+        ] {
+            assert!(preview_restore(&fx.env, id, &CLOSED).is_err(), "{id:?}");
+            assert!(restore(&fx.env, id, &CLOSED).is_err(), "{id:?}");
+        }
+    }
+
+    #[test]
+    fn a_hostile_preset_file_is_listed_with_a_problem_and_never_applied() {
+        let fx = mix_fixture();
+        let dir = fx.env.presets();
+        let big = vec![b' '; (MAX_PRESET_BYTES as usize) + 10];
+        let files: [(&str, Vec<u8>); 6] = [
+            ("huge", big),
+            ("array", b"[1,2,3]".to_vec()),
+            ("fields-text", br#"{"format":"x","fields":"nope"}"#.to_vec()),
+            ("deep", [vec![b'['; 5000], vec![b']'; 5000]].concat()),
+            ("binary", vec![0xff, 0xfe, 0x00, 0x01]),
+            ("empty", Vec::new()),
+        ];
+        for (name, bytes) in &files {
+            fs::write(dir.join(format!("{name}{PRESET_SUFFIX}")), bytes).unwrap();
+        }
+        let before = fs::read(fx.dir.saves().join("acc.save")).unwrap();
+        let list = presets(&fx.env).unwrap();
+        for (name, _) in &files {
+            let p = list
+                .iter()
+                .find(|p| p.file == format!("{name}{PRESET_SUFFIX}"))
+                .unwrap();
+            assert!(p.problem.is_some(), "{name} was accepted");
+            assert!(
+                apply(&fx.env, &fx.account, &p.file, &CLOSED).is_err(),
+                "{name}"
+            );
+            let pick = MixChoice {
+                category: "camera".into(),
+                preset: Some(p.file.clone()),
+            };
+            assert!(
+                apply_mix(&fx.env, &fx.account, &[pick], &CLOSED).is_err(),
+                "{name}"
+            );
+        }
+        assert_eq!(fs::read(fx.dir.saves().join("acc.save")).unwrap(), before);
+        assert!(backups(&fx.env).unwrap().is_empty());
+        // The good ones are still listed and usable.
+        assert!(
+            list.iter()
+                .any(|p| p.file == "cam.preset.json" && p.problem.is_none())
+        );
+    }
+
+    #[test]
+    fn extra_keys_in_a_preset_are_ignored_not_executed() {
+        let fx = mix_fixture();
+        let path = fx.env.presets().join("cam.preset.json");
+        let mut doc: serde_json::Value = serde_json::from_slice(&fs::read(&path).unwrap()).unwrap();
+        doc["script"] = "rm -rf /".into();
+        doc["fields"][0]["comment"] = "hi".into();
+        fs::write(&path, serde_json::to_vec(&doc).unwrap()).unwrap();
+        let info = presets(&fx.env).unwrap();
+        assert!(
+            info.iter()
+                .find(|p| p.file == "cam.preset.json")
+                .unwrap()
+                .problem
+                .is_none()
+        );
+    }
+
+    #[test]
+    fn a_mix_leaves_both_files_consistent_and_nothing_else_behind() {
+        let fx = mix_fixture();
+        let names = |d: &Path| {
+            let mut v: Vec<String> = fs::read_dir(d)
+                .unwrap()
+                .map(|e| e.unwrap().file_name().to_string_lossy().into_owned())
+                .collect();
+            v.sort();
+            v
+        };
+        let files_before = names(&fx.dir.saves());
+        let ticks = |fx: &Fixture| -> Vec<Option<i64>> {
+            accounts(&fx.env, &CLOSED).unwrap()[0]
+                .files
+                .iter()
+                .map(|f| f.tick)
+                .collect()
+        };
+        let ticks_before = ticks(&fx);
+        let picks = [choice("camera", Some("cam")), choice("video", Some("vid"))];
+        apply_mix(&fx.env, &fx.account, &picks, &CLOSED).unwrap();
+        // Same file names, no temp leftovers, same save ticks.
+        assert_eq!(names(&fx.dir.saves()), files_before);
+        assert_eq!(ticks(&fx), ticks_before);
+        // Both files of the group hold the new values.
+        for n in ["acc.save", "acc_2.save"] {
+            let bytes = fs::read(fx.dir.saves().join(n)).unwrap();
+            let tree =
+                crate::save::format::parse(&crate::save::crypto::unseal(&bytes).unwrap()).unwrap();
+            let fov = settings::read(&tree, find_field(CAMERA, "/Camera/FOV").unwrap()).unwrap();
+            let fps = settings::read(&tree, find_field(VIDEO, "/MaxFPS").unwrap()).unwrap();
+            assert_eq!(fov, Some(Value::float(100.0)), "{n}");
+            assert_eq!(fps, Some(Value::Int(144)), "{n}");
+        }
+        // Exactly one backup, holding both original files.
+        let b = backups(&fx.env).unwrap();
+        assert_eq!((b.len(), b[0].files), (1, 2));
     }
 
     #[test]
