@@ -31,6 +31,13 @@ export type MixGroup = {
 };
 export type DiffRow = { id: string; label: string | null; current: string; new: string };
 export type SavedPreset = { file: string; path: string };
+export type ShareCode = { code: string; chars: number; categories: CategoryCount[] };
+export type ImportReview = {
+  categories: CategoryCount[];
+  fields: number;
+  clamped: { id: string; from: string; to: string }[];
+  chars: number;
+};
 export type ApplyReport = { changed: number; backup: string };
 export type BackupInfo = { id: string; files: number };
 
@@ -107,6 +114,10 @@ export const api = {
   backups: () => call<BackupInfo[]>("backups"),
   previewRestore: (id: string) => call<DiffRow[]>("preview_restore", { id }),
   restore: (id: string) => call<number>("restore_backup", { id }),
+  shareCode: (file: string, categories: string[] | null) =>
+    call<ShareCode>("share_code", { file, categories }),
+  importCheck: (code: string) => call<ImportReview>("import_check", { code }),
+  importSave: (code: string, name: string) => call<SavedPreset>("import_save", { code, name }),
   prosList: (query: string, input: string | null, onlyDeadzone: boolean, offset: number, limit: number) =>
     call<ProPage>("pros_list", { query, input, onlyDeadzone, offset, limit }),
   proPlayer: (id: string) => call<ProPlayer>("pro_player", { id }),

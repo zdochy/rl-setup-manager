@@ -15,6 +15,8 @@ export const icons = {
   gameplay:
     '<circle cx="10" cy="10" r="3"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M4.7 4.7l2.1 2.1M13.2 13.2l2.1 2.1M15.3 4.7l-2.1 2.1M6.8 13.2l-2.1 2.1"/>',
   mix: '<path d="M4 6h8M15 6h1M4 14h1M8 14h8"/><path d="M12 3.5v5M5 11.5v5"/>',
+  alert: '<path d="M10 3l8 14H2z"/><path d="M10 8v4M10 14v1"/>',
+  copy: '<path d="M7 7h10v10H7z"/><path d="M4 13V3h10"/>',
   down: '<path d="M5 8l5 5 5-5"/>',
   external: '<path d="M11 3h6v6M17 3l-8 8"/><path d="M14 12v5H3V6h5"/>',
   video: '<path d="M2.5 4h15v10h-15z"/><path d="M7 17h6M10 14v3"/>',
