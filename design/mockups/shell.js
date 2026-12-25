@@ -12,6 +12,7 @@ const ICONS = {
   camera: '<path d="M2.5 6h4l1.5-2h4l1.5 2h4v10h-15z"/><circle cx="10" cy="10.5" r="3"/>',
   keyboard: '<path d="M2.5 5h15v10h-15z"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M5.5 11h1M13.5 11h1M8 12h4"/>',
   controller: '<path d="M6 5h8c2.5 0 3.5 2 4 5l.5 3.5c.3 2-1.8 3-3 1.6L13.5 13h-7l-2 2.1c-1.2 1.4-3.3.4-3-1.6L2 10c.5-3 1.5-5 4-5z"/><path d="M6.5 8v3M5 9.5h3"/><path d="M13 8.5h.5M14.5 10h.5"/>',
+  gameplay: '<circle cx="10" cy="10" r="3"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M4.7 4.7l2.1 2.1M13.2 13.2l2.1 2.1M15.3 4.7l-2.1 2.1M6.8 13.2l-2.1 2.1"/>',
   video: '<path d="M2.5 4h15v10h-15z"/><path d="M7 17h6M10 14v3"/>',
   search: '<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>',
   copy: '<path d="M7 7h10v10H7z"/><path d="M4 13V3h10"/>',
