@@ -6,10 +6,12 @@
 //! mapped, backup first, verify after, restore on failure.
 
 use crate::game::GameStatus;
+use crate::pros;
 use crate::save::SaveError;
 use crate::save::category::{self, Category};
 use crate::save::diff;
 use crate::save::files::{self, Group, Platform};
+use crate::save::format::Value;
 use crate::save::guard::{self, OpenGroup};
 use crate::save::preset;
 use crate::save::settings::{self, Field};
@@ -300,11 +302,16 @@ pub fn save_current_as_preset(
     }
     let (_, open) = open(env, account, status)?;
     let text = preset::export_categories(&open.state().picked().tree, name, &cats).map_err(err)?;
+    write_new_preset(env, &file, &text)
+}
+
+/// Writes a new preset file (never over an existing one) and reads it back.
+fn write_new_preset(env: &Env, file: &str, text: &str) -> Result<SavedPreset, String> {
     fs::create_dir_all(env.presets()).map_err(err)?;
     let mut f = fs::File::options()
         .write(true)
         .create_new(true)
-        .open(env.presets().join(&file))
+        .open(env.presets().join(file))
         .map_err(|e| {
             if e.kind() == std::io::ErrorKind::AlreadyExists {
                 "a preset with this name already exists".to_string()
@@ -316,7 +323,7 @@ pub fn save_current_as_preset(
     f.sync_all().map_err(err)?;
     drop(f);
     // Read it back: report success only if the file is really there and complete.
-    let path = env.presets().join(&file);
+    let path = env.presets().join(file);
     let back = fs::read_to_string(&path)
         .map_err(|e| format!("the preset was written but cannot be read back: {e}"))?;
     if back != text {
@@ -327,7 +334,7 @@ pub fn save_current_as_preset(
         .display()
         .to_string();
     Ok(SavedPreset {
-        file,
+        file: file.to_string(),
         // Windows gives `\\?\C:\...`; players know `C:\...`.
         path: full.strip_prefix(r"\\?\").unwrap_or(&full).to_string(),
     })
@@ -338,6 +345,87 @@ pub struct SavedPreset {
     pub file: String,
     /// Where the file was written, so the player can find it.
     pub path: String,
+}
+
+// ---------------------------------------------------------------- pro players
+
+#[derive(Debug, Serialize, PartialEq)]
+pub struct CameraRow {
+    pub label: &'static str,
+    /// The value in your game now (`None` when the file stores nothing and we do not know the default).
+    pub game: Option<String>,
+    pub pro: String,
+    pub differs: bool,
+}
+
+const CAMERA_LABELS: [(&str, &str); 7] = [
+    ("/Camera/FOV", "Field of view"),
+    ("/Camera/Distance", "Distance"),
+    ("/Camera/Height", "Height"),
+    ("/Camera/Pitch", "Angle"),
+    ("/Camera/Stiffness", "Stiffness"),
+    ("/Camera/SwivelSpeed", "Swivel speed"),
+    ("/Camera/TransitionSpeed", "Transition speed"),
+];
+
+/// The player's camera written onto a copy of the newest save: every other setting stays as it is.
+fn tree_with_pro_camera(
+    open: &OpenGroup,
+    id: &str,
+) -> Result<crate::save::format::SaveTree, String> {
+    let mut tree = open.state().picked().tree.clone();
+    for (path, v) in pros::camera_edits(id)? {
+        let field = settings::find_field(settings::CAMERA, path).ok_or("camera field missing")?;
+        settings::write(&mut tree, field, Some(Value::float(v))).map_err(err)?;
+    }
+    Ok(tree)
+}
+
+/// Your camera next to the player's. Reads the save, writes nothing.
+pub fn pro_camera_compare(
+    env: &Env,
+    account: &str,
+    id: &str,
+    status: Status,
+) -> Result<Vec<CameraRow>, String> {
+    let (_, open) = open(env, account, status)?;
+    let edited = tree_with_pro_camera(&open, id)?;
+    let listed: Vec<&str> = pros::camera_edits(id)?.iter().map(|(p, _)| *p).collect();
+    let mut rows = Vec::new();
+    for (path, label) in CAMERA_LABELS {
+        if !listed.contains(&path) {
+            continue;
+        }
+        let field = settings::find_field(settings::CAMERA, path).ok_or("camera field missing")?;
+        let now = settings::read_or_default(&open.state().picked().tree, field).map_err(err)?;
+        let then = settings::read_or_default(&edited, field).map_err(err)?;
+        rows.push(CameraRow {
+            label,
+            game: now.as_ref().map(|v| preset::describe(&Some(v.clone()))),
+            pro: preset::describe(&then),
+            differs: now != then,
+        });
+    }
+    Ok(rows)
+}
+
+/// Saves the player's camera as a new preset with only the Camera category. Camera settings the
+/// player does not list (free cam and the like) are taken from your game as it is now.
+pub fn pro_to_preset(
+    env: &Env,
+    account: &str,
+    id: &str,
+    name: &str,
+    status: Status,
+) -> Result<SavedPreset, String> {
+    let name = name.trim();
+    let file = format!("{name}{PRESET_SUFFIX}");
+    check_preset_file(&file)?;
+    let (_, open) = open(env, account, status)?;
+    let tree = tree_with_pro_camera(&open, id)?;
+    let text = preset::export_categories(&tree, name, &[Category::Camera]).map_err(err)?;
+    fs::create_dir_all(env.presets()).map_err(err)?;
+    write_new_preset(env, &file, &text)
 }
 
 // ---------------------------------------------------------------- apply
@@ -1447,6 +1535,104 @@ mod tests {
         // Exactly one backup, holding both original files.
         let b = backups(&fx.env).unwrap();
         assert_eq!((b.len(), b[0].files), (1, 2));
+    }
+
+    #[test]
+    fn a_pro_camera_becomes_a_camera_only_preset_and_keeps_the_rest_of_your_camera() {
+        let fx = mix_fixture();
+        let before = current(&fx.env, &fx.account, &CLOSED).unwrap();
+        // The comparison lists the player's values next to yours and writes nothing.
+        let rows = pro_camera_compare(&fx.env, &fx.account, ".limbo", &CLOSED).unwrap();
+        assert_eq!(rows.len(), 7);
+        assert!(rows.iter().any(|r| r.label == "Height" && r.pro == "110"));
+        assert_eq!(current(&fx.env, &fx.account, &CLOSED).unwrap(), before);
+        assert!(backups(&fx.env).unwrap().is_empty());
+
+        let saved = pro_to_preset(&fx.env, &fx.account, ".limbo", "limbo", &CLOSED).unwrap();
+        assert_eq!(saved.file, "limbo.preset.json");
+        let info = presets(&fx.env).unwrap();
+        let p = info.iter().find(|p| p.file == saved.file).unwrap();
+        assert!(p.problem.is_none());
+        assert_eq!(
+            p.categories.iter().map(|c| c.category).collect::<Vec<_>>(),
+            ["camera"]
+        );
+        // Only Camera is held; nothing else can be reset to default by it.
+        let g = preview_mix(
+            &fx.env,
+            &fx.account,
+            &[choice("camera", Some("limbo"))],
+            &CLOSED,
+        )
+        .unwrap();
+        assert!(
+            g[0].rows
+                .iter()
+                .all(|r| r.id.contains("ProfileCameraSave_TA"))
+        );
+        assert!(
+            g[0].rows
+                .iter()
+                .any(|r| r.label.is_none() && r.id.ends_with("/Camera/Height"))
+        );
+        // Free cam settings that the player does not list stay as in the game.
+        assert!(
+            g[0].rows
+                .iter()
+                .all(|r| !r.id.contains("FreeLook") && !r.id.contains("CameraAccel"))
+        );
+        // Applying it through the usual guarded path changes only those camera settings.
+        apply_mix(
+            &fx.env,
+            &fx.account,
+            &[choice("camera", Some("limbo"))],
+            &CLOSED,
+        )
+        .unwrap();
+        let after = current(&fx.env, &fx.account, &CLOSED).unwrap();
+        for (b, a) in before.iter().zip(&after) {
+            if !b.id.contains("/Camera/")
+                || b.id.contains("CameraKBM")
+                || b.id.contains("CameraController")
+            {
+                assert_eq!(b, a, "{} changed", b.id);
+            }
+        }
+        let h = after
+            .iter()
+            .find(|f| {
+                f.id.ends_with("TAGame.ProfileCameraSave_TA/Camera/Height")
+                    || f.id.ends_with("/Camera/Height")
+            })
+            .unwrap();
+        assert_eq!(h.value, "110");
+    }
+
+    #[test]
+    fn pro_copies_refuse_bad_requests_and_write_nothing() {
+        let fx = mix_fixture();
+        let before = fs::read(fx.dir.saves().join("acc.save")).unwrap();
+        for (acct, id, name) in [
+            (fx.account.as_str(), "no such player", "x"),
+            (fx.account.as_str(), ".limbo", "nul"),
+            (fx.account.as_str(), ".limbo", "../x"),
+            (fx.account.as_str(), ".limbo", ""),
+            ("../x", ".limbo", "x"),
+        ] {
+            assert!(
+                pro_to_preset(&fx.env, acct, id, name, &CLOSED).is_err(),
+                "{id} {name}"
+            );
+        }
+        pro_to_preset(&fx.env, &fx.account, ".limbo", "limbo", &CLOSED).unwrap();
+        // Never over an existing file.
+        assert!(pro_to_preset(&fx.env, &fx.account, ".limbo", "limbo", &CLOSED).is_err());
+        // With the game running, nothing is read or written.
+        let running = || GameStatus::Running;
+        assert!(pro_to_preset(&fx.env, &fx.account, ".limbo", "other", &running).is_err());
+        assert!(pro_camera_compare(&fx.env, &fx.account, ".limbo", &running).is_err());
+        assert!(!fx.env.presets().join("other.preset.json").exists());
+        assert_eq!(fs::read(fx.dir.saves().join("acc.save")).unwrap(), before);
     }
 
     #[test]

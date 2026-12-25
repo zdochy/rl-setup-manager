@@ -1,5 +1,6 @@
 mod api;
 mod game;
+mod pros;
 pub mod save;
 
 use tauri::Manager;
@@ -66,6 +67,56 @@ fn apply_preset(
     api::apply(&env(&app)?, &account, &file, &game::status)
 }
 
+// ---------------------------------------------------------------- pro players (read-only catalog)
+
+#[tauri::command(async)]
+fn pros_list(
+    query: String,
+    input: Option<String>,
+    only_deadzone: bool,
+    offset: usize,
+    limit: usize,
+) -> Result<pros::ProPage, String> {
+    pros::list(&query, input.as_deref(), only_deadzone, offset, limit)
+}
+
+#[tauri::command]
+fn pro_player(id: String) -> Result<pros::ProPlayer, String> {
+    pros::player(&id)
+}
+
+#[tauri::command(async)]
+fn pro_camera_compare(
+    app: tauri::AppHandle,
+    account: String,
+    id: String,
+) -> Result<Vec<api::CameraRow>, String> {
+    api::pro_camera_compare(&env(&app)?, &account, &id, &game::status)
+}
+
+#[tauri::command(async)]
+fn pro_to_preset(
+    app: tauri::AppHandle,
+    account: String,
+    id: String,
+    name: String,
+) -> Result<api::SavedPreset, String> {
+    api::pro_to_preset(&env(&app)?, &account, &id, &name, &game::status)
+}
+
+/// Opens one of the player's own links in the default browser. The front names the player and
+/// which link (page, camera, deadzone, controls); the address always comes from the bundled data
+/// and is https only. Nothing is sent by the app itself.
+#[tauri::command]
+fn open_pro_link(id: String, which: String) -> Result<(), String> {
+    let url = pros::link(&id, &which)?;
+    #[cfg(windows)]
+    let mut cmd = std::process::Command::new("explorer.exe");
+    #[cfg(not(windows))]
+    let mut cmd = std::process::Command::new("xdg-open");
+    cmd.arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
+}
+
 #[tauri::command]
 fn categories() -> Vec<save::category::CategoryInfo> {
     api::categories()
@@ -120,7 +171,12 @@ pub fn run() {
             apply_mix,
             backups,
             preview_restore,
-            restore_backup
+            restore_backup,
+            pros_list,
+            pro_player,
+            pro_camera_compare,
+            pro_to_preset,
+            open_pro_link
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
