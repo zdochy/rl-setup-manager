@@ -16,6 +16,31 @@
   let skin = $state<PadSkin>("carbon");
   let keys = $state<KeyLayout>("qwerty");
 
+  // Pad buttons the game cannot see on their own: the player sets them to send a keyboard key in the pad's app and types it here.
+  const EXTRA = [["tl", "Left top button"], ["tr", "Right top button"], ["pl", "Back paddle left"], ["pr", "Back paddle right"]] as const;
+  const KEY = "rlsm.extra";
+  const load = (): Record<string, string> => {
+    try {
+      const v = JSON.parse(localStorage.getItem(KEY) ?? "{}");
+      return v && typeof v === "object" ? Object.fromEntries(Object.entries(v).filter(([, t]) => typeof t === "string").map(([k, t]) => [k, (t as string).slice(0, 16)])) : {};
+    } catch {
+      return {};
+    }
+  };
+  let extra = $state<Record<string, string>>(load());
+  function setExtra(id: string, value: string) {
+    extra[id] = value.trim().slice(0, 16);
+    localStorage.setItem(KEY, JSON.stringify(extra));
+  }
+  const hasExtra = $derived(pad === "tarantula" || pad === "royale");
+  /** What the game does on the keyboard key typed for one extra button. */
+  const extraAction = (id: string) => {
+    const t = (extra[id] ?? "").toLowerCase();
+    if (!t) return null;
+    const hits = bound(view?.keyboard ?? []).filter((r) => [r.key, capOf(r.key)].some((k) => k.toLowerCase() === t)).map((r) => r.action_label);
+    return hits.length ? hits.join(" / ") : "Nothing on this key";
+  };
+
   const account = $derived(accounts.selected);
   const closed = $derived(game.state === "closed");
 
@@ -137,6 +162,19 @@
           {/each}
         </div>
       {/if}
+      {#if hasExtra}
+        <div class="extra">
+          <h3>Extra buttons</h3>
+          {#each EXTRA as [id, name] (id)}
+            <div class="xrow">
+              <span class="xname">{name}</span>
+              <label>Sends key <input value={extra[id] ?? ""} maxlength="16" placeholder="none" aria-label="{name}: key it sends" onchange={(e) => setExtra(id, e.currentTarget.value)} /></label>
+              <span class="xact">{#if extraAction(id)}{extraAction(id)}{:else}Not set{/if}</span>
+            </div>
+          {/each}
+          <p class="note">The game does not see these buttons on their own. Set each one to send a keyboard key in the pad's own app, type that key here, and this shows what the game does on it. Saved on this PC only.</p>
+        </div>
+      {/if}
       <p class="note">The game stores only the buttons you changed. A button shown as Default uses the game's own setting.</p>
       <p class="feel">
         {#each feel as s (s.label)}<span>{s.label} <b>{s.value}</b></span>{/each}
@@ -220,6 +258,50 @@
   }
   .pads :global(svg) {
     max-width: 860px;
+  }
+  .extra {
+    margin: 0 20px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .extra h3 {
+    margin: 16px 0 8px;
+    font-size: var(--fs-md);
+    font-weight: 600;
+  }
+  .xrow {
+    display: grid;
+    grid-template-columns: 180px 220px 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 8px 0;
+    border-top: 1px solid var(--line-soft);
+  }
+  .xrow label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--text-dim);
+  }
+  .xrow input {
+    width: 96px;
+    height: 32px;
+    padding: 0 8px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    background: var(--panel-raised);
+    color: var(--text);
+    font: inherit;
+  }
+  .xrow input:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+  .xact {
+    color: var(--text);
+    font-weight: 600;
+  }
+  .extra .note {
+    padding: 8px 0 0;
   }
   .skins {
     display: flex;
