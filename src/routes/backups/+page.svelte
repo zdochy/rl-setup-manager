@@ -137,6 +137,7 @@
     title={`Restore ${backupLabel(chosen.id)}`}
     lead={done !== null ? `${done} files restored.` : `${chosen.files} files go back to how they were. ${rows?.length ?? 0} settings change.`}
     onclose={close}
+    {busy}
   >
     {#if done !== null}
       <p class="dim">Your files from before the restore were backed up first.</p>

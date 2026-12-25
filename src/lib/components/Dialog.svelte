@@ -5,12 +5,13 @@
     title,
     lead,
     onclose,
+    busy = false,
     children,
     footer,
-  }: { title: string; lead?: string; onclose: () => void; children: Snippet; footer: Snippet } = $props();
+  }: { title: string; lead?: string; onclose: () => void; busy?: boolean; children: Snippet; footer: Snippet } = $props();
 
   function keydown(e: KeyboardEvent) {
-    if (e.key === "Escape") onclose();
+    if (e.key === "Escape" && !busy) onclose();
   }
 </script>
 

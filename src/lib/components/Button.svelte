@@ -5,6 +5,7 @@
 
   let {
     variant = "secondary",
+    type = "button",
     icon,
     disabled = false,
     title,
@@ -12,6 +13,7 @@
     children,
   }: {
     variant?: "primary" | "secondary" | "ghost" | "danger";
+    type?: "button" | "submit";
     icon?: IconName;
     disabled?: boolean;
     title?: string;
@@ -20,7 +22,7 @@
   } = $props();
 </script>
 
-<button class={variant} {disabled} {title} {onclick}>
+<button class={variant} {type} {disabled} {title} {onclick}>
   {#if icon}<Icon name={icon} size={16} />{/if}
   {@render children()}
 </button>

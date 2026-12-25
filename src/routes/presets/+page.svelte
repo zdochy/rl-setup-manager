@@ -19,6 +19,7 @@
   let name = $state("");
   let saving = $state(false);
   let saveError = $state<string | null>(null);
+  let savedFile = $state<string | null>(null);
 
   type Review = {
     preset: PresetInfo;
@@ -68,8 +69,9 @@
     if (!account || !name.trim()) return;
     saving = true;
     saveError = null;
+    savedFile = null;
     try {
-      await api.saveCurrent(account, name.trim());
+      savedFile = await api.saveCurrent(account, name.trim());
       naming = false;
       name = "";
       await loadPresets();
@@ -82,6 +84,10 @@
 
   async function open(preset: PresetInfo) {
     review = { preset, rows: null, error: null, busy: true, done: null };
+    if (!closed) {
+      review.busy = false;
+      return;
+    }
     if (!account) {
       review.error = "No usable account found.";
       review.busy = false;
@@ -147,11 +153,13 @@
         <label for="preset-name">Name of the new preset</label>
         <!-- svelte-ignore a11y_autofocus -->
         <input id="preset-name" bind:value={name} maxlength="60" autocomplete="off" autofocus />
-        <Button disabled={saving || !name.trim()} onclick={save}>Save</Button>
+        <Button type="submit" disabled={saving || !name.trim()}>Save</Button>
         <Button variant="ghost" onclick={() => (naming = false)}>Cancel</Button>
       </form>
       {#if saveError}<p class="error">{saveError}</p>{/if}
     {/if}
+
+    {#if savedFile}<p class="saved">Saved as {savedFile}</p>{/if}
 
     {#if listError}
       <p class="error pad">{listError}</p>
@@ -164,7 +172,7 @@
         <thead><tr><th>Name</th><th class="num">Settings</th><th></th></tr></thead>
         <tbody>
           {#each presets as p (p.file)}
-            <tr class:bad={p.problem}>
+            <tr class:bad={p.problem} class:fresh={p.file === savedFile}>
               <td>
                 <span class="name">{#if p.problem}<span class="dot"></span>{/if}<b>{p.problem ? p.file : p.name}</b></span>
                 <div class="sub">{p.problem ? `Refused: ${p.problem} Nothing was changed.` : p.file}</div>
@@ -209,6 +217,7 @@
           : "Nothing to change: your game already matches this preset."
         : ""}
     onclose={() => (review = null)}
+    busy={review.busy}
   >
     {#if review.done}
       <p class="done">A backup was taken first. Undo it from Backups.</p>
@@ -216,6 +225,8 @@
       <DiffTable {rows} />
     {:else if review.busy && !rows}
       <p class="faint">Reading your files</p>
+    {:else if !closed && !rows}
+      <p class="dim">Close Rocket League to see what will change.</p>
     {/if}
     {#if review.error}<p class="error">{review.error}</p>{/if}
     {#snippet footer()}
@@ -266,6 +277,9 @@
   }
   tr:last-child td {
     border-bottom: 0;
+  }
+  tr.fresh td {
+    background: var(--panel-raised);
   }
   tr:hover td {
     background: var(--panel-raised);
@@ -347,6 +361,13 @@
   }
   .pad {
     padding: 16px;
+  }
+  .saved {
+    margin: 0;
+    padding: 8px 16px;
+    font-size: var(--fs-xs);
+    color: var(--ok);
+    border-bottom: 1px solid var(--line);
   }
   .kv {
     display: grid;
