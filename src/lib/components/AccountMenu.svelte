@@ -73,8 +73,6 @@
     height: 28px;
     padding: 0 12px;
     font: 600 var(--fs-xs) / 1 var(--font-display);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--text-dim);
     background: transparent;
     border: 1px solid var(--line-strong);
@@ -183,8 +181,6 @@
     height: 28px;
     padding: 0 12px;
     font: 600 var(--fs-xs) / 1 var(--font-display);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
     color: var(--text-dim);
     background: transparent;
     border: 1px solid var(--line-strong);

@@ -36,8 +36,6 @@
     height: 34px;
     padding: 0 16px;
     font: 600 var(--fs-sm) / 1 var(--font-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     white-space: nowrap;
     color: var(--text);
     background: transparent;
@@ -50,19 +48,18 @@
     background: var(--panel-raised);
   }
   button:focus-visible {
-    outline: 1px solid var(--text-dim);
+    outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
   .primary {
     padding: 0 20px;
-    color: var(--bg);
-    background: var(--text);
-    border-color: var(--text);
-    border-radius: 0;
-    clip-path: polygon(0 0, calc(100% - var(--chamfer)) 0, 100% var(--chamfer), 100% 100%, 0 100%);
+    color: var(--on-accent);
+    background: var(--accent);
+    border-color: var(--accent);
   }
   .primary:hover:not(:disabled) {
-    background: var(--text-bright);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
   }
   .ghost {
     padding: 0 10px;

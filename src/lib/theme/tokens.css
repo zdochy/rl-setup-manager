@@ -1,26 +1,27 @@
 /* Single source of truth for colors, fonts and sizes. See DESIGN.md. */
 :root {
-  --bg: #0d1015;
-  --panel: #151a21;
-  --panel-raised: #1c222b;
-  --line-soft: #1e242c;
-  --line: #28303b;
-  --line-strong: #3a4452;
+  --bg: #0e1011;
+  --panel: #151819;
+  --panel-raised: #1d2123;
+  --line-soft: #1c2022;
+  --line: #272c2f;
+  --line-strong: #3a4145;
 
   --text-bright: #ffffff;
-  --text: #e6eaf0;
-  --text-dim: #97a1af;
-  --text-faint: #646e7c;
+  --text: #e8eaea;
+  --text-dim: #9aa1a3;
+  --text-faint: #7a8386;
 
-  --blue: #7fa6d6;
-  --orange: #ee8636;
+  --accent: #d48a76;
+  --accent-hover: #e29b87;
+  --on-accent: #1a0f0b;
   --ok: #3fb07f;
   --danger: #e5534b;
   --danger-line: rgb(229 83 75 / 0.55);
   --warn: #d9ae4a;
-  --scrim: rgb(13 16 21 / 0.72);
+  --scrim: rgb(14 16 17 / 0.72);
 
-  --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --font-display: var(--font-body);
   --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;
 
   --fs-xs: 12px;
@@ -30,8 +31,8 @@
   --fs-xl: 28px;
   --fs-xxl: 40px;
 
-  --radius: 2px;
-  --chamfer: 8px;
+  --radius: 6px;
+  --radius-lg: 10px;
   --space: 4px;
   --shadow-pop: 0 8px 24px rgb(0 0 0 / 0.66);
 

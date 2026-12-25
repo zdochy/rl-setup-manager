@@ -28,8 +28,6 @@
   h2 {
     margin: 0 0 8px;
     font: 600 var(--fs-lg) / 1.1 var(--font-display);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   .dim {
     color: var(--text-dim);

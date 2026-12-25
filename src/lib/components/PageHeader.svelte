@@ -22,8 +22,6 @@
   h1 {
     margin: 0;
     font: 600 var(--fs-xl) / 1.1 var(--font-display);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
   }
   p {
     margin: 6px 0 0;

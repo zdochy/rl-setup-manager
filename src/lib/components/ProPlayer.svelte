@@ -251,8 +251,6 @@
   h2 {
     margin: 0;
     font: 600 var(--fs-xxl) / 1 var(--font-display);
-    letter-spacing: 0.03em;
-    text-transform: uppercase;
     overflow-wrap: anywhere;
   }
   .meta {
@@ -307,7 +305,7 @@
     color: var(--text-faint);
   }
   .new {
-    color: var(--blue);
+    color: var(--accent);
   }
   .kbd {
     padding: 2px 8px;
@@ -432,7 +430,6 @@
   .domain {
     margin: 0 0 8px;
     font: 600 var(--fs-lg) / 1.2 var(--font-display);
-    letter-spacing: 0.04em;
     overflow-wrap: anywhere;
   }
   .credit {

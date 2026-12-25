@@ -33,8 +33,6 @@
   }
   .title {
     font: 600 var(--fs-md) / 1 var(--font-display);
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
     color: var(--text-dim);
   }
   .spacer {

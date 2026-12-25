@@ -55,8 +55,6 @@
     border-right: 1px solid var(--line);
     border-bottom: 1px solid var(--line);
     font: 600 var(--fs-md) / 1 var(--font-display);
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
   }
   main {
     display: flex;

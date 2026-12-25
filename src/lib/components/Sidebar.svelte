@@ -30,8 +30,6 @@
   .group {
     padding: 16px 20px 6px;
     font: 600 var(--fs-xs) / 1 var(--font-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--text-faint);
   }
   a {
@@ -40,7 +38,9 @@
     align-items: center;
     gap: 12px;
     height: 38px;
-    padding: 0 20px;
+    margin: 0 10px;
+    padding: 0 10px;
+    border-radius: var(--radius);
     color: var(--text-dim);
     font-weight: 500;
     text-decoration: none;
@@ -51,19 +51,8 @@
     color: var(--text);
     background: var(--panel-raised);
   }
-  a.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 6px;
-    bottom: 6px;
-    width: 3px;
-    background: var(--text);
-    clip-path: polygon(0 0, 100% 4px, 100% 100%, 0 100%);
-  }
   a:focus-visible {
-    outline: 1px solid var(--text-dim);
-    outline-offset: -1px;
+    outline: 2px solid var(--accent);
   }
   .foot {
     margin-top: auto;

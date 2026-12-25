@@ -450,8 +450,6 @@
     padding: 10px 16px;
     text-align: left;
     font: 600 var(--fs-xs) / 1 var(--font-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--text-faint);
     border-bottom: 1px solid var(--line);
   }

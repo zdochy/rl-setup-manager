@@ -26,7 +26,7 @@
   section {
     background: var(--panel);
     border: 1px solid var(--line);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     min-width: 0;
   }
   header {
@@ -44,8 +44,6 @@
     gap: 10px;
     margin: 0;
     font: 600 var(--fs-sm) / 1 var(--font-display);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
     color: var(--text-dim);
   }
   .aside {

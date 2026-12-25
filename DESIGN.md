@@ -2,46 +2,42 @@
 
 ## Mood
 A pit-crew tool: dark, precise, dense where it matters. It should feel like serious
-setup software a pro would trust, not a toy. Team blue and orange are signals, not decoration.
+setup software a pro would trust, not a toy. One small warm accent is the only colour; it marks actions and what will change.
 
 ## Palette (tokens in `src/lib/theme/tokens.css`)
 | Token | Hex | Role |
 |---|---|---|
-| `--bg` | `#0D1015` | Window background |
-| `--panel` | `#151A21` | Panels, sidebar, tables |
-| `--panel-raised` | `#1C222B` | Hover rows, inputs, menus |
-| `--line-soft` | `#1E242C` | Row separators inside panels |
-| `--line` | `#28303B` | Panel borders (1 px) |
-| `--line-strong` | `#3A4452` | Focused or selected borders |
-| `--text` | `#E6EAF0` | Main text, values |
-| `--text-dim` | `#97A1AF` | Labels, secondary text |
-| `--text-faint` | `#646E7C` | Hints, units, disabled |
-| `--blue` | `#7FA6D6` | Muted. Only marks what will change (diff values, changed bindings) |
-| `--orange` | `#EE8636` | Featured marker only (section title). Never for actions or backgrounds. |
+| `--bg` | `#0E1011` | Window background |
+| `--panel` | `#151819` | Panels, sidebar, tables |
+| `--panel-raised` | `#1D2123` | Hover rows, inputs, menus, selected nav |
+| `--line-soft` | `#1C2022` | Row separators inside panels |
+| `--line` | `#272C2F` | Panel borders (1 px) |
+| `--line-strong` | `#3A4145` | Focused or selected borders |
+| `--text` | `#E8EAEA` | Main text, values |
+| `--text-dim` | `#9AA1A3` | Labels, secondary text |
+| `--text-faint` | `#7A8386` | Hints, units, disabled |
+| `--accent` | `#D48A76` | Clay. Primary button, focus ring, values that will change. Nothing else. |
 | `--ok` | `#3FB07F` | Game closed, file verified, apply done |
 | `--danger` | `#E5534B` | Game running, failed check, destructive actions |
 | `--warn` | `#D9AE4A` | Value clamped, unknown version (blocks writes) |
 
-Dosage: the UI is grayscale. Blue only on changed values, orange only on the Featured title. Selection = `--panel-raised`. Orange never sits next to
-blue on the same control. Status colors appear only as small dots, icons and text.
+Dosage: the UI is grayscale. The accent appears on the primary button (one per screen), the focus ring and changed values. Status colors appear only as small dots, icons and text.
 
 ## Fonts (bundled with the app, never from a CDN)
-- **Barlow Condensed** 600, uppercase, letter-spacing 0.04em: screen titles, section labels, buttons, big numbers.
-- **IBM Plex Sans** 400/500/600: everything else. Numbers in tabular figures (`font-variant-numeric: tabular-nums`).
+- **IBM Plex Sans** 400/500/600 for everything, sentence case, no letter-spacing. Numbers in tabular figures (`font-variant-numeric: tabular-nums`).
 - Sizes: 12 / 13 (base) / 15 / 20 / 28 / 40 px. Line height 1.45 for text, 1.1 for titles.
 
 ## Shapes
-- Radius 2 px on everything (inputs, panels, chips). Near-square, firm edges.
-- Signature: **45° chamfer** (8 px) on the top-right corner of primary buttons and the active nav marker. Only there.
+- Radius 6 px on controls, 10 px on panels and dialogs. No chamfers, no pills.
 - Borders 1 px `--line`. No drop shadows except menus and dialogs (`0 8px 24px #000a`).
 - Spacing grid 4 px; panel padding 16 or 20 px.
 
 ## Components
-- **Primary button**: `--text` fill, `--bg` text, chamfer, Barlow Condensed uppercase. One per screen.
+- **Primary button**: `--accent` fill, dark text, 6 px radius. One per screen.
 - **Secondary button**: transparent, 1 px `--line-strong` border, `--text`.
 - **Danger button**: transparent, `--danger` text and border; filled only inside a confirm dialog.
-- **Panel**: `--panel`, 1 px border, title in Barlow Condensed 13 px `--text-dim` uppercase.
-- **Value row**: label left (`--text-dim`), value right (`--text`, tabular). Diff shows `old → new`, new value in `--blue`.
+- **Panel**: `--panel`, 1 px border, 10 px radius, title in Plex Sans 13 px 600 `--text-dim`.
+- **Value row**: label left (`--text-dim`), value right (`--text`, tabular). Diff shows `old → new`, new value in `--accent`.
 - **Category chips**: Camera, Keyboard & mouse, Controller, Video. Outline icon + label, `--panel-raised` when included.
 - **Status** (top bar only): 8 px dot + plain text. Game closed = `--ok`, running = `--danger`, unknown version = `--warn`.
   Elsewhere a blocked action is explained in plain text next to the disabled button. No colored banners.
@@ -60,6 +56,9 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 
 ## Feedback from Matthias (Retours de Matthias)
 (dated, newest first)
+- 2026-12-25 · looks (voice)
+  - Do the look before the pads; more pad types later (Game Sir, Tarantula, pro pads), own shapes only.
+  - Four Home mockups shown (`design/mockups/look-a..d.html`). He liked C (cool graphite, clay accent, soft shapes) and wants it clean. Applied to the whole app.
 - 2026-12-25 · after the fixes (voice)
   - App is "rather clean". Priority now: bugs first, looks last.
   - Redraw the pads with a real PlayStation look for PlayStation and a Switch look for Switch (Xbox is close already).
@@ -88,6 +87,6 @@ blue on the same control. Status colors appear only as small dots, icons and tex
 - Emojis, icon fonts, any brand logo or official controller art.
 - Grids of identical cards; colored left borders on cards.
 - Empty marketing text ("Elevate your game"). Every label says what it does.
-- Orange used as a button color, or blue and orange side by side.
+- A second accent colour.
 - Colored badges, tinted banners, colored borders on boxes for status. Status = small dot + plain text.
 - Rounded "pill" buttons and large radii.

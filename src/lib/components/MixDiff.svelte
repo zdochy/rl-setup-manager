@@ -42,8 +42,6 @@
     padding: 8px 0;
     text-align: left;
     font: 600 var(--fs-xs) / 1 var(--font-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--text-faint);
     border-bottom: 1px solid var(--line);
   }
@@ -55,8 +53,6 @@
   .group td {
     padding-top: 6px;
     font: 600 var(--fs-xs) / 1 var(--font-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--text-dim);
     border-bottom: 1px solid var(--line);
   }
@@ -87,7 +83,7 @@
     text-decoration-color: var(--line-strong);
   }
   .new {
-    color: var(--blue);
+    color: var(--accent);
     font-weight: 600;
   }
 </style>

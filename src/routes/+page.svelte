@@ -54,6 +54,13 @@
     // Not stored: the game uses its default. Say which number when we know it.
     return !f.stored && f.default ? `${shown(f.default)} (default)` : shown(f.value);
   };
+  /** Camera tile: the number big, and a small note when the game default is in use. */
+  const tile = (suffix: string): { main: string; note: string } => {
+    const f = find(suffix);
+    if (!f) return { main: "-", note: "" };
+    if (f.stored) return { main: shown(f.value), note: "" };
+    return f.default ? { main: shown(f.default), note: "default" } : { main: "Game default", note: "" };
+  };
   /** "12 bindings" -> 12; nothing stored -> 0. */
   const count = (suffix: string) => Number(/^(\d+) bindings$/.exec(find(suffix)?.value ?? "")?.[1] ?? 0);
 
@@ -68,6 +75,7 @@
       ["Transition", "/Camera/TransitionSpeed"],
     ].filter(([, s]) => find(s)),
   );
+  const tiles = $derived(camera.map(([label, suffix]) => ({ label, suffix, ...tile(suffix) })));
   const stored = $derived(fields?.filter((f) => f.stored).length ?? 0);
   const good = $derived(presets.filter((p) => !p.problem).length);
   /** Only the backups of the account you chose; the list is newest first. */
@@ -104,8 +112,8 @@
       <Panel title="Camera" icon="camera" flush>
         {#snippet aside()}{stored} of {fields?.length ?? 0} settings stored{/snippet}
         <div class="cam">
-          {#each camera as [label, suffix] (suffix)}
-            <div><div class="label">{label}</div><div class="big">{value(suffix)}</div></div>
+          {#each tiles as t (t.suffix)}
+            <div><div class="label">{t.label}</div><div class={["big", { unset: t.main === "Game default" }]}>{t.main}{#if t.note}<span class="note">{t.note}</span>{/if}</div></div>
           {/each}
         </div>
       </Panel>
@@ -192,14 +200,24 @@
   }
   .label {
     font: 600 var(--fs-xs) var(--font-display);
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
     color: var(--text-faint);
   }
   .big {
     margin-top: 8px;
     font: 600 var(--fs-xl) / 1.1 var(--font-display);
     font-variant-numeric: tabular-nums;
+  }
+  .big.unset {
+    font-size: var(--fs-md);
+    font-weight: 400;
+    line-height: 1.8;
+    color: var(--text-faint);
+  }
+  .note {
+    margin-left: 8px;
+    font-size: var(--fs-xs);
+    font-weight: 400;
+    color: var(--text-faint);
   }
   .trio {
     display: grid;

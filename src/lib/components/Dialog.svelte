@@ -45,7 +45,7 @@
     max-height: 88vh;
     background: var(--panel);
     border: 1px solid var(--line-strong);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     box-shadow: var(--shadow-pop);
   }
   .head {
@@ -54,8 +54,6 @@
   h2 {
     margin: 0;
     font: 600 var(--fs-lg) / 1.1 var(--font-display);
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
   }
   p {
     margin: 6px 0 0;
