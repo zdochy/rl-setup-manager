@@ -1121,8 +1121,7 @@
       },
       "deadzone": {
         "values": {
-          "shape": "Cross",
-          "steeringSensitivity": 0.77
+          "shape": "Cross"
         },
         "date": "2025-05-13"
       },
@@ -3652,8 +3651,7 @@
       },
       "deadzone": {
         "values": {
-          "shape": "Cross",
-          "steeringSensitivity": 0.81
+          "shape": "Cross"
         },
         "date": "2025-05-13"
       },
@@ -17783,8 +17781,7 @@
       },
       "deadzone": {
         "values": {
-          "shape": "Cross",
-          "steeringSensitivity": 0.7
+          "shape": "Cross"
         },
         "date": "2024-01-28"
       }
@@ -18456,9 +18453,7 @@
       },
       "deadzone": {
         "values": {
-          "shape": "Cross",
-          "aerialSensitivity": 0.12,
-          "steeringSensitivity": 0.5
+          "shape": "Cross"
         },
         "date": "2026-02-27"
       }
@@ -25492,7 +25487,6 @@
       "deadzone": {
         "values": {
           "shape": "Cross",
-          "deadzone": 0.77,
           "dodgeDeadzone": 0.11,
           "aerialSensitivity": 2,
           "steeringSensitivity": 2
@@ -27788,8 +27782,7 @@
           "shape": "Cross",
           "deadzone": 0.18,
           "dodgeDeadzone": 0.7,
-          "aerialSensitivity": 1.18,
-          "steeringSensitivity": 0.18
+          "aerialSensitivity": 1.18
         },
         "date": "2021-11-02"
       },
@@ -39874,8 +39867,7 @@
       },
       "deadzone": {
         "values": {
-          "shape": "Cross",
-          "steeringSensitivity": 0.81
+          "shape": "Cross"
         },
         "date": "2025-05-13"
       },
@@ -39968,8 +39960,7 @@
         "values": {
           "shape": "Cross",
           "deadzone": 0.05,
-          "aerialSensitivity": 2.85,
-          "steeringSensitivity": 0.85
+          "aerialSensitivity": 2.85
         },
         "date": "2025-01-27"
       },
@@ -50953,7 +50944,6 @@
         "values": {
           "shape": "Circle",
           "deadzone": 0.05,
-          "dodgeDeadzone": 0.05,
           "aerialSensitivity": 1.5,
           "steeringSensitivity": 1.5
         },
@@ -59638,7 +59628,6 @@
         "values": {
           "shape": "Cross",
           "deadzone": 0.08,
-          "dodgeDeadzone": 0.07,
           "aerialSensitivity": 1.75,
           "steeringSensitivity": 1.75
         },
@@ -66515,7 +66504,6 @@
         "values": {
           "shape": "Cross",
           "deadzone": 0.63,
-          "dodgeDeadzone": 0.07,
           "aerialSensitivity": 1.5,
           "steeringSensitivity": 1.5
         },
@@ -67900,7 +67888,6 @@
       "deadzone": {
         "values": {
           "shape": "Cross",
-          "deadzone": 0.8,
           "dodgeDeadzone": 0.37,
           "aerialSensitivity": 1.75,
           "steeringSensitivity": 1.9
@@ -73578,8 +73565,7 @@
           "shape": "Cross",
           "deadzone": 0.1,
           "dodgeDeadzone": 0.65,
-          "aerialSensitivity": 1.75,
-          "steeringSensitivity": 0.65
+          "aerialSensitivity": 1.75
         },
         "date": "2023-03-27"
       },
@@ -103062,8 +103048,7 @@
       },
       "deadzone": {
         "values": {
-          "shape": "Cross",
-          "steeringSensitivity": 0.77
+          "shape": "Cross"
         },
         "date": "2025-05-13"
       },

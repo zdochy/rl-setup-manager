@@ -8,7 +8,7 @@
 from. That differs from the app's code, which is GPL-3.0. If you reuse the data, credit Liquipedia and
 share it under the same license.
 
-**What changed:** values were checked against the game's ranges, and out-of-range or malformed values
+**What changed:** values were checked against the game menu ranges, and out-of-range or malformed values
 were removed. Field names were renamed for the app.
 
 **Where each value comes from:** each player keeps the Liquipedia page, the revision ID and the time it

@@ -47,6 +47,15 @@ const httpUrl = (raw) => {
   }
 };
 
+// The game menu's own ranges for the controller settings (what a player can really set).
+export const MENU_RANGES = {
+  deadzone: [0, 0.75],
+  dodgeDeadzone: [0.1, 1],
+  steeringSensitivity: [1, 10],
+  aerialSensitivity: [1, 10],
+};
+const menu = (key) => num(...MENU_RANGES[key], 2);
+
 // Template name on Liquipedia → our section name and fields (wiki key → [our key, check]).
 export const TABLES = {
   camera: {
@@ -67,10 +76,10 @@ export const TABLES = {
     template: "Deadzone settings table",
     fields: {
       shape: ["shape", oneOf("Cross", "Circle", "Square")],
-      deadzone: ["deadzone", num(0, 1, 2)],
-      dodge_deadzone: ["dodgeDeadzone", num(0, 1, 2)],
-      steering_sens: ["steeringSensitivity", num(0.1, 10, 2)],
-      aerial_sens: ["aerialSensitivity", num(0.1, 10, 2)],
+      deadzone: ["deadzone", menu("deadzone")],
+      dodge_deadzone: ["dodgeDeadzone", menu("dodgeDeadzone")],
+      steering_sens: ["steeringSensitivity", menu("steeringSensitivity")],
+      aerial_sens: ["aerialSensitivity", menu("aerialSensitivity")],
     },
   },
   controls: {
