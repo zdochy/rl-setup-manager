@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Controller drawings v2</title><link rel="stylesheet" href="mockup.css">
+<style>
+  body { overflow: auto; padding: 40px 48px; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 28px; }
+  .sheet .panel { padding: 28px 24px 20px; }
+  .sheet .cap2 { margin-top: 20px; display: flex; justify-content: space-between; }
+  svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .body { fill: var(--panel-raised); stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; }
+  .part { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; }
+  .cap { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  .glyph { fill: var(--text); font: 600 13px var(--font-display); text-anchor: middle; dominant-baseline: central; }
+  .glyph.sm { font-size: 11px; fill: var(--text-dim); }
+  .sym { fill: none; stroke: var(--text); stroke-width: 1.5; }
+  .line { fill: none; stroke: var(--line); stroke-width: 1; }
+  .pad.ps .body { fill: var(--panel-raised); }
+</style></head>
+<body>
+  <div class="h1">Controller drawings, v2</div>
+  <p class="dim" style="margin-top:6px">PlayStation and Switch get their own silhouette and layout. Xbox stays as it is. No brand marks, our own drawing, grayscale.</p>
+  <div class="sheet">
+    <section class="panel"><div id="x"></div><div class="cap2"><span class="label">Xbox layout</span><span class="xs faint">Unchanged</span></div></section>
+    <section class="panel"><div id="p"></div><div class="cap2"><span class="label">PlayStation layout</span><span class="xs faint">Straight grips, touchpad, sticks side by side</span></div></section>
+    <section class="panel"><div id="s"></div><div class="cap2"><span class="label">Switch layout</span><span class="xs faint">Round body, short grips, staggered sticks</span></div></section>
+  </div>
+<script>
+// A body is written for its left half and mirrored, so both halves match exactly.
+const mx = (p) => [420 - p[0], p[1]];
+function body(top, left) {
+  // left: list of cubic segments [c1, c2, end] going from the top centre round the left side to the bottom centre.
+  let d = `M${top[0]} ${top[1]}`;
+  for (const s of left) d += ` C${s.map((p) => p.join(" ")).join(" ")}`;
+  const end = left[left.length - 1][2];
+  // Right half: the same segments mirrored, walked backwards from the bottom centre to the top.
+  const pts = [top, ...left.map((s) => s[2])];
+  for (let i = left.length - 1; i >= 0; i--) {
+    const [c1, c2] = left[i];
+    d += ` C${mx(c2).join(" ")} ${mx(c1).join(" ")} ${mx(pts[i]).join(" ")}`;
+  }
+  return d + " Z";
+}
+const PS = body([210, 40], [
+  [[186, 40], [150, 34], [120, 38]], [[80, 44], [50, 70], [34, 118]], [[16, 172], [4, 232], [8, 276]],
+  [[12, 310], [40, 324], [62, 306]], [[84, 288], [96, 252], [122, 238]], [[146, 226], [180, 224], [210, 224]],
+]);
+const SW = body([210, 46], [
+  [[180, 46], [150, 40], [120, 42]], [[78, 46], [46, 66], [30, 110]], [[14, 156], [6, 214], [12, 256]],
+  [[18, 296], [44, 312], [68, 298]], [[92, 282], [100, 246], [128, 236]], [[152, 228], [182, 228], [210, 228]],
+]);
+const XB = "M210 44 C250 44 272 38 300 38 C342 38 368 58 382 102 C396 148 410 206 416 250 C422 292 400 316 374 312 C352 308 340 292 328 272 C314 248 302 232 280 232 L140 232 C118 232 106 248 92 272 C80 292 68 308 46 312 C20 316 -2 292 4 250 C10 206 24 148 38 102 C52 58 78 38 120 38 C148 38 170 44 210 44 Z";
+const TRIG = "M82 34 C86 10 102 0 124 0 H150 V34 Z", BUMP = "M54 80 C62 44 88 20 124 20 H158 V48 H124 C100 48 80 60 70 80 Z";
+const flip = 'transform="matrix(-1 0 0 1 420 0)"';
+const shoulders = (g) => `<path class="part" d="${TRIG}"/><path class="part" d="${TRIG}" ${flip}/><path class="part" d="${BUMP}"/><path class="part" d="${BUMP}" ${flip}/>` +
+  `<text class="glyph sm" x="124" y="14">${g[0]}</text><text class="glyph sm" x="296" y="14">${g[1]}</text><text class="glyph sm" x="110" y="31">${g[2]}</text><text class="glyph sm" x="310" y="31">${g[3]}</text>`;
+const ring = (x, y, r) => `<circle class="part" cx="${x}" cy="${y}" r="${r}"/><circle class="cap" cx="${x}" cy="${y}" r="${r - 9}"/>`;
+const dpad = (x, y) => `<path class="part" d="M${x - 7} ${y - 20} H${x + 7} V${y - 7} H${x + 20} V${y + 7} H${x + 7} V${y + 20} H${x - 7} V${y + 7} H${x - 20} V${y - 7} H${x - 7} Z"/>`;
+const face = (x, y, g) => `<circle class="part" cx="${x}" cy="${y}" r="12"/>${g(x, y)}`;
+const L = (t) => (x, y) => `<text class="glyph" x="${x}" y="${y}">${t}</text>`;
+const tri = (x, y) => `<path class="sym" d="M${x} ${y - 5.5} L${x + 5.5} ${y + 4} H${x - 5.5} Z"/>`;
+const cir = (x, y) => `<circle class="sym" cx="${x}" cy="${y}" r="5"/>`;
+const crs = (x, y) => `<path class="sym" d="M${x - 4.5} ${y - 4.5} L${x + 4.5} ${y + 4.5} M${x + 4.5} ${y - 4.5} L${x - 4.5} ${y + 4.5}"/>`;
+const sqr = (x, y) => `<rect class="sym" x="${x - 4.5}" y="${y - 4.5}" width="9" height="9"/>`;
+const pill = (x, y) => `<rect class="part" x="${x - 8}" y="${y - 5}" width="16" height="10" rx="5"/>`;
+const wrap = (cls, inner) => `<svg class="pad ${cls}" viewBox="-10 -6 440 336" role="img">${inner}</svg>`;
+
+x.innerHTML = wrap("xb", shoulders(["LT", "RT", "LB", "RB"]) + `<path class="body" d="${XB}"/>` +
+  ring(120, 108, 26) + dpad(158, 176) + ring(262, 176, 24) + pill(180, 100) + pill(240, 100) + `<circle class="part" cx="210" cy="72" r="10"/>` +
+  face(304, 80, L("Y")) + face(278, 106, L("X")) + face(330, 106, L("B")) + face(304, 132, L("A")));
+
+// PlayStation: big touchpad, sticks side by side low and close to the middle, d-pad top left, face buttons top right.
+p.innerHTML = wrap("ps", shoulders(["L2", "R2", "L1", "R1"]) + `<path class="body" d="${PS}"/>` +
+  `<rect class="part" x="156" y="56" width="108" height="56" rx="8"/><path class="line" d="M210 60 V108"/>` +
+  dpad(104, 104) + pill(140, 68) + pill(280, 68) +
+  face(316, 82, tri) + face(290, 108, sqr) + face(342, 108, cir) + face(316, 134, crs) +
+  ring(166, 176, 24) + ring(254, 176, 24) + `<circle class="part" cx="210" cy="150" r="8"/><rect class="part" x="196" y="196" width="28" height="6" rx="3"/>`);
+
+// Switch: stick top left, d-pad below it; face buttons top right, stick below; small minus / plus and square capture / home.
+s.innerHTML = wrap("sw", shoulders(["ZL", "ZR", "L", "R"]) + `<path class="body" d="${SW}"/>` +
+  ring(118, 106, 26) + dpad(160, 176) + ring(260, 176, 24) +
+  `<path class="part" d="M176 86 H192"/><path class="part" d="M228 86 H244 M236 78 V94"/>` +
+  `<rect class="part" x="184" y="120" width="14" height="14" rx="3"/><circle class="part" cx="232" cy="126" r="8"/>` +
+  face(304, 80, L("X")) + face(278, 106, L("Y")) + face(330, 106, L("A")) + face(304, 132, L("B")));
+</script>
+</body>
+</html>
