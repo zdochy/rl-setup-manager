@@ -77,7 +77,12 @@
   function clashes(rows: BindRow[]): string[] {
     const by = new Map<string, string[]>();
     for (const r of bound(rows)) by.set(r.key_label, [...(by.get(r.key_label) ?? []), r.action_label]);
-    return [...by].filter(([, a]) => a.length > 1).map(([k, a]) => `${k}: ${a.join(", ")}`);
+    // One stick direction normally steers on the ground and yaws, pitches or rolls in the air: not a conflict.
+    const movement = (a: string) => /^(Steer|Yaw|Pitch|Roll)\b/i.test(a);
+    const axis = (k: string) => /\((positive|negative)\)/.test(k);
+    return [...by]
+      .filter(([k, a]) => a.length > 1 && !(axis(k) && a.every(movement)))
+      .map(([k, a]) => `${k}: ${a.join(", ")}`);
   }
   const clash = $derived(clashes(device === "keyboard" ? (view?.keyboard ?? []) : (view?.controller ?? [])));
   const other = $derived(device === "keyboard" ? kb.other : pd.other);
