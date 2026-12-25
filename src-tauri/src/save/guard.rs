@@ -43,10 +43,18 @@ pub fn require_closed(status: GameStatus) -> Result<(), SaveError> {
 /// Checks the file format and the version of every managed object.
 pub fn check_tree(tree: &SaveTree) -> Result<(), SaveError> {
     if tree.header != SUPPORTED_HEADER {
-        return unsupported(format!(
-            "save format {:?}, we know {:?}",
-            tree.header, SUPPORTED_HEADER
-        ));
+        let [engine, version, kind] = tree.header;
+        let [s_engine, s_version, s_kind] = SUPPORTED_HEADER;
+        return unsupported(if engine == s_engine && kind == s_kind {
+            format!(
+                "a save of another game version (format {version}, we only support {s_version})"
+            )
+        } else {
+            format!(
+                "save format {:?}, we know {:?}",
+                tree.header, SUPPORTED_HEADER
+            )
+        });
     }
     for (class, expected) in VERSIONS {
         let mut objects = tree

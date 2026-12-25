@@ -220,7 +220,7 @@
         {/if}
         {#if copyError}<span class="error">{copyError}</span>{/if}
         {#if saved}<span class="ok">Saved to {saved.path}. <a href="/presets">Open My presets</a></span>{/if}
-        <span class="hint">Controller settings are not copied yet: the game stores sensitivity and deadzone on its own scale, and the conversion is not verified.</span>
+        <span class="hint">Controller settings are not copied yet: we have not confirmed that Liquipedia lists the same numbers as the game menu.</span>
       </form>
     </div>
   </div>

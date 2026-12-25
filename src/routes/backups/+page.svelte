@@ -125,7 +125,7 @@
       <div class="restore">
         <span class="note">{blocked || "Your current files are backed up first, so a restore can be undone."}</span>
         <Button variant="primary" disabled={!closed || !chosen || rows === null} onclick={() => (confirming = true)}>
-          Restore {chosen?.files ?? 0} files
+          Preview restore
         </Button>
       </div>
     </Panel>
@@ -152,7 +152,7 @@
       {:else}
         <span class="note grow">{blocked || "A backup of the current files is taken first."}</span>
         <Button onclick={close}>Cancel</Button>
-        <Button variant="primary" disabled={!closed || busy} onclick={restore}>Restore {chosen!.files} files</Button>
+        <Button variant="primary" disabled={!closed || busy} onclick={restore}>Restore this backup</Button>
       {/if}
     {/snippet}
   </Dialog>

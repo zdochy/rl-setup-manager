@@ -13,7 +13,8 @@ pub struct Change {
     pub new: String,
 }
 
-const NONE: &str = "none";
+/// A binding the file does not list: the game uses its own default.
+const NONE: &str = "Default";
 
 /// "SteerLeft" -> "Steer left", "XboxTypeS_RightShoulder" -> "Right shoulder".
 pub fn humanize(s: &str) -> String {
@@ -42,6 +43,10 @@ pub fn humanize(s: &str) -> String {
 }
 
 pub fn key_text(b: &Binding) -> String {
+    // A key set to "None" is a button the player unbound on purpose.
+    if b.key == "None" {
+        return "Unbound".to_string();
+    }
     let mut t = humanize(&b.key);
     if b.axis_sign != "AxisSign_None" {
         t += &format!(
@@ -260,6 +265,16 @@ mod tests {
     }
 
     #[test]
+    fn an_unbound_key_reads_unbound_whatever_its_axis_sign() {
+        let mut k = b("SteerLeft", "None");
+        assert_eq!(key_text(&k), "Unbound");
+        k.axis_sign = "AxisSign_Positive".into();
+        assert_eq!(key_text(&k), "Unbound");
+        k.axis_sign = "AxisSign_Negative".into();
+        assert_eq!(key_text(&k), "Unbound");
+    }
+
+    #[test]
     fn a_changed_binding_is_listed_with_old_and_new_keys() {
         let now = arr(&[
             b("SteerLeft", "Q"),
@@ -270,10 +285,10 @@ mod tests {
         let c = changes(pc_bindings(), &now, &then, show);
         assert_eq!(c.len(), 1, "{c:?}");
         assert_eq!(c[0].label.as_deref(), Some("Steer left"));
-        assert_eq!((c[0].current.as_str(), c[0].new.as_str()), ("Q", "none"));
+        assert_eq!((c[0].current.as_str(), c[0].new.as_str()), ("Q", "Default"));
         // The other way round: a binding that appears.
         let c = changes(pc_bindings(), &then, &now, show);
-        assert_eq!((c[0].current.as_str(), c[0].new.as_str()), ("none", "Q"));
+        assert_eq!((c[0].current.as_str(), c[0].new.as_str()), ("Default", "Q"));
     }
 
     #[test]

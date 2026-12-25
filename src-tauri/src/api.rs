@@ -155,7 +155,11 @@ pub fn accounts(env: &Env, status: Status) -> Result<Vec<AccountInfo>, String> {
                 (true, st.reason.clone(), files)
             }
             Err(SaveError::GameNotClosed) => return Err(err(SaveError::GameNotClosed)),
-            Err(e) => (false, err(e), Vec::new()),
+            Err(e) => {
+                let why = err(e);
+                let why = why.strip_prefix("unsupported save: ").unwrap_or(&why);
+                (false, why.to_string(), Vec::new())
+            }
         };
         out.push(AccountInfo {
             account: group.account.clone(),
@@ -1513,7 +1517,7 @@ mod tests {
         assert_eq!(g[0].rows.len(), 1, "{:?}", g[0].rows);
         let row = &g[0].rows[0];
         assert_eq!(row.label.as_deref(), Some("Steer left"));
-        assert_eq!((row.current.as_str(), row.new.as_str()), ("Q", "none"));
+        assert_eq!((row.current.as_str(), row.new.as_str()), ("Q", "Default"));
         // The same through the single-preset preview.
         let rows = preview(&fx.env, &fx.account, "new.preset.json", &CLOSED).unwrap();
         assert_eq!(rows[0].label.as_deref(), Some("Steer left"));
@@ -1527,7 +1531,7 @@ mod tests {
         assert_eq!(back[0].label.as_deref(), Some("Steer left"));
         assert_eq!(
             (back[0].current.as_str(), back[0].new.as_str()),
-            ("none", "Q")
+            ("Default", "Q")
         );
     }
 
