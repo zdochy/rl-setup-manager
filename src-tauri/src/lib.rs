@@ -124,6 +124,31 @@ fn open_pro_link(id: String, which: String, confirmed: bool) -> Result<(), Strin
     cmd.arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+// ---------------------------------------------------------------- share codes
+
+#[tauri::command(async)]
+fn share_code(
+    app: tauri::AppHandle,
+    file: String,
+    categories: Option<Vec<String>>,
+) -> Result<api::ShareCode, String> {
+    api::share_code(&env(&app)?, &file, categories.as_deref())
+}
+
+#[tauri::command]
+fn import_check(code: String) -> Result<api::ImportReview, String> {
+    api::import_check(&code)
+}
+
+#[tauri::command(async)]
+fn import_save(
+    app: tauri::AppHandle,
+    code: String,
+    name: String,
+) -> Result<api::SavedPreset, String> {
+    api::import_save(&env(&app)?, &code, &name)
+}
+
 #[tauri::command]
 fn categories() -> Vec<save::category::CategoryInfo> {
     api::categories()
@@ -184,6 +209,9 @@ pub fn run() {
             pro_camera_compare,
             pro_to_preset,
             pro_link_info,
+            share_code,
+            import_check,
+            import_save,
             open_pro_link
         ])
         .run(tauri::generate_context!())

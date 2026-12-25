@@ -15,6 +15,7 @@ use crate::save::format::Value;
 use crate::save::guard::{self, OpenGroup};
 use crate::save::preset;
 use crate::save::settings::{self, Field};
+use crate::save::share;
 use crate::save::{crypto, format};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -424,6 +425,102 @@ pub fn pro_to_preset(
     let (_, open) = open(env, account, status)?;
     let tree = tree_with_pro_camera(&open, id)?;
     let text = preset::export_categories(&tree, name, &[Category::Camera]).map_err(err)?;
+    fs::create_dir_all(env.presets()).map_err(err)?;
+    write_new_preset(env, &file, &text)
+}
+
+// ---------------------------------------------------------------- share codes
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct ShareCode {
+    pub code: String,
+    pub chars: usize,
+    pub categories: Vec<CategoryCount>,
+}
+
+/// A preset (or some of its categories) as a code. Reads the preset file only.
+pub fn share_code(
+    env: &Env,
+    file: &str,
+    categories: Option<&[String]>,
+) -> Result<ShareCode, String> {
+    let p = read_preset(env, file)?;
+    let cats: Vec<Category> = match categories {
+        None => p.categories.clone(),
+        Some(ids) => ids
+            .iter()
+            .map(|id| Category::from_id(id).ok_or_else(|| "unknown category".to_string()))
+            .collect::<Result<_, _>>()?,
+    };
+    if cats.is_empty() {
+        return Err("pick at least one category to share".into());
+    }
+    if let Some(c) = cats.iter().find(|c| !p.categories.contains(c)) {
+        return Err(format!("this preset has no {} settings", c.label()));
+    }
+    let code = share::encode(&cats, &p.edits)?;
+    let held = preset::Preset {
+        name: p.name,
+        categories: cats,
+        edits: p.edits,
+    };
+    Ok(ShareCode {
+        chars: code.len(),
+        code,
+        categories: counts(&held),
+    })
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct ClampView {
+    /// `class` + `path`, like `FieldView::id`.
+    pub id: String,
+    pub from: String,
+    pub to: String,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct ImportReview {
+    pub categories: Vec<CategoryCount>,
+    pub fields: usize,
+    /// Values outside the game's range that were set to the nearest limit.
+    pub clamped: Vec<ClampView>,
+    pub chars: usize,
+}
+
+/// Reads and checks a pasted code. Writes nothing.
+pub fn import_check(code: &str) -> Result<ImportReview, String> {
+    let c = share::decode(code)?;
+    let held = preset::Preset {
+        name: String::new(),
+        categories: c.categories.clone(),
+        edits: c.edits.clone(),
+    };
+    Ok(ImportReview {
+        categories: counts(&held),
+        fields: c.edits.len(),
+        clamped: c
+            .clamped
+            .iter()
+            .map(|x| ClampView {
+                id: id_of(x.field),
+                from: x.from.clone(),
+                to: x.to.clone(),
+            })
+            .collect(),
+        chars: c.chars,
+    })
+}
+
+/// Saves a code as a new preset file. Never applies anything and never overwrites a file.
+pub fn import_save(env: &Env, code: &str, name: &str) -> Result<SavedPreset, String> {
+    let name = name.trim();
+    let file = format!("{name}{PRESET_SUFFIX}");
+    check_preset_file(&file)?;
+    let c = share::decode(code)?;
+    let text = preset::to_json(name, &c.categories, &c.edits).map_err(err)?;
+    // What we write must pass the same checks as any preset file.
+    preset::parse(text.as_bytes()).map_err(err)?;
     fs::create_dir_all(env.presets()).map_err(err)?;
     write_new_preset(env, &file, &text)
 }
@@ -1633,6 +1730,111 @@ mod tests {
         assert!(pro_camera_compare(&fx.env, &fx.account, ".limbo", &running).is_err());
         assert!(!fx.env.presets().join("other.preset.json").exists());
         assert_eq!(fs::read(fx.dir.saves().join("acc.save")).unwrap(), before);
+    }
+
+    #[test]
+    fn a_preset_goes_out_as_a_code_and_comes_back_as_the_same_preset() {
+        let fx = mix_fixture();
+        // Save the whole game state as a preset first, so every category is there.
+        save_current_as_preset(&fx.env, &fx.account, "all", None, &CLOSED).unwrap();
+        let out = share_code(&fx.env, "all.preset.json", None).unwrap();
+        assert!(out.code.starts_with("RLSM1-") && out.chars == out.code.len());
+        assert_eq!(out.categories.len(), 5);
+
+        let review = import_check(&out.code).unwrap();
+        assert_eq!(review.categories, out.categories);
+        assert!(review.clamped.is_empty());
+
+        let saved = import_save(&fx.env, &out.code, "from-friend").unwrap();
+        assert_eq!(saved.file, "from-friend.preset.json");
+        let list = presets(&fx.env).unwrap();
+        let back = list.iter().find(|p| p.file == saved.file).unwrap();
+        assert!(back.problem.is_none());
+        assert_eq!(back.categories, out.categories);
+        // Same values: the same code again from the imported file.
+        assert_eq!(
+            share_code(&fx.env, &saved.file, None).unwrap().code,
+            out.code
+        );
+        // Importing never applies and never makes a backup.
+        assert!(backups(&fx.env).unwrap().is_empty());
+        // And it goes through the usual preview.
+        assert!(
+            preview(&fx.env, &fx.account, &saved.file, &CLOSED)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn a_code_can_hold_only_some_categories() {
+        let fx = mix_fixture();
+        save_current_as_preset(&fx.env, &fx.account, "all", None, &CLOSED).unwrap();
+        let ids = ["camera".to_string(), "video".to_string()];
+        let out = share_code(&fx.env, "all.preset.json", Some(&ids)).unwrap();
+        assert_eq!(
+            out.categories
+                .iter()
+                .map(|c| c.category)
+                .collect::<Vec<_>>(),
+            ["camera", "video"]
+        );
+        let saved = import_save(&fx.env, &out.code, "two").unwrap();
+        let info = presets(&fx.env).unwrap();
+        let p = info.iter().find(|p| p.file == saved.file).unwrap();
+        assert_eq!(p.categories.len(), 2);
+        // A category the preset does not hold, an unknown one and none are refused.
+        for bad in [
+            vec!["controller".to_string()],
+            vec!["nope".to_string()],
+            vec![],
+        ] {
+            assert!(
+                share_code(&fx.env, "cam.preset.json", Some(&bad)).is_err(),
+                "{bad:?}"
+            );
+        }
+        assert!(share_code(&fx.env, "../x.preset.json", None).is_err());
+        assert!(share_code(&fx.env, "missing.preset.json", None).is_err());
+    }
+
+    #[test]
+    fn hostile_codes_write_nothing() {
+        let fx = mix_fixture();
+        let before: Vec<_> = fs::read_dir(fx.env.presets())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        let good = share_code(&fx.env, "cam.preset.json", None).unwrap().code;
+        let flipped = {
+            let mut c: Vec<char> = good.chars().collect();
+            c[12] = if c[12] == '7' { '8' } else { '7' };
+            c.into_iter().collect::<String>()
+        };
+        for code in [
+            "",
+            "RLSM1-",
+            "RLSM9-0000",
+            "{}",
+            &"Z".repeat(100_000),
+            &good[..good.len() - 5],
+            &flipped,
+        ] {
+            assert!(import_check(code).is_err(), "{code:.20}");
+            assert!(import_save(&fx.env, code, "x").is_err(), "{code:.20}");
+        }
+        // Bad names with a good code; and never over an existing file.
+        for name in ["", "nul", "../x", "a/b", "con.x", " "] {
+            assert!(import_save(&fx.env, &good, name).is_err(), "{name:?}");
+        }
+        import_save(&fx.env, &good, "one").unwrap();
+        assert!(import_save(&fx.env, &good, "one").is_err());
+        let after: Vec<_> = fs::read_dir(fx.env.presets())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(after.len(), before.len() + 1);
+        assert!(backups(&fx.env).unwrap().is_empty());
     }
 
     #[test]

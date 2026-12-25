@@ -12,6 +12,7 @@ pub mod format;
 pub mod guard;
 pub mod preset;
 pub mod settings;
+pub mod share;
 #[cfg(test)]
 pub(crate) mod testkit;
 

@@ -271,24 +271,38 @@ pub fn export_categories(
     name: &str,
     cats: &[Category],
 ) -> Result<String, SaveError> {
-    if cats.is_empty() {
-        return bad("no category to save");
-    }
-    let mut fields = Vec::new();
+    let mut edits = Vec::new();
     for field in settings::FIELDS
         .iter()
         .filter(|f| cats.contains(&Category::of(f)))
     {
+        edits.push((field, settings::read(tree, field)?));
+    }
+    to_json(name, cats, &edits)
+}
+
+/// The text of a preset file for these values. A value of `None` becomes `present: false`.
+/// `edits` must hold every field of every listed category.
+pub fn to_json(
+    name: &str,
+    cats: &[Category],
+    edits: &[(&Field, Option<Value>)],
+) -> Result<String, SaveError> {
+    if cats.is_empty() {
+        return bad("no category to save");
+    }
+    let mut fields = Vec::new();
+    for (field, value) in edits {
         let mut item = serde_json::Map::new();
         item.insert("object".into(), field.class.into());
         item.insert("path".into(), field.path().into());
-        match settings::read(tree, field)? {
+        match value {
             None => {
                 item.insert("present".into(), false.into());
             }
             Some(v) => {
                 item.insert("present".into(), true.into());
-                if let Json::Object(m) = value_json(&v) {
+                if let Json::Object(m) = value_json(v) {
                     item.extend(m);
                 }
             }
