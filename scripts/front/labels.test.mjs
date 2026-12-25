@@ -35,3 +35,49 @@ test("backup ids are UTC date-times and bad ids stay readable", () => {
   assert.equal(backupLabel("not-an-id"), "not-an-id");
   assert.match(backupLabel("20200101-000000"), /1 Jan/);
 });
+
+import { glyph, isOld, num, proDate, proInput, slug } from "../../src/lib/labels.ts";
+
+test("pro dates and ages", () => {
+  assert.equal(proDate("2021-11-16"), "Nov 2021");
+  assert.equal(proDate("2021-11-16", true), "16 Nov 2021");
+  assert.equal(proDate("nonsense"), "unknown");
+  assert.equal(proDate("2021-13-01"), "unknown");
+  assert.equal(proDate(null), "unknown");
+  const now = new Date(2026, 11, 25);
+  assert.equal(isOld("2024-11-30", now), true);
+  assert.equal(isOld("2024-12-01", now), false);
+  assert.equal(isOld("2024-10-01", now), true);
+  assert.equal(isOld("2018-08-01", now), true);
+  assert.equal(isOld("junk", now), false);
+});
+
+test("pro table cells", () => {
+  assert.equal(num(110), "110");
+  assert.equal(num(-3), "-3");
+  assert.equal(num(0.4, 2), "0.40");
+  assert.equal(num(null), "-");
+  assert.equal(num(Number.NaN), "-");
+  assert.equal(proInput("xbox"), "Xbox pad");
+  assert.equal(proInput(null), "Not listed");
+  assert.equal(proInput("evil"), "Not listed");
+});
+
+test("file name suggestions are safe", () => {
+  assert.equal(slug(".limbo"), "limbo");
+  assert.equal(slug("0ver Zer0"), "0ver-zer0");
+  assert.equal(slug("../../x"), "x");
+  assert.equal(slug("\u00c9clair"), "eclair");
+  assert.equal(slug("nul"), "nul"); // the core refuses it; the box only suggests
+  assert.equal(slug("\ufffd\ufffd"), "");
+  assert.ok(slug("a".repeat(200)).length <= 40);
+});
+
+test("buttons and keys are shown as keycaps", () => {
+  assert.equal(glyph("r2"), "R2");
+  assert.equal(glyph("lmb"), "LMB");
+  assert.equal(glyph("e"), "E");
+  assert.equal(glyph("left shift"), "Left shift");
+  assert.equal(glyph("triangle"), "Triangle");
+  assert.equal(glyph(""), "");
+});

@@ -34,6 +34,52 @@ export type SavedPreset = { file: string; path: string };
 export type ApplyReport = { changed: number; backup: string };
 export type BackupInfo = { id: string; files: number };
 
+export type ProCamera = {
+  fov: number | null;
+  distance: number | null;
+  height: number | null;
+  angle: number | null;
+  stiffness: number | null;
+  swivel_speed: number | null;
+  transition_speed: number | null;
+};
+export type ProInput = "playstation" | "xbox" | "keyboard" | null;
+export type ProRow = {
+  id: string;
+  team: string | null;
+  input: ProInput;
+  camera: ProCamera;
+  camera_date: string | null;
+};
+export type ProPage = { all: number; total: number; rows: ProRow[] };
+export type ProPlayer = {
+  id: string;
+  team: string | null;
+  input: ProInput;
+  page_title: string;
+  page_revision: number | null;
+  page_edited: string | null;
+  read_at: string | null;
+  camera: ProCamera;
+  ball_camera: string | null;
+  camera_shake: boolean | null;
+  camera_date: string | null;
+  camera_has_source: boolean;
+  deadzone: {
+    shape: string | null;
+    deadzone: number | null;
+    dodge_deadzone: number | null;
+    steering_sensitivity: number | null;
+    aerial_sensitivity: number | null;
+  } | null;
+  deadzone_date: string | null;
+  deadzone_has_source: boolean;
+  buttons: { action: string; key: string }[];
+  buttons_has_source: boolean;
+};
+export type CameraRow = { label: string; game: string | null; pro: string; differs: boolean };
+export type ProLink = "page" | "camera" | "deadzone" | "controls";
+
 /** Errors from the core are plain sentences; anything else is shown as text too. */
 export function message(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : "Something went wrong.";
@@ -60,4 +106,12 @@ export const api = {
   backups: () => call<BackupInfo[]>("backups"),
   previewRestore: (id: string) => call<DiffRow[]>("preview_restore", { id }),
   restore: (id: string) => call<number>("restore_backup", { id }),
+  prosList: (query: string, input: string | null, onlyDeadzone: boolean, offset: number, limit: number) =>
+    call<ProPage>("pros_list", { query, input, onlyDeadzone, offset, limit }),
+  proPlayer: (id: string) => call<ProPlayer>("pro_player", { id }),
+  proCameraCompare: (account: string, id: string) =>
+    call<CameraRow[]>("pro_camera_compare", { account, id }),
+  proToPreset: (account: string, id: string, name: string) =>
+    call<SavedPreset>("pro_to_preset", { account, id, name }),
+  openProLink: (id: string, which: ProLink) => call<void>("open_pro_link", { id, which }),
 };

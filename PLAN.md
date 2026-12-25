@@ -14,7 +14,7 @@ Status: `done` · `now` · `next` · `later`
 | 3b | Tauri command layer (`src-tauri/src/api.rs`) + screens: My presets (save, preview, apply) and Backups (preview, restore) connected, tested in the real window | done |
 | 3c | Mix categories: categories, partial presets, preview_mix / apply_mix, binding diffs, audit | done |
 | 4 | Controller visual (vendor detection: Xbox / PlayStation / Switch) | later |
-| 5 | Catalog (pros, featured) + share codes | later |
+| 5 | Pro presets screen: list, player page, copy camera to a preset (controller copy later) | coded, live check pending |
 | 6 | Bug hunt: security review, damaged files, trapped codes, game running | later |
 | 7 | Release (signed build from Actions, README, screenshots) | later |
 

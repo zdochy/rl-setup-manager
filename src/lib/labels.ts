@@ -108,3 +108,46 @@ export function categoryIcon(id: string): "camera" | "keyboard" | "controller" |
       return "gameplay";
   }
 }
+
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+/** "2021-11-16" -> "Nov 2021" (with `day`: "16 Nov 2021"); anything else -> "unknown". */
+export function proDate(iso: string | null | undefined, day = false): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
+  if (!m || +m[2] < 1 || +m[2] > 12) return "unknown";
+  return `${day ? `${+m[3]} ` : ""}${MONTHS[+m[2] - 1]} ${m[1]}`;
+}
+
+/** A setting dated more than two years before `now` is flagged as old. */
+export function isOld(iso: string | null | undefined, now = new Date()): boolean {
+  const m = /^(\d{4})-(\d{2})/.exec(iso ?? "");
+  if (!m) return false;
+  return +m[1] * 12 + +m[2] < now.getFullYear() * 12 + now.getMonth() + 1 - 24;
+}
+
+export function proInput(input: string | null): string {
+  return { playstation: "PlayStation pad", xbox: "Xbox pad", keyboard: "Keyboard & mouse" }[input ?? ""] ?? "Not listed";
+}
+
+/** A number for a table cell: whole numbers stay whole, `digits` decimals otherwise; null -> "-". */
+export function num(v: number | null | undefined, digits = 0): string {
+  if (v === null || v === undefined || !Number.isFinite(v)) return "-";
+  return digits ? v.toFixed(digits) : String(Math.round(v * 100) / 100);
+}
+
+/** A file name suggestion from a player name: letters, digits and dashes. */
+export function slug(name: string): string {
+  return name
+    .normalize("NFKD")
+    .replace(/[^\x00-\x7F]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 40);
+}
+
+/** A button or key as listed by Liquipedia: "r2" -> "R2", "lmb" -> "LMB", "left shift" -> "Left shift". */
+export function glyph(key: string): string {
+  const k = key.trim();
+  return k.length <= 3 ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1);
+}

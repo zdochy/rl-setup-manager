@@ -10,7 +10,6 @@ export const nav: NavGroup[] = [
       { href: "/", label: "Home", icon: "home" },
       { href: "/presets", label: "My presets", icon: "presets" },
       { href: "/pros", label: "Pro presets", icon: "pro" },
-      { href: "/featured", label: "Featured", icon: "featured" },
     ],
   },
   {
