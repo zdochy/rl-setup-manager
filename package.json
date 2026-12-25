@@ -1,0 +1,35 @@
+{
+  "name": "rl-setup-manager",
+  "version": "0.1.0",
+  "description": "Save and apply your settings for Rocket League in one click.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "preview": "vite preview",
+    "prepare": "svelte-kit sync || echo ''",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+    "tauri": "tauri",
+    "lint:tokens": "node scripts/check-tokens.mjs",
+    "import:pros": "node scripts/import-pros/index.mjs",
+    "test:scripts": "node --experimental-strip-types --test \"scripts/**/*.test.mjs\""
+  },
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "@fontsource/barlow-condensed": "^5.3.1",
+    "@fontsource/ibm-plex-sans": "^5.3.1",
+    "@tauri-apps/api": "^2"
+  },
+  "devDependencies": {
+    "@sveltejs/adapter-static": "^3.0.10",
+    "@sveltejs/kit": "^2.65.1",
+    "@sveltejs/vite-plugin-svelte": "^7.1.2",
+    "@tauri-apps/cli": "^2",
+    "svelte": "^5.56.3",
+    "svelte-check": "^4.6.0",
+    "typescript": "~6.0.3",
+    "vite": "^8.0.16"
+  },
+  "private": true
+}

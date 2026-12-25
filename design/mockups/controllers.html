@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Controller drawings</title><link rel="stylesheet" href="mockup.css">
+<style>
+  body { overflow: auto; padding: 40px 48px; }
+  .sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; margin-top: 28px; }
+  .sheet .panel { padding: 28px 24px 20px; }
+  .sheet .cap2 { margin-top: 20px; display: flex; justify-content: space-between; }
+</style></head>
+<body>
+  <div class="h1">Controller drawings</div>
+  <p class="dim" style="margin-top:6px">Design sheet. Same silhouette, three layouts, our own glyphs. Drawn at 1:1, ratio 1.5:1.</p>
+  <div class="sheet">
+    <section class="panel"><div id="x"></div><div class="cap2"><span class="label">Xbox layout</span><span class="xs faint">Offset sticks</span></div></section>
+    <section class="panel"><div id="p"></div><div class="cap2"><span class="label">PlayStation layout</span><span class="xs faint">Symmetric sticks, touchpad</span></div></section>
+    <section class="panel"><div id="s"></div><div class="cap2"><span class="label">Switch layout</span><span class="xs faint">A and B swapped</span></div></section>
+  </div>
+  <script src="pads.js"></script>
+  <script>
+    x.innerHTML = padSVG("xbox"); p.innerHTML = padSVG("playstation"); s.innerHTML = padSVG("switch");
+  </script>
+</body>
+</html>

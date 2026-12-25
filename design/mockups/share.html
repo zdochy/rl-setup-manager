@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Share</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; min-height: 0; align-items: start; }
+  .code { padding: 16px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); font: 500 var(--fs-md)/1.7 var(--font-body); letter-spacing: 0.14em; color: var(--text); }
+  .code .pre { color: var(--text-faint); }
+  .paste { padding: 14px 16px; background: var(--bg); border: 1px solid var(--line-strong); border-radius: var(--radius); font: 500 var(--fs-sm)/1.7 var(--font-body); letter-spacing: 0.12em; color: var(--text); min-height: 92px; }
+  .checks > div { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .checks > div:last-child { border-bottom: 0; }
+  .checks .r { margin-left: auto; font-size: var(--fs-xs); color: var(--text-faint); }
+  .steps { display: flex; gap: 0; counter-reset: s; }
+  .steps span { flex: 1; padding: 10px 0; border-top: 2px solid var(--line); color: var(--text-faint); font-size: var(--fs-xs); }
+  .steps span.done { border-color: var(--text-dim); color: var(--text-dim); }
+  .steps span.now { border-color: var(--text); color: var(--text); }
+</style></head>
+<body data-page="share" data-title="Share &amp; import" data-game="closed">
+  <div class="head">
+    <div><div class="h1">Share &amp; import</div><p>A code holds the settings and nothing else. No account, no server: send it any way you like.</p></div>
+  </div>
+
+  <div class="two">
+    <section class="panel">
+      <div class="ph"><span class="row label" data-i="share"> Create a code</span></div>
+      <div class="pb col" style="gap:16px">
+        <div class="row between"><span class="dim">Preset</span><span class="row" style="gap:6px"><b>Ranked 2v2</b><span class="faint" data-i="down" data-cls="sm"></span></span></div>
+        <div class="chips"><span class="chip on" data-i="camera">Camera</span><span class="chip on" data-i="controller">Controller</span><span class="chip" data-i="keyboard">Keyboard &amp; mouse</span><span class="chip" data-i="video">Video</span></div>
+        <div class="code"><span class="pre">RLSM1</span>-7KQ2-M9XD-4HTB-Z0RW-8PVC-2NYF-JE6A-31KS-QD7M-W5GT-VX0B-H9RN-4C2P</div>
+        <div class="row between"><span class="xs faint">58 characters · camera + controller · version 1</span><button class="btn primary" data-i="copy">Copy code</button></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="ph"><span class="row label" data-i="import"> Import a code</span><span class="xs faint">Max 2 000 characters</span></div>
+      <div class="pb col" style="gap:16px">
+        <div class="paste">RLSM1-5TQ8-ZK2M-9WDR-0HXB-NV4C-7JPE-E3YA-61GS-QM8D</div>
+        <div class="steps"><span class="done">1 · Read</span><span class="done">2 · Check</span><span class="now">3 · Review</span><span>4 · Save</span></div>
+        <div class="checks">
+          <div><span class="faint" data-i="check" data-cls="sm"></span>Format and version<span class="r">RLSM v1</span></div>
+          <div><span class="faint" data-i="check" data-cls="sm"></span>Every field known and typed<span class="r">14 / 14</span></div>
+          <div><span class="dim" data-i="alert" data-cls="sm"></span>One value out of range, set to the limit<span class="r">Stiffness 1.40 → 1.00</span></div>
+          <div><span class="faint" data-i="check" data-cls="sm"></span>Checksum<span class="r">valid</span></div>
+        </div>
+        <div class="row between">
+          <span class="xs dim">Contains <b style="color:var(--text)">Camera</b> and <b style="color:var(--text)">Controller</b>. Saved as a preset; nothing is applied yet.</span>
+          <div class="row"><button class="btn ghost">Cancel</button><button class="btn">Save as preset</button></div>
+        </div>
+      </div>
+    </section>
+  </div>
+  <script src="shell.js"></script>
+</body>
+</html>

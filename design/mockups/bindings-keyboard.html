@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Bindings · Keyboard</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .stage { display: flex; gap: 40px; align-items: center; justify-content: center; padding: 32px 24px; }
+  .stage .kbw { flex: 0 1 664px; }
+  .stage .mw { flex: 0 0 150px; }
+  .info { display: grid; grid-template-columns: 1fr 1fr 1.2fr; gap: 20px; }
+  .other > div { display: flex; align-items: center; gap: 10px; min-height: 36px; border-bottom: 1px solid var(--line); }
+  .other > div:last-child { border-bottom: 0; }
+  .other .grow { color: var(--text-dim); }
+</style></head>
+<body data-page="controller" data-title="Bindings" data-game="closed">
+  <div class="head">
+    <div><div class="h1">Bindings</div><p>From <b style="color:var(--text)">Ranked 2v2</b>. Blue is what changes compared to your game. Click a key to rebind it.</p></div>
+    <div class="row"><div class="seg"><span>Controller</span><span class="on">Keyboard &amp; mouse</span></div></div>
+  </div>
+
+  <section class="panel">
+    <div class="ph"><span class="label">Keyboard and mouse</span><div class="seg"><span class="on">QWERTY</span><span>AZERTY</span></div></div>
+    <div class="stage"><div class="kbw" id="kb"></div><div class="mw" id="mouse"></div></div>
+  </section>
+
+  <div class="info">
+    <section class="panel"><div class="ph"><span class="label">Mouse</span></div>
+      <div class="pb kv"><div class="k">Sensitivity</div><div class="v">2.80</div><div class="k">Invert vertical</div><div class="v">Off</div></div></section>
+    <section class="panel"><div class="ph"><span class="label">Not on the drawing</span></div>
+      <div class="pb other"><div><span class="kbd">F1</span><span class="grow">Toggle HUD</span></div><div><span class="kbd">PgUp</span><span class="grow">Next player (spectate)</span></div></div></section>
+    <section class="panel"><div class="ph"><span class="label">Conflicts</span></div>
+      <div class="pb other"><div><span class="faint" data-i="check" data-cls="sm"></span><span class="grow">No key does two things.</span></div><div><span class="faint" data-i="check" data-cls="sm"></span><span class="grow">Every driving action has a key.</span></div></div></section>
+  </div>
+  <script src="pads.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    const binds = {
+      Esc: "Pause", Tab: "Scores", "1": "Chat 1", "2": "Chat 2", "3": "Chat 3", "4": "Chat 4",
+      W: "Drive", S: "Back", A: "Left", D: "Right", Q: "Roll L", E: "Roll R", R: "Reset",
+      Shift: "Powerslide", Space: "Ball camera", M1: "Boost", M2: "Jump", M4: "Air roll",
+    };
+    document.getElementById("kb").innerHTML = keyboardSVG(binds, ["Q", "E"]);
+    document.getElementById("mouse").innerHTML = mouseSVG(binds);
+  </script>
+</body>
+</html>

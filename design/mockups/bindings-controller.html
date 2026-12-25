@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Bindings · Controller</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .stage { padding: 28px 20px 20px; }
+  .info { display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 20px; }
+</style></head>
+<body data-page="controller" data-title="Bindings" data-game="closed">
+  <div class="head">
+    <div><div class="h1">Bindings</div><p>From <b style="color:var(--text)">Ranked 2v2</b>. Blue is what changes compared to your game. Click a button to rebind it.</p></div>
+    <div class="row"><div class="seg"><span class="on">Controller</span><span>Keyboard &amp; mouse</span></div></div>
+  </div>
+
+  <section class="panel">
+    <div class="ph"><span class="label">Xbox layout</span><span class="row xs dim" style="gap:8px"><span class="dot"></span>Gamepad connected by USB</span></div>
+    <div class="stage" id="pad"></div>
+  </section>
+
+  <div class="info">
+    <section class="panel"><div class="ph"><span class="label">Layout</span></div>
+      <div class="pb row between"><span class="dim">Detected from the device vendor</span><div class="seg"><span class="on">Xbox</span><span>PlayStation</span><span>Switch</span></div></div></section>
+    <section class="panel"><div class="ph"><span class="label">Sensitivity</span></div>
+      <div class="pb kv"><div class="k">Steering</div><div class="v">1.60</div><div class="k">Aerial</div><div class="v">1.60</div></div></section>
+    <section class="panel"><div class="ph"><span class="label">Deadzone</span></div>
+      <div class="pb kv"><div class="k">Shape · size</div><div class="v">Cross · 0.05</div><div class="k">Dodge</div><div class="v">0.60</div></div></section>
+  </div>
+  <script src="pads.js"></script>
+  <script src="shell.js"></script>
+  <script>
+    document.getElementById("pad").innerHTML = padSVG("xbox", {
+      LT: "Reverse", RT: "Throttle", LB: "Air roll", RB: "Boost", A: "Jump", X: "Powerslide",
+      Y: "Ball camera", LS: "Steer", RS: "Look around", DP: "Quick chat", VIEW: "Scoreboard", MENU: "Pause",
+    }, ["RB", "B"]);
+  </script>
+</body>
+</html>

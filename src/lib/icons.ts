@@ -1,0 +1,28 @@
+// Our own line icons, 20 px grid, 1.5 px stroke. Drawn for this app; no icon font.
+export const icons = {
+  mark: '<path d="M3 3h11l3 3v11H3z"/><path d="M7 13l6-6M7 9.5L9.5 7M10.5 13L13 10.5"/>',
+  home: '<path d="M3 9l7-6 7 6M5 7.5V17h10V7.5M8.5 17v-5h3v5"/>',
+  presets: '<path d="M4 4h12v4H4zM4 11h12v5H4z"/><path d="M7 6h3M7 13.5h5"/>',
+  pro: '<path d="M10 2.5l6 2.5v4.5c0 4-2.7 6.6-6 8-3.3-1.4-6-4-6-8V5z"/><path d="M7.5 9.5l2 2 3-3.5"/>',
+  featured: '<path d="M10 2.5l1.8 5.7 5.7 1.8-5.7 1.8-1.8 5.7-1.8-5.7-5.7-1.8 5.7-1.8z"/>',
+  share: '<path d="M10 3v9M6.5 6.5L10 3l3.5 3.5"/><path d="M4 10v7h12v-7"/>',
+  import: '<path d="M10 3v9M6.5 8.5L10 12l3.5-3.5"/><path d="M4 10v7h12v-7"/>',
+  backup: '<path d="M3.5 10a6.5 6.5 0 1 0 2-4.7"/><path d="M3.5 3v3.5H7"/><path d="M10 6.5V10l2.5 2"/>',
+  camera: '<path d="M2.5 6h4l1.5-2h4l1.5 2h4v10h-15z"/><circle cx="10" cy="10.5" r="3"/>',
+  keyboard: '<path d="M2.5 5h15v10h-15z"/><path d="M5.5 8h1M9.5 8h1M13.5 8h1M5.5 11h1M13.5 11h1M8 12h4"/>',
+  controller:
+    '<path d="M6 5h8c2.5 0 3.5 2 4 5l.5 3.5c.3 2-1.8 3-3 1.6L13.5 13h-7l-2 2.1c-1.2 1.4-3.3.4-3-1.6L2 10c.5-3 1.5-5 4-5z"/><path d="M6.5 8v3M5 9.5h3"/><path d="M13 8.5h.5M14.5 10h.5"/>',
+  gameplay:
+    '<circle cx="10" cy="10" r="3"/><path d="M10 2.5v3M10 14.5v3M2.5 10h3M14.5 10h3M4.7 4.7l2.1 2.1M13.2 13.2l2.1 2.1M15.3 4.7l-2.1 2.1M6.8 13.2l-2.1 2.1"/>',
+  mix: '<path d="M4 6h8M15 6h1M4 14h1M8 14h8"/><path d="M12 3.5v5M5 11.5v5"/>',
+  alert: '<path d="M10 3l8 14H2z"/><path d="M10 8v4M10 14v1"/>',
+  copy: '<path d="M7 7h10v10H7z"/><path d="M4 13V3h10"/>',
+  down: '<path d="M5 8l5 5 5-5"/>',
+  external: '<path d="M11 3h6v6M17 3l-8 8"/><path d="M14 12v5H3V6h5"/>',
+  video: '<path d="M2.5 4h15v10h-15z"/><path d="M7 17h6M10 14v3"/>',
+  search: '<circle cx="9" cy="9" r="5"/><path d="M13 13l4 4"/>',
+  plus: '<path d="M10 4v12M4 10h12"/>',
+  check: '<path d="M4 10.5l4 4 8-9"/>',
+} as const;
+
+export type IconName = keyof typeof icons;

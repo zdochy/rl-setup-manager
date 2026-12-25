@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Game state</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .strip { display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  .case { display: grid; grid-template-columns: 1fr 420px; align-items: center; }
+  .case .btns { padding: 16px 24px; display: flex; flex-direction: column; gap: 8px; border-left: 1px solid var(--line); height: 100%; justify-content: center; }
+  .case .what { padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  .cases { display: grid; gap: 20px; }
+</style></head>
+<body data-page="presets" data-title="Game-state bar" data-game="closed" data-account="Epic account">
+  <div class="head"><div><div class="h1">Game state</div><p>The bar is the only place with color. A blocked button is explained in plain text next to it.</p></div></div>
+  <div class="cases">
+    <section class="panel case">
+      <div><div class="strip"><span class="status"><span class="dot"></span><b>Game closed</b><span>safe to apply</span></span><span class="spacer grow"></span><span class="status">Account <b>Epic account</b></span></div>
+        <div class="what dim xs">Rocket League is not running. Everything is available.</div></div>
+      <div class="btns"><button class="btn primary">Apply 4 changes</button></div>
+    </section>
+    <section class="panel case">
+      <div><div class="strip"><span class="status"><span class="dot danger"></span><b>Game running</b><span>close it to apply</span></span><span class="spacer grow"></span><span class="status">Account <b>Epic account</b></span></div>
+        <div class="what dim xs">Checked every 2 seconds. Nothing is read or written while the game runs, so the anti-cheat never sees us.</div></div>
+      <div class="btns"><button class="btn primary" disabled>Apply 4 changes</button><span class="xs dim">Close Rocket League to apply.</span></div>
+    </section>
+    <section class="panel case">
+      <div><div class="strip"><span class="status"><span class="dot warn"></span><b>Game state unknown</b><span>writing disabled</span></span><span class="spacer grow"></span><span class="status">Account <b>Epic account</b></span></div>
+        <div class="what dim xs">The process list could not be read, so we treat the game as running.</div></div>
+      <div class="btns"><button class="btn primary" disabled>Apply 4 changes</button><span class="xs dim">Can't tell if the game is running. Restart the app, then try again.</span></div>
+    </section>
+    <section class="panel case">
+      <div><div class="strip"><span class="status"><span class="dot"></span><b>Game closed</b><span>safe to apply</span></span><span class="spacer grow"></span><span class="status">Account <b>Epic account 3</b> <span class="faint">(old save format)</span></span></div>
+        <div class="what dim xs">An account with a save format we don't know is listed but cannot be selected.</div></div>
+      <div class="btns"><button class="btn primary" disabled>Apply 4 changes</button><span class="xs dim">This account uses an older save format. Nothing was touched.</span></div>
+    </section>
+  </div>
+  <script src="shell.js"></script>
+</body>
+</html>

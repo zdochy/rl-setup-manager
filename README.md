@@ -1,1 +1,54 @@
-# rl-setup-manager
+# RL Setup Manager
+
+A Windows app to save and apply your settings for Rocket League in one click:
+camera, keyboard & mouse, controller and video, alone or mixed together.
+
+> Early development. No release yet. The images below are design mockups of the screens.
+
+![Home screen](design/screens/home.png)
+
+## What it does
+- **Presets by category.** Save your current settings, then apply a preset or mix categories freely
+  (one preset's camera with another's bindings). Every apply shows exactly what will change first.
+- **Pro presets.** Camera settings of about 3,000 pro players, read from Liquipedia, with the date of each value.
+  Copy a pro's camera on top of your own settings. Controller values are shown for reference only.
+- **Share codes.** Turn a preset into a short text code and paste it on another PC. No account, no server.
+  An imported code becomes a normal preset file; it is never applied directly.
+- **Bindings.** A read-only drawing of your controller (Xbox, PlayStation or Switch layout) and a 60 % keyboard
+  (QWERTY or AZERTY) with what each button does.
+- **Backups.** A backup before every change, restore in one click.
+
+| | |
+|---|---|
+| ![Presets](design/screens/my-presets.png) | ![Pro presets](design/screens/pros.png) |
+| ![Share codes](design/screens/share.png) | ![Bindings](design/screens/bindings-controller.png) |
+
+## How it stays safe
+- It never writes while the game is running (and offers to wait until you close it). No injection, no memory reading, no mods.
+- It only reads and writes inside your Documents folder (`My Games\Rocket League` and `RL Setup Manager`).
+  It never opens the game's install folder or the game itself.
+- Every write is backed up first, written to a temporary file, swapped in atomically, re-read and verified, and rolled back on failure.
+- If the game version or the save-file format is unknown, it changes nothing and tells you.
+- Share codes and presets are untrusted input: size-limited, checked field by field, values clamped, never executed.
+- The app makes no network calls and has no telemetry. Fonts are bundled. A link (for example to a Liquipedia page)
+  opens in your browser only when you click it, and any site other than Liquipedia asks first.
+
+## Build
+Requires Node 22 and Rust (stable).
+
+```bash
+npm install
+npm run check          # types
+npm run lint:tokens    # no hard-coded colors
+npm run test:scripts
+cd src-tauri && cargo test
+npm run tauri dev      # needs a desktop
+```
+
+Release installers are built only by GitHub Actions.
+
+## License
+GPL-3.0, see [LICENSE](LICENSE). Pro player data comes from [Liquipedia](https://liquipedia.net/rocketleague/)
+under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/), and the data file `data/pros.json` is shared under the same license.
+
+Not affiliated with or endorsed by Psyonix or Epic Games. Rocket League is a trademark of its owners.
