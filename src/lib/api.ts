@@ -14,7 +14,7 @@ export type AccountInfo = {
   /** "FOV 110, distance 300", to recognise the account. */
   camera: string | null;
 };
-export type FieldView = { id: string; value: string; stored: boolean };
+export type FieldView = { id: string; value: string; stored: boolean; default: string | null };
 export type CategoryInfo = { id: string; label: string };
 export type CategoryCount = { category: string; fields: number };
 export type PresetInfo = {

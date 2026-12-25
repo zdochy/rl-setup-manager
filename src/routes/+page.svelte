@@ -41,7 +41,9 @@
   const find = (suffix: string) => fields?.find((f) => f.id.endsWith(suffix));
   const value = (suffix: string) => {
     const f = find(suffix);
-    return f ? shown(f.value) : "-";
+    if (!f) return "-";
+    // Not stored: the game uses its default. Say which number when we know it.
+    return !f.stored && f.default ? `${shown(f.default)} (default)` : shown(f.value);
   };
   /** "12 bindings" -> 12; nothing stored -> 0. */
   const count = (suffix: string) => Number(/^(\d+) bindings$/.exec(find(suffix)?.value ?? "")?.[1] ?? 0);

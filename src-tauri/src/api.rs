@@ -183,6 +183,8 @@ pub struct FieldView {
     /// Readable value, or "(default)" when the file stores nothing.
     pub value: String,
     pub stored: bool,
+    /// The default, when we know it for sure ("270"); `None` when we do not.
+    pub default: Option<String>,
 }
 
 fn id_of(f: &Field) -> String {
@@ -200,6 +202,7 @@ pub fn current(env: &Env, account: &str, status: Status) -> Result<Vec<FieldView
                 id: id_of(f),
                 value: preset::describe(&v),
                 stored: v.is_some(),
+                default: settings::default_value_of(f).map(|d| preset::describe(&Some(d))),
             })
         })
         .collect()
@@ -1056,6 +1059,16 @@ mod tests {
         let cur = current(&fx.env, &fx.account, &CLOSED).unwrap();
         assert_eq!(cur.len(), settings::FIELDS.len());
         assert_eq!(fov(&fx.env, &fx.account), "(default)");
+        let dist = cur
+            .iter()
+            .find(|f| f.id.ends_with("/Camera/Distance"))
+            .unwrap();
+        assert_eq!(dist.default.as_deref(), Some("270"));
+        let height = cur
+            .iter()
+            .find(|f| f.id.ends_with("/Camera/Height"))
+            .unwrap();
+        assert_eq!(height.default, None);
         assert!(current(&fx.env, "nobody", &CLOSED).is_err());
     }
 
