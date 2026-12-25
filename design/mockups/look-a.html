@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Look A</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; min-height: 0; }
+  .cam { display: grid; grid-template-columns: repeat(4, 1fr); }
+  .cam > div { padding: 16px 20px; border-right: 1px solid var(--line); }
+  .cam > div:nth-child(4n) { border-right: 0; }
+  .cam > div:nth-child(-n + 4) { border-bottom: 1px solid var(--line); }
+  .cam .big { margin-top: 8px; font-size: 34px; }
+  .trio { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+  .src { display: flex; align-items: center; gap: 8px; padding: 10px 16px; border-top: 1px solid var(--line); font-size: var(--fs-xs); color: var(--text-dim); }
+  .list > div { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .list > div:last-child { border-bottom: 0; }
+  .who { width: 32px; height: 32px; flex: none; display: grid; place-items: center; background: var(--panel-raised); border: 1px solid var(--line); font: 600 var(--fs-sm)/1 var(--font-display); color: var(--text-dim); }
+</style><style>
+:root{--font-display:"IBM Plex Sans","Segoe UI",sans-serif}
+.h1{font:600 28px/1.15 var(--font-body);letter-spacing:-.02em;text-transform:none}
+.h2,.label,.btn,.nav .group,.table th,.tag,.brand,.topbar .crumb{text-transform:none;letter-spacing:0;font-family:var(--font-body)}
+.label{font-size:13px;font-weight:600;color:var(--text-dim)}
+.btn{font-size:13px;font-weight:600}
+.brand{font-size:15px}
+.nav .group{font-size:12px;font-weight:400}
+.big{font:400 40px/1 var(--font-body);letter-spacing:-.03em}
+.nav a{font-weight:400}.nav a.active{font-weight:600}
+
+.btn.primary{clip-path:none;border-radius:6px}
+.panel{border:0;background:transparent}
+.panel>.ph{border-bottom:1px solid var(--line);padding-left:0;padding-right:0}
+.panel>.pb{padding:16px 0}
+.cam>div{border:0!important;padding:20px 0 4px}
+.list>div{border-color:var(--line-soft)!important;padding-left:0!important;padding-right:0!important}
+.kv>div{border-color:var(--line-soft)}
+.src{padding-left:0;border-top:0}
+.callout{border:0;background:var(--panel);border-radius:8px}
+.nav a.active::before{clip-path:none;width:2px;top:10px;bottom:10px}
+.nav a.active,.nav a:hover{background:transparent}
+.featured-title{color:var(--text-dim)}
+</style></head>
+<body data-page="home" data-title="Home" data-game="closed">
+  <div class="head">
+    <div><div class="h1">Current setup</div><p>Read from your game files at 21:42. Nothing is written until you apply.</p></div>
+    <div class="row"><button class="btn" data-i="plus">Save as preset</button><button class="btn primary lg">Browse presets</button></div>
+  </div>
+
+  <div class="grid">
+    <div class="col" style="gap:20px">
+      <section class="panel">
+        <div class="ph"><span class="row label" data-i="camera"> Camera</span><span class="xs dim">Matches <b style="color:var(--text)">Ranked 2v2</b> (my preset)</span></div>
+        <div class="cam">
+          <div><div class="label">Field of view</div><div class="big">110</div></div>
+          <div><div class="label">Distance</div><div class="big">270</div></div>
+          <div><div class="label">Height</div><div class="big">100</div></div>
+          <div><div class="label">Angle</div><div class="big">-4.0</div></div>
+          <div><div class="label">Stiffness</div><div class="big">0.45</div></div>
+          <div><div class="label">Swivel speed</div><div class="big">4.70</div></div>
+          <div><div class="label">Transition</div><div class="big">1.20</div></div>
+          <div><div class="label">Ball camera</div><div class="big">Toggle</div></div>
+        </div>
+      </section>
+
+      <div class="trio">
+        <section class="panel">
+          <div class="ph"><span class="row label" data-i="controller"> Controller</span><span class="tag">Xbox</span></div>
+          <div class="pb kv">
+            <div class="k">Deadzone</div><div class="v">0.05</div>
+            <div class="k">Dodge deadzone</div><div class="v">0.60</div>
+            <div class="k">Sensitivity</div><div class="v">1.60</div>
+            <div class="k">Jump</div><div class="v"><span class="kbd">A</span></div>
+          </div>
+          <div class="src">Same as Ranked 2v2</div>
+        </section>
+        <section class="panel">
+          <div class="ph"><span class="row label" data-i="keyboard"> Keyboard &amp; mouse</span></div>
+          <div class="pb kv">
+            <div class="k">Mouse sensitivity</div><div class="v">2.80</div>
+            <div class="k">Boost</div><div class="v"><span class="kbd">M1</span></div>
+            <div class="k">Jump</div><div class="v"><span class="kbd">M2</span></div>
+            <div class="k">Air roll</div><div class="v"><span class="kbd">Shift</span></div>
+          </div>
+          <div class="src">Edited in game since last apply</div>
+        </section>
+        <section class="panel">
+          <div class="ph"><span class="row label" data-i="video"> Video</span></div>
+          <div class="pb kv">
+            <div class="k">Resolution</div><div class="v">1920 × 1080</div>
+            <div class="k">Frame cap</div><div class="v">240</div>
+            <div class="k">Render quality</div><div class="v">High</div>
+            <div class="k">V-sync</div><div class="v">Off</div>
+          </div>
+          <div class="src">Not in any preset</div>
+        </section>
+      </div>
+    </div>
+
+    <div class="col" style="gap:20px">
+      <section class="panel">
+        <div class="ph"><span class="label featured-title">Featured this week</span><a class="xs dim">All</a></div>
+        <div class="list">
+          <div><span class="who">KS</span><div class="grow"><b>Kestrel</b><div class="xs dim">Camera · Controller</div></div></div>
+          <div><span class="who">VT</span><div class="grow"><b>Vanta</b><div class="xs dim">Camera</div></div></div>
+          <div><span class="who">MO</span><div class="grow"><b>Moro</b><div class="xs dim">Camera · Keyboard</div></div></div>
+        </div>
+      </section>
+      <section class="panel">
+        <div class="ph"><span class="label">Recently applied</span></div>
+        <div class="list">
+          <div><div class="grow"><b>Ranked 2v2</b><div class="xs faint">Today 21:40 · all categories</div></div><button class="btn sm">Apply</button></div>
+          <div><div class="grow"><b>Kestrel camera</b> <span class="faint">+</span> <b>my binds</b><div class="xs faint">Yesterday · mixed</div></div><button class="btn sm">Apply</button></div>
+        </div>
+      </section>
+      <section class="callout">
+        <span class="faint" data-i="backup"></span>
+        <div class="grow"><b>Backup taken 2 min ago</b><div class="xs dim">Before applying Ranked 2v2. 4 files, verified.</div></div>
+        <button class="btn sm">Restore</button>
+      </section>
+    </div>
+  </div>
+  <script src="shell.js"></script><div class="sample" style="right:auto;left:50%;transform:translateX(-50%);bottom:6px">Look A  Graphite, no accent, one sans font</div>
+</body>
+</html>
