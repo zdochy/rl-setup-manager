@@ -1,0 +1,62 @@
+<script lang="ts">
+  import type { DiffRow } from "$lib/api";
+  import { labelOf, shown } from "$lib/labels";
+
+  let { rows }: { rows: DiffRow[] } = $props();
+</script>
+
+<table>
+  <thead><tr><th>Setting</th><th class="num">Now</th><th class="num">After</th></tr></thead>
+  <tbody>
+    {#each rows as r (r.id)}
+      {@const l = labelOf(r.id)}
+      <tr>
+        <td>{l.name}<span class="cat">{l.category}</span></td>
+        <td class="num old" class:faint={r.current === "(default)"}>{shown(r.current)}</td>
+        <td class="num new">{shown(r.new)}</td>
+      </tr>
+    {/each}
+  </tbody>
+</table>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    padding: 8px 0;
+    text-align: left;
+    font: 600 var(--fs-xs) / 1 var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    height: 36px;
+    padding: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  .num {
+    text-align: right;
+    padding-left: 16px;
+  }
+  .cat {
+    margin-left: 8px;
+    font-size: var(--fs-xs);
+    color: var(--text-faint);
+  }
+  .old {
+    color: var(--text-faint);
+    text-decoration: line-through;
+    text-decoration-color: var(--line-strong);
+  }
+  .new {
+    color: var(--blue);
+    font-weight: 600;
+  }
+</style>

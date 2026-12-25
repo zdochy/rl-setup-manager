@@ -18,6 +18,7 @@
   --danger: #e5534b;
   --danger-line: rgb(229 83 75 / 0.55);
   --warn: #d9ae4a;
+  --scrim: rgb(13 16 21 / 0.72);
 
   --font-display: "Barlow Condensed", "Arial Narrow", sans-serif;
   --font-body: "IBM Plex Sans", "Segoe UI", sans-serif;

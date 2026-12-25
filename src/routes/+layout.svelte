@@ -3,6 +3,7 @@
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
   import { page } from "$app/state";
+  import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { titleFor } from "$lib/nav";
   import Icon from "$lib/components/Icon.svelte";
@@ -14,6 +15,11 @@
   onMount(() => {
     game.start();
     return () => game.stop();
+  });
+
+  // The account list can only be read while the game is closed.
+  $effect(() => {
+    if (game.state === "closed") accounts.load();
   });
 </script>
 

@@ -1,17 +1,387 @@
 <script lang="ts">
+  import { api, message, type DiffRow, type FieldView, type PresetInfo } from "$lib/api";
+  import { accounts } from "$lib/app.svelte";
+  import { game } from "$lib/game.svelte";
+  import { labelOf, shown } from "$lib/labels";
   import Button from "$lib/components/Button.svelte";
+  import Dialog from "$lib/components/Dialog.svelte";
+  import DiffTable from "$lib/components/DiffTable.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
   import Panel from "$lib/components/Panel.svelte";
+
+  let presets = $state<PresetInfo[] | null>(null);
+  let listError = $state<string | null>(null);
+  let current = $state<FieldView[]>([]);
+  let currentError = $state<string | null>(null);
+
+  let naming = $state(false);
+  let name = $state("");
+  let saving = $state(false);
+  let saveError = $state<string | null>(null);
+
+  type Review = {
+    preset: PresetInfo;
+    rows: DiffRow[] | null;
+    error: string | null;
+    busy: boolean;
+    done: { changed: number; backup: string } | null;
+  };
+  let review = $state<Review | null>(null);
+
+  const account = $derived(accounts.selected);
+  const closed = $derived(game.state === "closed");
+  const stored = $derived(
+    current.filter((f) => f.stored && !f.id.endsWith("Bindings")).map((f) => ({ ...labelOf(f.id), ...f })),
+  );
+
+  async function loadPresets() {
+    try {
+      presets = await api.presets();
+      listError = null;
+    } catch (e) {
+      listError = message(e);
+    }
+  }
+
+  async function loadCurrent() {
+    if (!account || !closed) return;
+    try {
+      current = await api.current(account);
+      currentError = null;
+    } catch (e) {
+      currentError = message(e);
+    }
+  }
+
+  $effect(() => {
+    loadPresets();
+  });
+  $effect(() => {
+    // Re-read when the account changes or the game closes.
+    void account;
+    void closed;
+    loadCurrent();
+  });
+
+  async function save() {
+    if (!account || !name.trim()) return;
+    saving = true;
+    saveError = null;
+    try {
+      await api.saveCurrent(account, name.trim());
+      naming = false;
+      name = "";
+      await loadPresets();
+    } catch (e) {
+      saveError = message(e);
+    } finally {
+      saving = false;
+    }
+  }
+
+  async function open(preset: PresetInfo) {
+    review = { preset, rows: null, error: null, busy: true, done: null };
+    if (!account) {
+      review.error = "No usable account found.";
+      review.busy = false;
+      return;
+    }
+    try {
+      review.rows = await api.preview(account, preset.file);
+    } catch (e) {
+      review.error = message(e);
+    }
+    review.busy = false;
+  }
+
+  async function apply() {
+    if (!review || !account || review.busy) return;
+    review.busy = true;
+    review.error = null;
+    try {
+      review.done = await api.apply(account, review.preset.file);
+      loadCurrent();
+    } catch (e) {
+      review.error = message(e);
+    }
+    review.busy = false;
+  }
+
+  const blockedText = $derived(
+    game.state === "running"
+      ? "Rocket League is running. Close it, then apply."
+      : game.state === "unknown"
+        ? "Can't tell if the game is running. Restart the app, then try again."
+        : !account
+          ? "No usable account found."
+          : "",
+  );
 </script>
 
-<PageHeader title="My presets" lead="Apply a preset whole, or mix categories from several.">
+<PageHeader title="My presets" lead="Files in Documents\RL Setup Manager\presets. Apply shows what will change first.">
   {#snippet actions()}
-    <Button icon="import" disabled title="Share codes are not supported yet">Import code</Button>
-    <Button variant="primary" icon="plus" disabled title="Available once game files can be read">Save current setup</Button>
+    <Button
+      variant="primary"
+      icon="plus"
+      disabled={!account || !closed}
+      title={closed ? "" : "Close Rocket League first"}
+      onclick={() => {
+        naming = true;
+        saveError = null;
+      }}>Save current settings</Button
+    >
   {/snippet}
 </PageHeader>
 
-<Panel>
-  <EmptyState icon="presets" title="No presets yet">Presets you save or import will be listed here.</EmptyState>
-</Panel>
+<div class="split">
+  <Panel>
+    {#if naming}
+      <form
+        class="save"
+        onsubmit={(e) => {
+          e.preventDefault();
+          save();
+        }}
+      >
+        <label for="preset-name">Name of the new preset</label>
+        <!-- svelte-ignore a11y_autofocus -->
+        <input id="preset-name" bind:value={name} maxlength="60" autocomplete="off" autofocus />
+        <Button disabled={saving || !name.trim()} onclick={save}>Save</Button>
+        <Button variant="ghost" onclick={() => (naming = false)}>Cancel</Button>
+      </form>
+      {#if saveError}<p class="error">{saveError}</p>{/if}
+    {/if}
+
+    {#if listError}
+      <p class="error pad">{listError}</p>
+    {:else if presets === null}
+      <p class="pad faint">Loading</p>
+    {:else if presets.length === 0}
+      <EmptyState icon="presets" title="No presets yet">Save your current settings to make the first one.</EmptyState>
+    {:else}
+      <table>
+        <thead><tr><th>Name</th><th class="num">Settings</th><th></th></tr></thead>
+        <tbody>
+          {#each presets as p (p.file)}
+            <tr class:bad={p.problem}>
+              <td>
+                <span class="name">{#if p.problem}<span class="dot"></span>{/if}<b>{p.problem ? p.file : p.name}</b></span>
+                <div class="sub">{p.problem ? `Refused: ${p.problem} Nothing was changed.` : p.file}</div>
+              </td>
+              <td class="num dim">{p.problem ? "-" : p.fields}</td>
+              <td class="act"><Button disabled={!!p.problem} onclick={() => open(p)}>Preview and apply</Button></td>
+            </tr>
+          {/each}
+        </tbody>
+      </table>
+    {/if}
+  </Panel>
+
+  <Panel title="In your game now" icon="camera">
+    {#snippet aside()}{current.length ? `${stored.length} stored` : ""}{/snippet}
+    {#if !closed}
+      <p class="faint">Close Rocket League to read your settings.</p>
+    {:else if currentError}
+      <p class="error">{currentError}</p>
+    {:else if !current.length}
+      <p class="faint">Loading</p>
+    {:else}
+      <div class="kv">
+        {#each stored as f (f.id)}
+          <span class="k">{f.name}</span><span class="v">{shown(f.value)}</span>
+        {/each}
+      </div>
+      <p class="note">From the newest save file. Settings the game stores no value for are left out.</p>
+    {/if}
+  </Panel>
+</div>
+
+{#if review}
+  {@const rows = review.rows}
+  <Dialog
+    title={`Apply ${review.preset.name}`}
+    lead={review.done
+      ? `${review.done.changed} settings changed.`
+      : rows
+        ? rows.length
+          ? `${rows.length} settings change. The other ${Math.max(0, review.preset.fields - rows.length)} in this preset already match your game.`
+          : "Nothing to change: your game already matches this preset."
+        : ""}
+    onclose={() => (review = null)}
+  >
+    {#if review.done}
+      <p class="done">A backup was taken first. Undo it from Backups.</p>
+    {:else if rows && rows.length}
+      <DiffTable {rows} />
+    {:else if review.busy && !rows}
+      <p class="faint">Reading your files</p>
+    {/if}
+    {#if review.error}<p class="error">{review.error}</p>{/if}
+    {#snippet footer()}
+      {#if review!.done}
+        <span class="grow"></span>
+        <Button variant="primary" onclick={() => (review = null)}>Close</Button>
+      {:else}
+        <span class="note grow">
+          {#if !closed || !account}<span class="dot {game.state}"></span>{blockedText}{:else}A backup is taken first. Undo it from Backups.{/if}
+        </span>
+        <Button onclick={() => (review = null)}>Cancel</Button>
+        <Button
+          variant="primary"
+          disabled={!closed || !account || !rows?.length || review!.busy}
+          onclick={apply}>Apply {rows?.length ?? 0} changes</Button
+        >
+      {/if}
+    {/snippet}
+  </Dialog>
+{/if}
+
+<style>
+  .split {
+    display: grid;
+    grid-template-columns: 1fr 340px;
+    gap: 20px;
+    align-items: start;
+  }
+  .split :global(section) {
+    overflow: hidden;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    padding: 10px 16px;
+    text-align: left;
+    font: 600 var(--fs-xs) / 1 var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  tr:last-child td {
+    border-bottom: 0;
+  }
+  tr:hover td {
+    background: var(--panel-raised);
+  }
+  .num {
+    text-align: right;
+    width: 90px;
+  }
+  .act {
+    text-align: right;
+    width: 1%;
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .sub {
+    margin-top: 2px;
+    font-size: var(--fs-xs);
+    color: var(--text-faint);
+    white-space: normal;
+  }
+  .dim {
+    color: var(--text-dim);
+  }
+  .faint {
+    color: var(--text-faint);
+  }
+  tr.bad td {
+    color: var(--text-dim);
+  }
+  .dot {
+    width: 8px;
+    height: 8px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--danger);
+  }
+  .dot.closed {
+    background: var(--ok);
+  }
+  .dot.unknown {
+    background: var(--warn);
+  }
+  .save {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 16px;
+    background: var(--panel-raised);
+    border-bottom: 1px solid var(--line);
+  }
+  .save label {
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    height: 34px;
+    padding: 0 12px;
+    font: inherit;
+    color: var(--text);
+    background: var(--panel-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+  }
+  input:focus-visible {
+    outline: 1px solid var(--text-dim);
+    outline-offset: 2px;
+  }
+  .error {
+    margin: 0;
+    padding: 8px 16px;
+    font-size: var(--fs-xs);
+    color: var(--danger);
+  }
+  .pad {
+    padding: 16px;
+  }
+  .kv {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    max-height: 460px;
+    overflow-y: auto;
+  }
+  .kv > span {
+    display: flex;
+    align-items: center;
+    min-height: 34px;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .k {
+    color: var(--text-dim);
+  }
+  .v {
+    justify-content: flex-end;
+    padding-left: 16px;
+    font-weight: 500;
+  }
+  .note {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 12px 0 0;
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+  }
+  .grow {
+    flex: 1;
+    margin: 0;
+  }
+  .done {
+    margin: 0;
+    color: var(--text-dim);
+  }
+</style>

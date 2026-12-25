@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { accounts } from "$lib/app.svelte";
   import { game, type GameState } from "$lib/game.svelte";
 
   let { title }: { title: string } = $props();
@@ -18,7 +19,11 @@
     <span class="dot {game.state}"></span><b>{state}</b><span>{hint}</span>
   </span>
   <span class="sep"></span>
-  <span class="status">Game files <b class="dim">not read yet</b></span>
+  <span class="status">
+    Account
+    {#if accounts.current}<b>{accounts.label(accounts.current)}</b>
+    {:else}<b class="dim">{game.state === "closed" ? (accounts.loaded ? "none usable" : "reading") : "not read"}</b>{/if}
+  </span>
 </header>
 
 <style>

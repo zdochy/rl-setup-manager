@@ -1,0 +1,89 @@
+// Readable names for the managed settings. Ids come from the core as `class` + `/path`.
+const LEAF: Record<string, string> = {
+  FOV: "Field of view",
+  Height: "Height",
+  Pitch: "Camera angle",
+  Distance: "Distance",
+  Stiffness: "Stiffness",
+  SwivelSpeed: "Swivel speed",
+  TransitionSpeed: "Transition speed",
+  bFreeLookSmoothing: "Free-look smoothing",
+  CameraAccelRate: "Free-look acceleration",
+  CameraDecelRate: "Free-look deceleration",
+  FreeLookSpeed: "Free-look speed",
+  bUnconstrainRotation: "Unconstrained rotation",
+  bInvertSwivelPitch: "Invert swivel pitch",
+  PrespawnLerpSpeed: "Prespawn camera speed",
+  DemoSelectLerpTime: "Demo select lerp time",
+  DemoSelectChangeSpawnTime: "Demo select spawn time",
+  bDisableFreeLookInBallCam: "No free look in ball cam",
+  bEnableCameraShake: "Camera shake",
+  bPrefersSecondaryCamera: "Prefer secondary camera",
+  CameraSettingsPreset: "Camera preset",
+  ControllerDeadzone: "Deadzone",
+  ControllerFreeLookDeadzone: "Free-look deadzone",
+  DodgeInputThreshold: "Dodge deadzone",
+  SteeringSensitivity: "Steering sensitivity",
+  AirControlSensitivity: "Aerial sensitivity",
+  GamepadBindings: "Controller bindings",
+  MouseSensitivity: "Mouse sensitivity",
+  MouseFreeLookSafety: "Mouse free-look safety",
+  KeyboardAxisBlendTime: "Keyboard axis blend time",
+  bAirPitchSafetyEnabled: "Air pitch safety",
+  PCBindings: "Keyboard and mouse bindings",
+  ForceFeedbackMode: "Vibration mode",
+  ForceFeedbackScale: "Vibration strength",
+  PickupActivationBuffer: "Pickup activation buffer",
+  MaxFPS: "Max FPS",
+  Resolution: "Resolution",
+  bShowLensFlares: "Lens flares",
+  VideoOptions: "Video options",
+};
+
+const CLASS: Record<string, string> = {
+  "TAGame.ProfileCameraSave_TA": "Camera",
+  "TAGame.ProfileGamepadSave_TA": "Controller",
+  "TAGame.ProfilePCSave_TA": "Keyboard & mouse",
+  "TAGame.ProfileControlsSave_TA": "Controller",
+  "TAGame.GameplaySettingsSave_TA": "Gameplay",
+  "TAGame.VideoSettingsSavePC_TA": "Video",
+};
+
+const SCOPE: Record<string, string> = { CameraKBM: " (keyboard)", CameraController: " (controller)" };
+
+export type Label = { name: string; category: string };
+
+export function labelOf(id: string): Label {
+  const slash = id.indexOf("/");
+  const cls = slash < 0 ? id : id.slice(0, slash);
+  const parts = slash < 0 ? [] : id.slice(slash + 1).split("/");
+  const leaf = parts[parts.length - 1] ?? id;
+  const scope = parts.length > 1 ? (SCOPE[parts[0]] ?? "") : "";
+  return { name: (LEAF[leaf] ?? leaf) + scope, category: CLASS[cls] ?? "Other" };
+}
+
+/** Plain values for the front: "(default)" from the core reads as "default". */
+export function shown(value: string): string {
+  return value === "(default)" ? "default" : value;
+}
+
+/** Backup ids are UTC date-times like `20261223-101530`. */
+export function backupDate(id: string): Date | null {
+  const m = /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2})/.exec(id);
+  if (!m) return null;
+  const [y, mo, d, h, mi, s] = m.slice(1).map(Number);
+  return new Date(Date.UTC(y, mo - 1, d, h, mi, s));
+}
+
+export function backupLabel(id: string): string {
+  const d = backupDate(id);
+  if (!d) return id;
+  const now = new Date();
+  const day = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
+  const diff = Math.round((today - day) / 86_400_000);
+  if (diff === 0) return `Today ${time}`;
+  if (diff === 1) return `Yesterday ${time}`;
+  return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}`;
+}
