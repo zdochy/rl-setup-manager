@@ -59,6 +59,15 @@ class Accounts {
   label(a: AccountInfo): string {
     return accountName(this.list, a);
   }
+
+  /** "Epic account 4" for the ids a backup holds; an id we no longer see reads "Unknown account". */
+  namesOf(ids: string[]): string {
+    const names = ids.map((id) => {
+      const a = this.list.find((x) => x.account === id);
+      return a ? this.label(a) : "Unknown account";
+    });
+    return names.length ? names.join(", ") : "Unknown account";
+  }
 }
 
 function saved(): string | null {

@@ -59,7 +59,9 @@
   );
   const stored = $derived(fields?.filter((f) => f.stored).length ?? 0);
   const good = $derived(presets.filter((p) => !p.problem).length);
-  const latest = $derived(backups[0]?.id);
+  /** Only the backups of the account you chose; the list is newest first. */
+  const mine = $derived(backups.filter((b) => account && b.accounts.includes(account)));
+  const latest = $derived(mine[0]?.id);
 
   const blocked = $derived(
     game.state === "running"
@@ -136,7 +138,7 @@
         <div class="grow">
           {#if latest}
             <b>Last backup {backupLabel(latest)}</b>
-            <div class="xs">Taken before a change. {backups.length} kept.</div>
+            <div class="xs">Taken before a change. {mine.length} kept.</div>
           {:else}
             <b>No backup yet</b>
             <div class="xs">One is taken before every change.</div>

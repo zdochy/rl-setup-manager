@@ -45,7 +45,7 @@ export type ImportReview = {
   chars: number;
 };
 export type ApplyReport = { changed: number; backup: string };
-export type BackupInfo = { id: string; files: number };
+export type BackupInfo = { id: string; files: number; accounts: string[] };
 
 export type ProCamera = {
   fov: number | null;

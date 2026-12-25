@@ -863,6 +863,9 @@ pub fn apply_mix(
 pub struct BackupInfo {
     pub id: String,
     pub files: usize,
+    /// The accounts whose files are in it (the same names as `AccountInfo::account`). Used by the
+    /// front to say "Epic account 4"; never shown as is.
+    pub accounts: Vec<String>,
 }
 
 fn valid_backup_id(id: &str) -> bool {
@@ -883,12 +886,23 @@ pub fn backups(env: &Env) -> Result<Vec<BackupInfo>, String> {
                 .into_string()
                 .ok()
                 .filter(|i| valid_backup_id(i))?;
-            let files = fs::read_dir(e.path())
-                .ok()?
-                .filter_map(Result::ok)
-                .filter(|f| f.file_name().to_string_lossy().ends_with(".save.bak"))
-                .count();
-            Some(BackupInfo { id, files })
+            let mut accounts: Vec<String> = Vec::new();
+            let mut files = 0;
+            for f in fs::read_dir(e.path()).ok()?.filter_map(Result::ok) {
+                let name = f.file_name().to_string_lossy().into_owned();
+                if let Some(stem) = name.strip_suffix(".bak").filter(|s| s.ends_with(".save")) {
+                    files += 1;
+                    let found = files::parse_file_name(stem).map(|(account, _)| account);
+                    if let Some(account) = found.filter(|a| !accounts.contains(a)) {
+                        accounts.push(account);
+                    }
+                }
+            }
+            Some(BackupInfo {
+                id,
+                files,
+                accounts,
+            })
         })
         .collect();
     out.sort_by(|a, b| b.id.cmp(&a.id));
@@ -1096,7 +1110,8 @@ mod tests {
             backups(&fx.env).unwrap(),
             vec![BackupInfo {
                 id: report.backup.clone(),
-                files: 2
+                files: 2,
+                accounts: vec![fx.account.clone()],
             }]
         );
 

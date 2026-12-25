@@ -1,5 +1,6 @@
 <script lang="ts">
   import { api, message, type BackupInfo, type DiffRow } from "$lib/api";
+  import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { backupLabel } from "$lib/labels";
   import Button from "$lib/components/Button.svelte";
@@ -92,7 +93,7 @@
   <div class="split">
     <Panel>
       <table>
-        <thead><tr><th>Taken</th><th class="num">Files</th><th class="num">Folder</th></tr></thead>
+        <thead><tr><th>Taken</th><th>Account</th><th class="num">Files</th><th class="num">Folder</th></tr></thead>
         <tbody>
           {#each list as b (b.id)}
             <tr class={{ sel: b.id === selected }}>
@@ -101,6 +102,7 @@
                   {backupLabel(b.id)}
                 </button>
               </td>
+              <td class="dim">{accounts.namesOf(b.accounts)}</td>
               <td class="num dim">{b.files}</td>
               <td class="num id">{b.id}</td>
             </tr>
