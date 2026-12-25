@@ -363,6 +363,7 @@
     padding: 16px;
   }
   .saved {
+    overflow-wrap: anywhere;
     margin: 0;
     padding: 8px 16px;
     font-size: var(--fs-xs);
@@ -371,9 +372,10 @@
   }
   .kv {
     display: grid;
-    grid-template-columns: 1fr auto;
+    grid-template-columns: minmax(0, 1fr) auto;
     max-height: 460px;
     overflow-y: auto;
+    padding-right: 12px;
   }
   .kv > span {
     display: flex;
@@ -381,13 +383,19 @@
     min-height: 34px;
     border-bottom: 1px solid var(--line-soft);
   }
-  .k {
+  .kv > .k {
+    display: block;
+    line-height: 34px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--text-dim);
   }
-  .v {
+  .kv > .v {
     justify-content: flex-end;
     padding-left: 16px;
     font-weight: 500;
+    white-space: nowrap;
   }
   .note {
     display: flex;

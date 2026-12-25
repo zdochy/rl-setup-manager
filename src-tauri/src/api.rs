@@ -260,10 +260,14 @@ pub fn save_current_as_preset(
     if back != text {
         return Err("the preset on disk is not what was written".into());
     }
-    let full = fs::canonicalize(&path).unwrap_or(path);
+    let full = fs::canonicalize(&path)
+        .unwrap_or(path)
+        .display()
+        .to_string();
     Ok(SavedPreset {
         file,
-        path: full.display().to_string(),
+        // Windows gives `\\?\C:\...`; players know `C:\...`.
+        path: full.strip_prefix(r"\\?\").unwrap_or(&full).to_string(),
     })
 }
 

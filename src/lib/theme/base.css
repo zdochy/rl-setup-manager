@@ -28,3 +28,9 @@ a {
 ::selection {
   background: var(--line-strong);
 }
+
+/* Thin dark scrollbars (WebView2 / Chromium). */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}

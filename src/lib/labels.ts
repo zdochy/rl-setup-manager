@@ -62,9 +62,12 @@ export function labelOf(id: string): Label {
   return { name: (LEAF[leaf] ?? leaf) + scope, category: CLASS[cls] ?? "Other" };
 }
 
-/** Plain values for the front: "(default)" from the core reads as "default". */
+/** Plain values for the front: "(default)" reads as "default", booleans as On / Off. */
 export function shown(value: string): string {
-  return value === "(default)" ? "default" : value;
+  if (value === "(default)") return "default";
+  if (value === "true") return "On";
+  if (value === "false") return "Off";
+  return value;
 }
 
 /** Backup ids are UTC date-times like `20261223-101530`. */

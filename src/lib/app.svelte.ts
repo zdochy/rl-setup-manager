@@ -30,7 +30,8 @@ class Accounts {
   label(a: AccountInfo): string {
     const same = this.list.filter((x) => x.platform === a.platform);
     const n = same.indexOf(a) + 1;
-    return same.length > 1 ? `${a.platform} account ${n}` : `${a.platform} account`;
+    const p = a.platform.charAt(0).toUpperCase() + a.platform.slice(1);
+    return same.length > 1 ? `${p} account ${n}` : `${p} account`;
   }
 }
 
