@@ -9,6 +9,10 @@ export type AccountInfo = {
   usable: boolean;
   note: string;
   files: FileInfo[];
+  /** Newest file time, seconds since 1970 (it also moves when we write). */
+  last_modified: number | null;
+  /** "FOV 110, distance 300", to recognise the account. */
+  camera: string | null;
 };
 export type FieldView = { id: string; value: string; stored: boolean };
 export type CategoryInfo = { id: string; label: string };

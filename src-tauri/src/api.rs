@@ -77,6 +77,33 @@ pub struct AccountInfo {
     /// Why it is not usable, or why a file was picked, in plain words.
     pub note: String,
     pub files: Vec<FileInfo>,
+    /// Newest modified time of the group's files, seconds since 1970. This also moves when
+    /// we write, so the front keeps the player's own choice and only uses it as a hint.
+    pub last_modified: Option<u64>,
+    /// "FOV 110, distance 300" of the file that would be used, to recognise the account.
+    pub camera: Option<String>,
+}
+
+fn last_modified(group: &Group) -> Option<u64> {
+    group
+        .files
+        .iter()
+        .filter_map(|f| fs::metadata(&f.path).and_then(|m| m.modified()).ok())
+        .filter_map(|t| t.duration_since(UNIX_EPOCH).ok())
+        .map(|d| d.as_secs())
+        .max()
+}
+
+fn camera_summary(open: &OpenGroup) -> Option<String> {
+    let show = |path: &str| {
+        let f = settings::find_field(settings::CAMERA, path)?;
+        Some(preset::describe(&open.read(f).ok()?))
+    };
+    Some(format!(
+        "FOV {}, distance {}",
+        show("/Camera/FOV")?,
+        show("/Camera/Distance")?
+    ))
 }
 
 fn platform_name(p: Platform) -> &'static str {
@@ -110,8 +137,10 @@ fn open(env: &Env, account: &str, status: Status) -> Result<(Group, OpenGroup), 
 pub fn accounts(env: &Env, status: Status) -> Result<Vec<AccountInfo>, String> {
     let mut out = Vec::new();
     for group in files::list_groups(&env.tagame).map_err(err)? {
+        let mut camera = None;
         let (usable, note, files) = match guard::open_group(&group, status) {
             Ok(open) => {
+                camera = camera_summary(&open);
                 let st = open.state();
                 let files = st
                     .loaded
@@ -134,6 +163,8 @@ pub fn accounts(env: &Env, status: Status) -> Result<Vec<AccountInfo>, String> {
             usable,
             note,
             files,
+            last_modified: last_modified(&group),
+            camera,
         });
     }
     Ok(out)
@@ -999,6 +1030,11 @@ mod tests {
         assert_eq!(a.len(), 1);
         assert!(a[0].usable && a[0].files.len() == 2);
         assert_eq!(a[0].files.iter().filter(|f| f.picked).count(), 1);
+        assert!(a[0].last_modified.is_some());
+        assert_eq!(
+            a[0].camera.as_deref(),
+            Some("FOV (default), distance (default)")
+        );
         let cur = current(&fx.env, &fx.account, &CLOSED).unwrap();
         assert_eq!(cur.len(), settings::FIELDS.len());
         assert_eq!(fov(&fx.env, &fx.account), "(default)");
@@ -2078,6 +2114,22 @@ mod tests {
             .collect::<Vec<_>>();
         assert_eq!(acc_after, acc_before);
         assert_eq!(fov(&fx.env, "bob"), "100");
+    }
+
+    #[test]
+    fn every_account_says_when_it_was_used_and_a_refused_one_says_why() {
+        let fx = mix_fixture();
+        let steam = fx.dir.0.join("SaveData").join("DBE_Production");
+        fs::create_dir_all(&steam).unwrap();
+        fs::write(steam.join("old.save"), b"not a save we know").unwrap();
+        let list = accounts(&fx.env, &CLOSED).unwrap();
+        assert!(list.len() >= 2);
+        for a in &list {
+            assert!(a.last_modified.is_some(), "every account has a time");
+            assert_eq!(a.camera.is_some(), a.usable);
+            assert!(!a.note.is_empty());
+        }
+        assert!(list.iter().any(|a| !a.usable));
     }
 
     #[test]
