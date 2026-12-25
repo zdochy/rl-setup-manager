@@ -9,6 +9,8 @@
   import Icon from "$lib/components/Icon.svelte";
   import Sidebar from "$lib/components/Sidebar.svelte";
   import TopBar from "$lib/components/TopBar.svelte";
+  import AccountGate from "$lib/components/AccountGate.svelte";
+  import AccountHint from "$lib/components/AccountHint.svelte";
 
   let { children }: { children: Snippet } = $props();
 
@@ -27,7 +29,14 @@
   <div class="brand"><Icon name="mark" size={22} /><span>RL Setup Manager</span></div>
   <TopBar title={titleFor(page.url.pathname)} />
   <Sidebar />
-  <main>{@render children()}</main>
+  <main>
+    {#if accounts.needsChoice}
+      <AccountGate />
+    {:else}
+      <AccountHint />
+      {@render children()}
+    {/if}
+  </main>
 </div>
 
 <style>

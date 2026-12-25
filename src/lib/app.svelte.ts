@@ -1,5 +1,8 @@
+import { accountName, byRecent, resolveChoice, usedMoreRecently } from "./accounts";
 import { api, message, type AccountInfo } from "./api";
 import { game } from "./game.svelte";
+
+const SAVED = "rlsm.account";
 
 /** The accounts found in the game folder and the one the screens work on. */
 class Accounts {
@@ -7,9 +10,24 @@ class Accounts {
   selected = $state<string | null>(null);
   error = $state<string | null>(null);
   loaded = $state(false);
+  menuOpen = $state(false);
 
   get current(): AccountInfo | undefined {
     return this.list.find((a) => a.account === this.selected);
+  }
+
+  /** The player has to pick one: several accounts, none chosen yet. Nothing is shown or written before. */
+  get needsChoice(): boolean {
+    return this.loaded && !this.error && this.selected === null && this.list.some((a) => a.usable);
+  }
+
+  /** Other accounts whose files are newer than the chosen one. */
+  get newer(): AccountInfo[] {
+    return usedMoreRecently(this.list, this.selected);
+  }
+
+  get recent(): AccountInfo[] {
+    return byRecent(this.list);
   }
 
   /** Reads the account list; the core refuses while the game is not closed. */
@@ -18,8 +36,7 @@ class Accounts {
     try {
       this.list = await api.accounts();
       this.error = null;
-      const ok = this.list.filter((a) => a.usable);
-      if (!ok.some((a) => a.account === this.selected)) this.selected = ok[0]?.account ?? null;
+      this.selected = resolveChoice(this.list, this.selected ?? saved());
     } catch (e) {
       this.error = message(e);
     } finally {
@@ -27,11 +44,28 @@ class Accounts {
     }
   }
 
+  /** The player's choice, remembered on this PC only. */
+  choose(account: string) {
+    if (!this.list.some((a) => a.account === account && a.usable)) return;
+    this.selected = account;
+    this.menuOpen = false;
+    try {
+      localStorage.setItem(SAVED, account);
+    } catch {
+      // Storage refused: the choice lasts until the app closes.
+    }
+  }
+
   label(a: AccountInfo): string {
-    const same = this.list.filter((x) => x.platform === a.platform);
-    const n = same.indexOf(a) + 1;
-    const p = a.platform.charAt(0).toUpperCase() + a.platform.slice(1);
-    return same.length > 1 ? `${p} account ${n}` : `${p} account`;
+    return accountName(this.list, a);
+  }
+}
+
+function saved(): string | null {
+  try {
+    return localStorage.getItem(SAVED);
+  } catch {
+    return null;
   }
 }
 

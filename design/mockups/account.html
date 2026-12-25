@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Account picker</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .strip { display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  .cases { display: grid; gap: 20px; }
+  .case { overflow: visible; }
+  .what { padding: 16px 24px; }
+  .acct { position: relative; }
+  .acct .btn { gap: 8px; }
+  .pop { position: absolute; right: 0; top: 36px; width: 440px; z-index: 3; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+  .pop .opt { display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-xs); }
+  .pop .opt.on { background: var(--panel-raised); }
+  .pop .opt .t { color: var(--text); font-size: var(--fs-sm); font-weight: 500; }
+  .pop .opt .s { grid-column: 2; color: var(--text-dim); }
+  .pop .opt .w { color: var(--text-dim); text-align: right; }
+  .pop .opt.off .t, .pop .opt.off .w { color: var(--text-faint); }
+  .pop .foot { padding: 10px 12px; color: var(--text-dim); font-size: var(--fs-xs); }
+  .hint { color: var(--text-dim); font-size: var(--fs-xs); padding: 8px 24px; border-bottom: 1px solid var(--line-soft); }
+  .hint b { color: var(--text); font-weight: 500; }
+  .gate { padding: 40px 24px; max-width: 560px; }
+  .gate h2 { font: 600 var(--fs-lg) / 1.1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
+</style></head>
+<body data-page="home" data-title="Account picker" data-game="closed" data-account="Epic account">
+  <div class="head"><div><div class="h1">Account picker</div><p>The top bar lists every account found, says when each was last used, and never picks one for you silently.</p></div></div>
+  <div class="cases">
+
+    <section class="panel case">
+      <div class="strip"><span class="status"><span class="dot"></span><b>Game closed</b><span>safe to apply</span></span><span class="spacer grow"></span>
+        <span class="acct"><button class="btn sm">Account <b>Epic account 1</b></button></span></div>
+      <div class="hint">Epic account 3 was used more recently (today 11:24). <b>Switch account</b> if that is the one you play on.</div>
+      <div class="what dim xs">A saved choice. A short plain-text line appears only when another account has newer files than the one chosen. No colored banner.</div>
+    </section>
+
+    <section class="panel case" style="min-height:340px">
+      <div class="strip"><span class="status"><span class="dot"></span><b>Game closed</b><span>safe to apply</span></span><span class="spacer grow"></span>
+        <span class="acct"><button class="btn sm">Account <b>Epic account 3</b></button>
+          <div class="pop">
+            <div class="opt"><span></span><span class="t">Epic account 1</span><span class="w">Today 11:14</span><span class="s" style="grid-column:2/4">FOV 110, distance 300</span></div>
+            <div class="opt"><span></span><span class="t">Epic account 2</span><span class="w">20 Dec</span><span class="s" style="grid-column:2/4">FOV 110, distance default</span></div>
+            <div class="opt on"><span data-i="check" data-cls="sm"></span><span class="t">Epic account 3</span><span class="w">Today 11:24</span><span class="s" style="grid-column:2/4">FOV 110, distance default</span></div>
+            <div class="opt off"><span></span><span class="t">Epic account 4</span><span class="w">30 Aug</span><span class="s" style="grid-column:2/4">Not usable: old save format (33), we only know 34</span></div>
+            <div class="foot">Pick the account you play on. Account names are not stored in the files, so the list shows when each was last used.</div>
+          </div></span></div>
+      <div class="what dim xs">Menu open. Selection = raised row and a check. A refused account stays listed, greyed, with the reason, so nothing is hidden.</div>
+    </section>
+
+    <section class="panel case">
+      <div class="strip"><span class="status"><span class="dot"></span><b>Game closed</b><span>safe to apply</span></span><span class="spacer grow"></span>
+        <span class="acct"><button class="btn sm">Account <b>Choose</b></button></span></div>
+      <div class="gate">
+        <h2>Which account do you play on?</h2>
+        <p class="dim">We found 3 accounts you can use. Nothing is shown or changed until you choose one.</p>
+        <div style="margin-top:16px" class="panel">
+          <div class="opt-row" style="padding:10px 12px;border-bottom:1px solid var(--line-soft)"><b style="font-weight:500">Epic account 3</b> <span class="dim xs">&nbsp;· Today 11:24 · FOV 110, distance default</span></div>
+          <div class="opt-row" style="padding:10px 12px;border-bottom:1px solid var(--line-soft)"><b style="font-weight:500">Epic account 1</b> <span class="dim xs">&nbsp;· Today 11:14 · FOV 110, distance 300</span></div>
+          <div class="opt-row" style="padding:10px 12px"><b style="font-weight:500">Epic account 2</b> <span class="dim xs">&nbsp;· 20 Dec · FOV 110, distance default</span></div>
+        </div>
+        <p class="xs dim" style="margin-top:8px">Most recent first. The first launch only; the choice is remembered on this PC.</p>
+      </div>
+    </section>
+
+  </div>
+  <script src="shell.js"></script>
+</body>
+</html>
