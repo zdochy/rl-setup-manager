@@ -13,6 +13,7 @@ export type AccountInfo = {
 export type FieldView = { id: string; value: string; stored: boolean };
 export type PresetInfo = { file: string; name: string; fields: number; problem: string | null };
 export type DiffRow = { id: string; current: string; new: string };
+export type SavedPreset = { file: string; path: string };
 export type ApplyReport = { changed: number; backup: string };
 export type BackupInfo = { id: string; files: number };
 
@@ -31,7 +32,7 @@ export const api = {
   current: (account: string) => call<FieldView[]>("current_settings", { account }),
   presets: () => call<PresetInfo[]>("presets"),
   saveCurrent: (account: string, name: string) =>
-    call<string>("save_current_as_preset", { account, name }),
+    call<SavedPreset>("save_current_as_preset", { account, name }),
   preview: (account: string, file: string) => call<DiffRow[]>("preview_preset", { account, file }),
   apply: (account: string, file: string) => call<ApplyReport>("apply_preset", { account, file }),
   backups: () => call<BackupInfo[]>("backups"),

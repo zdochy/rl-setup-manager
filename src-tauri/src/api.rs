@@ -232,7 +232,7 @@ pub fn save_current_as_preset(
     account: &str,
     name: &str,
     status: Status,
-) -> Result<String, String> {
+) -> Result<SavedPreset, String> {
     let name = name.trim();
     let file = format!("{name}{PRESET_SUFFIX}");
     check_preset_file(&file)?;
@@ -251,7 +251,27 @@ pub fn save_current_as_preset(
             }
         })?;
     std::io::Write::write_all(&mut f, text.as_bytes()).map_err(err)?;
-    Ok(file)
+    f.sync_all().map_err(err)?;
+    drop(f);
+    // Read it back: report success only if the file is really there and complete.
+    let path = env.presets().join(&file);
+    let back = fs::read_to_string(&path)
+        .map_err(|e| format!("the preset was written but cannot be read back: {e}"))?;
+    if back != text {
+        return Err("the preset on disk is not what was written".into());
+    }
+    let full = fs::canonicalize(&path).unwrap_or(path);
+    Ok(SavedPreset {
+        file,
+        path: full.display().to_string(),
+    })
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct SavedPreset {
+    pub file: String,
+    /// Where the file was written, so the player can find it.
+    pub path: String,
 }
 
 // ---------------------------------------------------------------- apply
@@ -617,7 +637,9 @@ mod tests {
         let fx = fixture();
         fov_preset(&fx.env, "wide", 100.0);
         apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED).unwrap();
-        let file = save_current_as_preset(&fx.env, &fx.account, "my setup", &CLOSED).unwrap();
+        let file = save_current_as_preset(&fx.env, &fx.account, "my setup", &CLOSED)
+            .unwrap()
+            .file;
         assert_eq!(file, "my setup.preset.json");
         assert!(save_current_as_preset(&fx.env, &fx.account, "my setup", &CLOSED).is_err());
         assert!(

@@ -19,7 +19,7 @@
   let name = $state("");
   let saving = $state(false);
   let saveError = $state<string | null>(null);
-  let savedFile = $state<string | null>(null);
+  let saved = $state<{ file: string; path: string } | null>(null);
 
   type Review = {
     preset: PresetInfo;
@@ -69,9 +69,9 @@
     if (!account || !name.trim()) return;
     saving = true;
     saveError = null;
-    savedFile = null;
+    saved = null;
     try {
-      savedFile = await api.saveCurrent(account, name.trim());
+      saved = await api.saveCurrent(account, name.trim());
       naming = false;
       name = "";
       await loadPresets();
@@ -159,7 +159,7 @@
       {#if saveError}<p class="error">{saveError}</p>{/if}
     {/if}
 
-    {#if savedFile}<p class="saved">Saved as {savedFile}</p>{/if}
+    {#if saved}<p class="saved">Saved to {saved.path}</p>{/if}
 
     {#if listError}
       <p class="error pad">{listError}</p>
@@ -172,7 +172,7 @@
         <thead><tr><th>Name</th><th class="num">Settings</th><th></th></tr></thead>
         <tbody>
           {#each presets as p (p.file)}
-            <tr class:bad={p.problem} class:fresh={p.file === savedFile}>
+            <tr class:bad={p.problem} class:fresh={p.file === saved?.file}>
               <td>
                 <span class="name">{#if p.problem}<span class="dot"></span>{/if}<b>{p.problem ? p.file : p.name}</b></span>
                 <div class="sub">{p.problem ? `Refused: ${p.problem} Nothing was changed.` : p.file}</div>

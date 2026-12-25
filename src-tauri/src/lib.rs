@@ -37,7 +37,7 @@ fn save_current_as_preset(
     app: tauri::AppHandle,
     account: String,
     name: String,
-) -> Result<String, String> {
+) -> Result<api::SavedPreset, String> {
     api::save_current_as_preset(&env(&app)?, &account, &name, &game::status)
 }
 
