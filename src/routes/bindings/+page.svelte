@@ -1,11 +1,259 @@
 <script lang="ts">
+  import { api, message, type BindRow, type BindingsView } from "$lib/api";
+  import { accounts } from "$lib/app.svelte";
+  import { game } from "$lib/game.svelte";
+  import { capOf, keyboardSVG, mouseSVG, onDrawing, padKeyOf, padSVG, type KeyLayout, type PadKey, type PadLayout } from "$lib/pads";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
   import Panel from "$lib/components/Panel.svelte";
+
+  let view = $state<BindingsView | null>(null);
+  let error = $state<string | null>(null);
+  let device = $state<"controller" | "keyboard">("controller");
+  let pad = $state<PadLayout>("xbox");
+  let keys = $state<KeyLayout>("qwerty");
+
+  const account = $derived(accounts.selected);
+  const closed = $derived(game.state === "closed");
+
+  $effect(() => {
+    const a = account;
+    if (!closed || !a) {
+      view = null;
+      return;
+    }
+    let stale = false;
+    error = null;
+    api.bindings(a).then(
+      (v) => !stale && (view = v),
+      (e) => !stale && ((view = null), (error = message(e))),
+    );
+    return () => (stale = true);
+  });
+
+  const bound = (rows: BindRow[]) => rows.filter((r) => r.key !== "None");
+
+  /** Several actions on one key are joined, in file order. */
+  function group<T extends string>(rows: { id: T | null; text: string }[]): Partial<Record<T, string>> {
+    const out: Partial<Record<T, string>> = {};
+    for (const r of rows) if (r.id) out[r.id] = out[r.id] ? `${out[r.id]} / ${r.text}` : r.text;
+    return out;
+  }
+
+  const kb = $derived.by(() => {
+    const all = bound(view?.keyboard ?? []).map((r) => ({ id: capOf(r.key), text: r.action_label, row: r }));
+    return {
+      keys: group(all.filter((r) => onDrawing(r.id) && !/^M\d$/.test(r.id))),
+      mouse: group(all.filter((r) => /^M[1-5]$/.test(r.id))),
+      other: all.filter((r) => !onDrawing(r.id)).map((r) => r.row),
+    };
+  });
+  const pd = $derived.by(() => {
+    const all = bound(view?.controller ?? []).map((r) => ({ id: padKeyOf(r.key), text: r.action_label, row: r }));
+    return {
+      on: group<PadKey>(all),
+      other: all.filter((r) => !r.id).map((r) => r.row),
+    };
+  });
+
+  function clashes(rows: BindRow[]): string[] {
+    const by = new Map<string, string[]>();
+    for (const r of bound(rows)) by.set(r.key_label, [...(by.get(r.key_label) ?? []), r.action_label]);
+    return [...by].filter(([, a]) => a.length > 1).map(([k, a]) => `${k}: ${a.join(", ")}`);
+  }
+  const clash = $derived(clashes(device === "keyboard" ? (view?.keyboard ?? []) : (view?.controller ?? [])));
+  const other = $derived(device === "keyboard" ? kb.other : pd.other);
+
+  const blocked = $derived(
+    game.state === "running"
+      ? "Rocket League is running. Close it to read your bindings."
+      : game.state === "unknown"
+        ? "Can't tell if the game is running. Restart the app, then try again."
+        : !account
+          ? "No usable account found."
+          : "",
+  );
 </script>
 
-<PageHeader title="Bindings" lead="What each button and key does, on a drawing of your controller or keyboard." />
+<PageHeader title="Bindings" lead="What each button and key does in your game now, on a drawing of your controller or keyboard. Read only." />
 
-<Panel>
-  <EmptyState icon="controller" title="No bindings to show">Bindings appear once your game files can be read.</EmptyState>
-</Panel>
+{#if blocked}
+  <Panel><EmptyState icon="controller" title="No bindings to show">{blocked}</EmptyState></Panel>
+{:else if error}
+  <Panel><EmptyState icon="controller" title="Could not read your bindings">{error}</EmptyState></Panel>
+{:else if !view}
+  <Panel><p class="faint pp">Loading</p></Panel>
+{:else}
+  <div class="tabs" role="tablist" aria-label="Device">
+    {#each [["controller", "Controller"], ["keyboard", "Keyboard & mouse"]] as [id, label] (id)}
+      <button role="tab" aria-selected={device === id} class={{ on: device === id }} onclick={() => (device = id as typeof device)}>{label}</button>
+    {/each}
+  </div>
+
+  <Panel title={device === "controller" ? "Controller" : "Keyboard and mouse"}>
+    {#snippet aside()}
+      <div class="tabs small" role="group" aria-label={device === "controller" ? "Controller layout" : "Keyboard layout"}>
+        {#if device === "controller"}
+          {#each [["xbox", "Xbox"], ["playstation", "PlayStation"], ["switch", "Switch"]] as [id, label] (id)}
+            <button aria-pressed={pad === id} class={{ on: pad === id }} onclick={() => (pad = id as PadLayout)}>{label}</button>
+          {/each}
+        {:else}
+          {#each [["qwerty", "QWERTY"], ["azerty", "AZERTY"]] as [id, label] (id)}
+            <button aria-pressed={keys === id} class={{ on: keys === id }} onclick={() => (keys = id as KeyLayout)}>{label}</button>
+          {/each}
+        {/if}
+      </div>
+    {/snippet}
+    {#if device === "controller"}
+      <div class="stage pads">{@html padSVG(pad, pd.on)}</div>
+      <p class="note">The game stores only the buttons you changed. A button shown as Default uses the game's own setting.</p>
+    {:else}
+      <div class="stage">
+        <div class="kbw">{@html keyboardSVG(kb.keys, keys)}</div>
+        <div class="mw">{@html mouseSVG(kb.mouse)}</div>
+      </div>
+    {/if}
+  </Panel>
+
+  <div class="info">
+    <Panel title="Not on the drawing">
+      {#if other.length}
+        <ul>
+          {#each other as r (r.action + r.key)}<li><span class="k">{r.key_label}</span><span>{r.action_label}</span></li>{/each}
+        </ul>
+      {:else}
+        <p class="faint pp">Every binding is on the drawing.</p>
+      {/if}
+    </Panel>
+    <Panel title="Conflicts">
+      {#if clash.length}
+        <ul>{#each clash as c (c)}<li><span>{c}</span></li>{/each}</ul>
+      {:else}
+        <p class="faint pp">No key does two things.</p>
+      {/if}
+    </Panel>
+  </div>
+{/if}
+
+<style>
+  .tabs {
+    display: inline-flex;
+    margin-bottom: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+  }
+  .tabs button {
+    height: 32px;
+    padding: 0 14px;
+    font: 500 var(--fs-sm) var(--font-body);
+    color: var(--text-dim);
+    background: none;
+    border: 0;
+    border-right: 1px solid var(--line);
+    cursor: pointer;
+  }
+  .tabs button:last-child {
+    border-right: 0;
+  }
+  .tabs button.on {
+    color: var(--text);
+    background: var(--panel-raised);
+    box-shadow: inset 0 -2px 0 var(--text-dim);
+  }
+  .tabs button:focus-visible {
+    outline: 1px solid var(--text-dim);
+    outline-offset: -3px;
+  }
+  .tabs.small {
+    margin: 0;
+  }
+  .stage {
+    display: flex;
+    gap: 40px;
+    align-items: center;
+    justify-content: center;
+    padding: 32px 24px;
+  }
+  .stage.pads {
+    padding: 28px 20px 12px;
+  }
+  .kbw {
+    flex: 0 1 664px;
+    min-width: 0;
+  }
+  .mw {
+    flex: 0 0 150px;
+  }
+  .pads :global(svg) {
+    max-width: 860px;
+  }
+  .note {
+    margin: 0;
+    padding: 0 20px 20px;
+    font-size: var(--fs-xs);
+    color: var(--text-faint);
+    text-align: left;
+  }
+  .info {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-top: 20px;
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    min-height: 36px;
+    padding: 0 16px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--line);
+  }
+  li:last-child {
+    border-bottom: 0;
+  }
+  .k {
+    min-width: 64px;
+    color: var(--text);
+    font-weight: 500;
+  }
+  .faint {
+    color: var(--text-faint);
+  }
+  .pp {
+    margin: 0;
+    padding: 16px;
+  }
+
+  .stage :global(svg) {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin: 0 auto;
+    overflow: visible;
+  }
+  :global(.pad .body) { fill: var(--panel-raised); stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; }
+  :global(.pad .part) { fill: var(--panel); stroke: var(--line-strong); stroke-width: 1.5; stroke-linejoin: round; }
+  :global(.pad .part.mapped) { stroke: var(--text-dim); }
+  :global(.pad .cap) { fill: var(--bg); stroke: var(--line); stroke-width: 1; }
+  :global(.pad .glyph) { fill: var(--text); font: 600 13px var(--font-display); text-anchor: middle; dominant-baseline: central; }
+  :global(.pad .glyph.sm) { font-size: 11px; fill: var(--text-dim); }
+  :global(.pad .sym) { fill: none; stroke: var(--text); stroke-width: 1.5; }
+  :global(.pad .lead) { fill: none; stroke: var(--line-strong); stroke-width: 1; }
+  :global(.pad .pin) { fill: var(--text-dim); }
+  :global(.pad .lbl) { dominant-baseline: central; }
+  :global(.pad .lbl.l) { text-anchor: end; }
+  :global(.pad .act) { fill: var(--text); font: 600 14px var(--font-body); }
+  :global(.pad .act.none) { fill: var(--text-faint); font-weight: 400; }
+  :global(.pad .key) { fill: var(--text-faint); font: 600 11px var(--font-display); letter-spacing: 0.1em; }
+  :global(.kb .keycap) { fill: var(--panel); stroke: var(--line); stroke-width: 1; }
+  :global(.kb .keycap.mapped) { fill: var(--panel-raised); stroke: var(--line-strong); }
+  :global(.kb .legend) { fill: var(--text-dim); font: 600 11px var(--font-body); }
+  :global(.kb .legend.off) { fill: var(--text-faint); }
+  :global(.kb .bind) { fill: var(--text); font: 500 10px var(--font-body); }
+</style>

@@ -41,7 +41,7 @@ pub fn humanize(s: &str) -> String {
     }
 }
 
-fn key_text(b: &Binding) -> String {
+pub fn key_text(b: &Binding) -> String {
     let mut t = humanize(&b.key);
     if b.axis_sign != "AxisSign_None" {
         t += &format!(

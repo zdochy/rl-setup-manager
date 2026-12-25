@@ -124,6 +124,11 @@ fn open_pro_link(id: String, which: String, confirmed: bool) -> Result<(), Strin
     cmd.arg(url).spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
+#[tauri::command(async)]
+fn bindings(app: tauri::AppHandle, account: String) -> Result<api::BindingsView, String> {
+    api::bindings(&env(&app)?, &account, &game::status)
+}
+
 // ---------------------------------------------------------------- share codes
 
 #[tauri::command(async)]
@@ -209,6 +214,7 @@ pub fn run() {
             pro_camera_compare,
             pro_to_preset,
             pro_link_info,
+            bindings,
             share_code,
             import_check,
             import_save,

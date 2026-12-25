@@ -429,6 +429,51 @@ pub fn pro_to_preset(
     write_new_preset(env, &file, &text)
 }
 
+// ---------------------------------------------------------------- bindings (read only)
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct BindRow {
+    /// As the game names them: `SteerLeft`, `XboxTypeS_A`.
+    pub action: String,
+    pub key: String,
+    /// For people: "Steer left", "Q (negative)".
+    pub action_label: String,
+    pub key_label: String,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct BindingsView {
+    pub keyboard: Vec<BindRow>,
+    /// Only what the game stores: a pad button not listed here uses the game's default.
+    pub controller: Vec<BindRow>,
+}
+
+fn bind_rows(open: &guard::OpenGroup, class: &str, name: &str) -> Result<Vec<BindRow>, String> {
+    let field = settings::find_field(class, &format!("/{name}")).ok_or("unknown field")?;
+    let Some(Value::Array { count, data }) = open.read(field).map_err(err)? else {
+        return Ok(Vec::new());
+    };
+    Ok(settings::decode_bindings(count, &data)
+        .map_err(err)?
+        .iter()
+        .map(|b| BindRow {
+            action: b.action.clone(),
+            key: b.key.clone(),
+            action_label: diff::humanize(&b.action),
+            key_label: diff::key_text(b),
+        })
+        .collect())
+}
+
+/// The key and pad bindings stored in the account's newest file. Reads only.
+pub fn bindings(env: &Env, account: &str, status: Status) -> Result<BindingsView, String> {
+    let (_, open) = open(env, account, status)?;
+    Ok(BindingsView {
+        keyboard: bind_rows(&open, settings::PC, "PCBindings")?,
+        controller: bind_rows(&open, settings::GAMEPAD, "GamepadBindings")?,
+    })
+}
+
 // ---------------------------------------------------------------- share codes
 
 #[derive(Debug, Serialize, PartialEq, Eq)]
@@ -1387,6 +1432,22 @@ mod tests {
                 settings::encode_bindings(&list).unwrap(),
             )],
         );
+    }
+
+    #[test]
+    fn bindings_are_read_from_the_current_file_only() {
+        let fx = fixture();
+        let empty = bindings(&fx.env, &fx.account, &CLOSED).unwrap();
+        assert!(empty.keyboard.is_empty() && empty.controller.is_empty());
+        binds_preset(&fx.env, "k", &[("SteerLeft", "Q"), ("Jump", "SpaceBar")]);
+        apply(&fx.env, &fx.account, "k.preset.json", &CLOSED).unwrap();
+        let v = bindings(&fx.env, &fx.account, &CLOSED).unwrap();
+        assert_eq!(v.keyboard.len(), 2);
+        assert_eq!(v.keyboard[0].action_label, "Steer left");
+        assert_eq!(v.keyboard[0].key, "Q");
+        assert!(bindings(&fx.env, "nobody", &CLOSED).is_err());
+        let running: Status<'_> = &|| GameStatus::Running;
+        assert!(bindings(&fx.env, &fx.account, running).is_err());
     }
 
     #[test]

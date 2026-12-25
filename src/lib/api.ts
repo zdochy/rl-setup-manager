@@ -31,6 +31,8 @@ export type MixGroup = {
 };
 export type DiffRow = { id: string; label: string | null; current: string; new: string };
 export type SavedPreset = { file: string; path: string };
+export type BindRow = { action: string; key: string; action_label: string; key_label: string };
+export type BindingsView = { keyboard: BindRow[]; controller: BindRow[] };
 export type ShareCode = { code: string; chars: number; categories: CategoryCount[] };
 export type ImportReview = {
   categories: CategoryCount[];
@@ -114,6 +116,7 @@ export const api = {
   backups: () => call<BackupInfo[]>("backups"),
   previewRestore: (id: string) => call<DiffRow[]>("preview_restore", { id }),
   restore: (id: string) => call<number>("restore_backup", { id }),
+  bindings: (account: string) => call<BindingsView>("bindings", { account }),
   shareCode: (file: string, categories: string[] | null) =>
     call<ShareCode>("share_code", { file, categories }),
   importCheck: (code: string) => call<ImportReview>("import_check", { code }),
