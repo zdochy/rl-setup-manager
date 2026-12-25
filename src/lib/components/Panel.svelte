@@ -7,8 +7,9 @@
     title,
     icon,
     aside,
+    flush = false,
     children,
-  }: { title?: string; icon?: IconName; aside?: Snippet; children: Snippet } = $props();
+  }: { title?: string; icon?: IconName; aside?: Snippet; flush?: boolean; children: Snippet } = $props();
 </script>
 
 <section>
@@ -18,7 +19,7 @@
       {#if aside}<div class="aside">{@render aside()}</div>{/if}
     </header>
   {/if}
-  <div class="body">{@render children()}</div>
+  <div class="body" class:flush>{@render children()}</div>
 </section>
 
 <style>
@@ -53,5 +54,8 @@
   }
   .body {
     padding: 16px;
+  }
+  .body.flush {
+    padding: 0;
   }
 </style>

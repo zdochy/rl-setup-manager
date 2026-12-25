@@ -92,3 +92,19 @@ export function backupLabel(id: string): string {
   if (diff === 1) return `Yesterday ${time}`;
   return `${d.toLocaleDateString("en-GB", { day: "numeric", month: "short" })} ${time}`;
 }
+
+/** The icon of a category id from the core. */
+export function categoryIcon(id: string): "camera" | "keyboard" | "controller" | "video" | "gameplay" {
+  switch (id) {
+    case "camera":
+      return "camera";
+    case "keyboard-mouse":
+      return "keyboard";
+    case "controller":
+      return "controller";
+    case "video":
+      return "video";
+    default:
+      return "gameplay";
+  }
+}

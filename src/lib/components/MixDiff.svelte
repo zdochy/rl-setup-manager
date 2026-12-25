@@ -1,0 +1,74 @@
+<script lang="ts">
+  import type { CategoryInfo, MixGroup } from "$lib/api";
+  import { labelOf, shown } from "$lib/labels";
+
+  let { groups, categories }: { groups: MixGroup[]; categories: CategoryInfo[] } = $props();
+  const name = (id: string) => categories.find((c) => c.id === id)?.label ?? id;
+</script>
+
+<table>
+  <thead><tr><th>Setting</th><th class="num">Now</th><th class="num">After</th></tr></thead>
+  <tbody>
+    {#each groups as g (g.category)}
+      <tr class="group">
+        <td colspan="3">{name(g.category)}<span>from {g.name}{g.rows.length ? "" : " · already matches"}</span></td>
+      </tr>
+      {#each g.rows as r (r.id)}
+        <tr>
+          <td>{labelOf(r.id).name}</td>
+          <td class="num old" class:faint={r.current === "(default)"}>{shown(r.current)}</td>
+          <td class="num new">{shown(r.new)}</td>
+        </tr>
+      {/each}
+    {/each}
+  </tbody>
+</table>
+
+<style>
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    padding: 8px 0;
+    text-align: left;
+    font: 600 var(--fs-xs) / 1 var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    height: 36px;
+    padding: 0;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .group td {
+    padding-top: 6px;
+    font: 600 var(--fs-xs) / 1 var(--font-display);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--line);
+  }
+  .group span {
+    margin-left: 8px;
+    font: 400 var(--fs-xs) var(--font-body);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--text-faint);
+  }
+  .num {
+    text-align: right;
+    padding-left: 16px;
+  }
+  .old {
+    color: var(--text-faint);
+    text-decoration: line-through;
+    text-decoration-color: var(--line-strong);
+  }
+  .new {
+    color: var(--blue);
+    font-weight: 600;
+  }
+</style>
