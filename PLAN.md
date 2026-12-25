@@ -15,6 +15,7 @@ Status: `done` · `now` · `next` · `later`
 | 3c | Mix categories: categories, partial presets, preview_mix / apply_mix, binding diffs, audit | done |
 | 4 | Controller visual (vendor detection: Xbox / PlayStation / Switch) | later |
 | 5 | Pro presets screen: list, player page, copy camera to a preset (controller copy later) | coded, live check pending |
+| 5b | Share codes and the GitHub catalog of featured presets | later |
 | 6 | Bug hunt: security review, damaged files, trapped codes, game running | later |
 | 7 | Release (signed build from Actions, README, screenshots) | later |
 
