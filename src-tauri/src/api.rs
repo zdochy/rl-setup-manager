@@ -7,12 +7,13 @@
 
 use crate::game::GameStatus;
 use crate::save::SaveError;
+use crate::save::category::{self, Category};
 use crate::save::files::{self, Group, Platform};
 use crate::save::guard::{self, OpenGroup};
 use crate::save::preset;
 use crate::save::settings::{self, Field};
 use crate::save::{crypto, format};
-use serde::Serialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::io::Read;
 use std::path::{Path, PathBuf};
@@ -166,8 +167,35 @@ pub struct PresetInfo {
     pub file: String,
     pub name: String,
     pub fields: usize,
+    /// The categories the preset holds, with the number of settings in each.
+    pub categories: Vec<CategoryCount>,
     /// Set when the file is refused; the other fields are then empty.
     pub problem: Option<String>,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct CategoryCount {
+    pub category: &'static str,
+    pub fields: usize,
+}
+
+/// The categories of the app, for the front (one source of truth: `save::category`).
+pub fn categories() -> Vec<category::CategoryInfo> {
+    category::list()
+}
+
+fn counts(p: &preset::Preset) -> Vec<CategoryCount> {
+    p.categories
+        .iter()
+        .map(|c| CategoryCount {
+            category: c.id(),
+            fields: p
+                .edits
+                .iter()
+                .filter(|(f, _)| Category::of(f) == *c)
+                .count(),
+        })
+        .collect()
 }
 
 /// A preset file name must be plain: no folders, no `..`, only safe characters.
@@ -210,16 +238,21 @@ pub fn presets(env: &Env) -> Result<Vec<PresetInfo>, String> {
     Ok(names
         .into_iter()
         .map(|file| match read_preset(env, &file) {
-            Ok(p) => PresetInfo {
-                file,
-                name: p.name,
-                fields: p.edits.len(),
-                problem: None,
-            },
+            Ok(p) => {
+                let categories = counts(&p);
+                PresetInfo {
+                    file,
+                    name: p.name,
+                    fields: p.edits.len(),
+                    categories,
+                    problem: None,
+                }
+            }
             Err(e) => PresetInfo {
                 file,
                 name: String::new(),
                 fields: 0,
+                categories: Vec::new(),
                 problem: Some(e),
             },
         })
@@ -227,17 +260,29 @@ pub fn presets(env: &Env) -> Result<Vec<PresetInfo>, String> {
 }
 
 /// Saves the account's current managed settings as a new preset. Never overwrites.
+/// `categories`: the ids to save; `None` saves them all.
 pub fn save_current_as_preset(
     env: &Env,
     account: &str,
     name: &str,
+    categories: Option<&[String]>,
     status: Status,
 ) -> Result<SavedPreset, String> {
     let name = name.trim();
     let file = format!("{name}{PRESET_SUFFIX}");
     check_preset_file(&file)?;
+    let cats: Vec<Category> = match categories {
+        None => category::ALL.to_vec(),
+        Some(ids) => ids
+            .iter()
+            .map(|id| Category::from_id(id).ok_or_else(|| "unknown category".to_string()))
+            .collect::<Result<_, _>>()?,
+    };
+    if cats.is_empty() {
+        return Err("pick at least one category to save".into());
+    }
     let (_, open) = open(env, account, status)?;
-    let text = preset::export(&open.state().picked().tree, name).map_err(err)?;
+    let text = preset::export_categories(&open.state().picked().tree, name, &cats).map_err(err)?;
     fs::create_dir_all(env.presets()).map_err(err)?;
     let mut f = fs::File::options()
         .write(true)
@@ -373,19 +418,124 @@ pub fn apply(env: &Env, account: &str, file: &str, status: Status) -> Result<App
     let p = read_preset(env, file)?;
     let (_, open) = open(env, account, status)?;
     let (edits, _) = changes(&open, &p)?;
+    write_edits(env, &open, &edits, status)
+}
+
+/// One backup, one write of every file (oldest first), read-back, auto-restore: see `guard`.
+/// No backup and no write when there is nothing to change.
+fn write_edits(
+    env: &Env,
+    open: &OpenGroup,
+    edits: &Edits,
+    status: Status,
+) -> Result<ApplyReport, String> {
     if edits.is_empty() {
         return Ok(ApplyReport {
             changed: 0,
             backup: String::new(),
         });
     }
-    let plan = open.plan(&edits).map_err(err)?;
+    let plan = open.plan(edits).map_err(err)?;
     let backup = fresh_backup_id(env);
     guard::commit(&plan, &env.backups().join(&backup), status).map_err(err)?;
     Ok(ApplyReport {
         changed: edits.len(),
         backup,
     })
+}
+
+// ---------------------------------------------------------------- mixing categories
+
+/// One category of a mix: a preset file to take it from, or `None` to keep the game's.
+#[derive(Debug, Deserialize)]
+pub struct MixChoice {
+    pub category: String,
+    pub preset: Option<String>,
+}
+
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct MixGroup {
+    pub category: &'static str,
+    /// The preset file the category comes from, and its name.
+    pub preset: String,
+    pub name: String,
+    /// What changes in this category; empty when the game already matches.
+    pub rows: Vec<DiffRow>,
+}
+
+/// The edits and the per-category groups of a mix. Fails on an unknown or repeated category,
+/// or when a preset does not hold the category it is asked for.
+fn mix(
+    env: &Env,
+    open: &OpenGroup,
+    choices: &[MixChoice],
+) -> Result<(Edits, Vec<MixGroup>), String> {
+    let mut seen: Vec<Category> = Vec::new();
+    let mut cache: Vec<(String, preset::Preset)> = Vec::new();
+    let (mut edits, mut groups) = (Vec::new(), Vec::new());
+    for choice in choices {
+        let cat = Category::from_id(&choice.category).ok_or("unknown category")?;
+        if seen.contains(&cat) {
+            return Err(format!("{} is chosen twice", cat.label()));
+        }
+        seen.push(cat);
+        let Some(file) = &choice.preset else {
+            continue;
+        };
+        if !cache.iter().any(|(f, _)| f == file) {
+            cache.push((file.clone(), read_preset(env, file)?));
+        }
+        let p = &cache
+            .iter()
+            .find(|(f, _)| f == file)
+            .expect("just cached")
+            .1;
+        if !p.categories.contains(&cat) {
+            return Err(format!("{} has no {} settings", p.name, cat.label()));
+        }
+        let part = preset::Preset {
+            name: p.name.clone(),
+            categories: vec![cat],
+            edits: p
+                .edits
+                .iter()
+                .filter(|(f, _)| Category::of(f) == cat)
+                .cloned()
+                .collect(),
+        };
+        let (e, rows) = changes(open, &part)?;
+        edits.extend(e);
+        groups.push(MixGroup {
+            category: cat.id(),
+            preset: file.clone(),
+            name: p.name.clone(),
+            rows,
+        });
+    }
+    Ok((edits, groups))
+}
+
+/// What a mix would change, per category. Writes nothing.
+pub fn preview_mix(
+    env: &Env,
+    account: &str,
+    choices: &[MixChoice],
+    status: Status,
+) -> Result<Vec<MixGroup>, String> {
+    let (_, open) = open(env, account, status)?;
+    mix(env, &open, choices).map(|(_, groups)| groups)
+}
+
+/// Applies a mix: one backup, one write of the group's files.
+pub fn apply_mix(
+    env: &Env,
+    account: &str,
+    choices: &[MixChoice],
+    status: Status,
+) -> Result<ApplyReport, String> {
+    let (_, open) = open(env, account, status)?;
+    let (edits, _) = mix(env, &open, choices)?;
+    write_edits(env, &open, &edits, status)
 }
 
 // ---------------------------------------------------------------- backups
@@ -499,7 +649,7 @@ pub fn restore(env: &Env, id: &str, status: Status) -> Result<usize, String> {
 mod tests {
     use super::*;
     use crate::save::format::Value;
-    use crate::save::settings::{CAMERA, find_field};
+    use crate::save::settings::{CAMERA, VIDEO, find_field};
     use crate::save::testkit::*;
     use std::sync::atomic::{AtomicU32, Ordering};
 
@@ -641,11 +791,11 @@ mod tests {
         let fx = fixture();
         fov_preset(&fx.env, "wide", 100.0);
         apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED).unwrap();
-        let file = save_current_as_preset(&fx.env, &fx.account, "my setup", &CLOSED)
+        let file = save_current_as_preset(&fx.env, &fx.account, "my setup", None, &CLOSED)
             .unwrap()
             .file;
         assert_eq!(file, "my setup.preset.json");
-        assert!(save_current_as_preset(&fx.env, &fx.account, "my setup", &CLOSED).is_err());
+        assert!(save_current_as_preset(&fx.env, &fx.account, "my setup", None, &CLOSED).is_err());
         assert!(
             preview(&fx.env, &fx.account, &file, &CLOSED)
                 .unwrap()
@@ -674,7 +824,7 @@ mod tests {
         }
         for bad in ["", "../x", "a/b", "a\\b", ".hidden", "x\0"] {
             assert!(
-                save_current_as_preset(&fx.env, &fx.account, bad, &CLOSED).is_err(),
+                save_current_as_preset(&fx.env, &fx.account, bad, None, &CLOSED).is_err(),
                 "{bad:?}"
             );
         }
@@ -760,6 +910,228 @@ mod tests {
         let newest = &fresh[0].id;
         assert_eq!(preview_restore(&fx.env, newest, &CLOSED).unwrap().len(), 1);
         assert_eq!(fov(&fx.env, &fx.account), "(default)");
+    }
+
+    /// Writes a preset holding only `cats`, made from a save with the given edits.
+    fn category_preset(env: &Env, name: &str, cats: &[Category], edits: &[(&str, &str, Value)]) {
+        let mut t = good_tree(1);
+        for (class, path, v) in edits {
+            let f = find_field(class, path).unwrap();
+            settings::write(&mut t, f, Some(v.clone())).unwrap();
+        }
+        fs::create_dir_all(env.presets()).unwrap();
+        fs::write(
+            env.presets().join(format!("{name}{PRESET_SUFFIX}")),
+            preset::export_categories(&t, name, cats).unwrap(),
+        )
+        .unwrap();
+    }
+
+    fn choice(category: &str, preset: Option<&str>) -> MixChoice {
+        MixChoice {
+            category: category.into(),
+            preset: preset.map(|p| format!("{p}{PRESET_SUFFIX}")),
+        }
+    }
+
+    fn value_of(env: &Env, account: &str, suffix: &str) -> String {
+        current(env, account, &CLOSED)
+            .unwrap()
+            .into_iter()
+            .find(|f| f.id.ends_with(suffix))
+            .unwrap()
+            .value
+    }
+
+    fn mix_fixture() -> Fixture {
+        let fx = fixture();
+        category_preset(
+            &fx.env,
+            "cam",
+            &[Category::Camera],
+            &[(CAMERA, "/Camera/FOV", Value::float(100.0))],
+        );
+        category_preset(
+            &fx.env,
+            "vid",
+            &[Category::Video],
+            &[(VIDEO, "/MaxFPS", Value::Int(144))],
+        );
+        fx
+    }
+
+    #[test]
+    fn a_mix_takes_each_category_from_its_preset_with_one_backup() {
+        let fx = mix_fixture();
+        let picks = [
+            choice("camera", Some("cam")),
+            choice("video", Some("vid")),
+            choice("controller", None),
+        ];
+        let groups = preview_mix(&fx.env, &fx.account, &picks, &CLOSED).unwrap();
+        assert_eq!(groups.len(), 2);
+        assert_eq!(groups[0].category, "camera");
+        assert_eq!(groups[0].rows.len(), 1);
+        assert_eq!(groups[1].category, "video");
+        assert!(
+            backups(&fx.env).unwrap().is_empty(),
+            "a preview writes nothing"
+        );
+
+        let report = apply_mix(&fx.env, &fx.account, &picks, &CLOSED).unwrap();
+        assert_eq!(report.changed, 2);
+        assert_eq!(backups(&fx.env).unwrap().len(), 1);
+        assert_eq!(value_of(&fx.env, &fx.account, "/Camera/FOV"), "100");
+        assert_eq!(value_of(&fx.env, &fx.account, "/MaxFPS"), "144");
+    }
+
+    #[test]
+    fn a_category_set_to_keep_is_not_touched() {
+        let fx = mix_fixture();
+        let picks = [choice("camera", Some("cam")), choice("video", None)];
+        apply_mix(&fx.env, &fx.account, &picks, &CLOSED).unwrap();
+        assert_eq!(value_of(&fx.env, &fx.account, "/Camera/FOV"), "100");
+        assert_eq!(value_of(&fx.env, &fx.account, "/MaxFPS"), "(default)");
+    }
+
+    #[test]
+    fn a_partial_preset_never_resets_the_categories_it_lacks() {
+        let fx = mix_fixture();
+        apply_mix(
+            &fx.env,
+            &fx.account,
+            &[choice("video", Some("vid"))],
+            &CLOSED,
+        )
+        .unwrap();
+        // The camera-only preset leaves the video setting alone, also when applied whole.
+        apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED).unwrap();
+        assert_eq!(value_of(&fx.env, &fx.account, "/MaxFPS"), "144");
+        // And it cannot be asked for a category it does not hold.
+        let err = preview_mix(
+            &fx.env,
+            &fx.account,
+            &[choice("video", Some("cam"))],
+            &CLOSED,
+        )
+        .unwrap_err();
+        assert!(err.contains("no Video settings"), "{err}");
+        let info = presets(&fx.env).unwrap();
+        let cam = info.iter().find(|p| p.file == "cam.preset.json").unwrap();
+        assert_eq!(cam.categories.len(), 1);
+        assert_eq!(cam.categories[0].category, "camera");
+    }
+
+    #[test]
+    fn an_old_full_preset_holds_every_category() {
+        let fx = fixture();
+        let mut doc: serde_json::Value =
+            serde_json::from_str(&preset::export(&good_tree(1), "old").unwrap()).unwrap();
+        doc.as_object_mut().unwrap().remove("categories");
+        fs::create_dir_all(fx.env.presets()).unwrap();
+        fs::write(
+            fx.env.presets().join("old.preset.json"),
+            serde_json::to_string(&doc).unwrap(),
+        )
+        .unwrap();
+        let info = presets(&fx.env).unwrap();
+        assert_eq!(info[0].problem, None);
+        assert_eq!(info[0].categories.len(), category::ALL.len());
+        assert_eq!(info[0].fields, settings::FIELDS.len());
+        // Any category can be taken from it.
+        let picks = [
+            choice("gameplay", Some("old")),
+            choice("camera", Some("old")),
+        ];
+        assert!(preview_mix(&fx.env, &fx.account, &picks, &CLOSED).is_ok());
+    }
+
+    #[test]
+    fn a_mix_is_refused_while_the_game_runs_and_writes_nothing() {
+        let fx = mix_fixture();
+        let picks = [choice("camera", Some("cam"))];
+        let before = fs::read(fx.dir.saves().join("acc.save")).unwrap();
+        for status in [GameStatus::Running, GameStatus::Unknown] {
+            assert!(preview_mix(&fx.env, &fx.account, &picks, &|| status).is_err());
+            assert!(apply_mix(&fx.env, &fx.account, &picks, &|| status).is_err());
+        }
+        assert_eq!(fs::read(fx.dir.saves().join("acc.save")).unwrap(), before);
+        assert!(backups(&fx.env).unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_mix_that_changes_nothing_writes_nothing() {
+        let fx = mix_fixture();
+        apply_mix(
+            &fx.env,
+            &fx.account,
+            &[choice("camera", Some("cam"))],
+            &CLOSED,
+        )
+        .unwrap();
+        let backups_before = backups(&fx.env).unwrap().len();
+        let files: Vec<_> = ["acc.save", "acc_2.save"]
+            .iter()
+            .map(|n| fs::read(fx.dir.saves().join(n)).unwrap())
+            .collect();
+        let again = apply_mix(
+            &fx.env,
+            &fx.account,
+            &[choice("camera", Some("cam"))],
+            &CLOSED,
+        )
+        .unwrap();
+        assert_eq!((again.changed, again.backup.as_str()), (0, ""));
+        assert_eq!(backups(&fx.env).unwrap().len(), backups_before);
+        for (n, old) in ["acc.save", "acc_2.save"].iter().zip(files) {
+            assert_eq!(fs::read(fx.dir.saves().join(n)).unwrap(), old);
+        }
+        let all_keep = [choice("camera", None), choice("video", None)];
+        assert_eq!(
+            apply_mix(&fx.env, &fx.account, &all_keep, &CLOSED)
+                .unwrap()
+                .changed,
+            0
+        );
+    }
+
+    #[test]
+    fn bad_mixes_are_refused() {
+        let fx = mix_fixture();
+        let twice = [choice("camera", Some("cam")), choice("camera", None)];
+        assert!(preview_mix(&fx.env, &fx.account, &twice, &CLOSED).is_err());
+        assert!(preview_mix(&fx.env, &fx.account, &[choice("sound", None)], &CLOSED).is_err());
+        let path = MixChoice {
+            category: "camera".into(),
+            preset: Some("../cam.preset.json".into()),
+        };
+        assert!(preview_mix(&fx.env, &fx.account, &[path], &CLOSED).is_err());
+        assert!(
+            preview_mix(
+                &fx.env,
+                &fx.account,
+                &[choice("camera", Some("missing"))],
+                &CLOSED
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn current_settings_can_be_saved_by_category() {
+        let fx = fixture();
+        let some = ["controller".to_string(), "gameplay".to_string()];
+        let saved =
+            save_current_as_preset(&fx.env, &fx.account, "pad", Some(&some), &CLOSED).unwrap();
+        let info = presets(&fx.env).unwrap();
+        let p = info.iter().find(|p| p.file == saved.file).unwrap();
+        let ids: Vec<_> = p.categories.iter().map(|c| c.category).collect();
+        assert_eq!(ids, ["controller", "gameplay"]);
+        assert!(save_current_as_preset(&fx.env, &fx.account, "none", Some(&[]), &CLOSED).is_err());
+        let bogus = ["sound".to_string()];
+        assert!(
+            save_current_as_preset(&fx.env, &fx.account, "bogus", Some(&bogus), &CLOSED).is_err()
+        );
     }
 
     #[test]

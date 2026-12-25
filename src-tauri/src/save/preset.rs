@@ -3,8 +3,14 @@
 //! A preset file is untrusted input: it is size-limited, every field must be in our catalog,
 //! every value must fit its field, and nothing in it is ever executed. `present: false`
 //! means "not stored, i.e. the game default": applying it removes the field.
+//!
+//! A preset may hold only some categories (see `category`). A new file lists them in
+//! `categories`, and then holds every field of each listed category (so a field missing
+//! there can never be mistaken for a default) and no field of any other. A file without
+//! `categories` (the first format) holds the categories of the fields it lists.
 
 use super::SaveError;
+use super::category::{self, Category};
 use super::format::{ByteValue, Value};
 use super::guard::VERSIONS;
 use super::settings::{self, Field, Kind};
@@ -17,6 +23,8 @@ const MAX_FIELDS: usize = 200;
 #[derive(Debug, Clone)]
 pub struct Preset {
     pub name: String,
+    /// The categories this preset holds. Applying a category it does not hold is refused.
+    pub categories: Vec<Category>,
     pub edits: Vec<(&'static Field, Option<Value>)>,
 }
 
@@ -125,6 +133,7 @@ pub fn parse(bytes: &[u8]) -> Result<Preset, SaveError> {
     if list.len() > MAX_FIELDS {
         return bad("too many fields");
     }
+    let listed = listed_categories(&json)?;
     let mut edits: Vec<(&'static Field, Option<Value>)> = Vec::new();
     for item in list {
         let (class, path) = (text(item, "object")?, text(item, "path")?);
@@ -133,6 +142,13 @@ pub fn parse(bytes: &[u8]) -> Result<Preset, SaveError> {
         };
         if edits.iter().any(|(f, _)| std::ptr::eq(*f, field)) {
             return bad(format!("{class}{path} appears twice"));
+        }
+        if let Some(cats) = &listed
+            && !cats.contains(&Category::of(field))
+        {
+            return bad(format!(
+                "{class}{path} is outside the categories this preset lists"
+            ));
         }
         let value = match item.get("present") {
             Some(Json::Bool(false)) => None,
@@ -145,10 +161,57 @@ pub fn parse(bytes: &[u8]) -> Result<Preset, SaveError> {
         };
         edits.push((field, value));
     }
+    let categories = match listed {
+        Some(cats) => {
+            // A listed category holds all its fields: absence must never mean "default".
+            for c in &cats {
+                if let Some(f) = settings::FIELDS.iter().find(|f| {
+                    Category::of(f) == *c && !edits.iter().any(|(e, _)| std::ptr::eq(*e, *f))
+                }) {
+                    return bad(format!(
+                        "category {} is listed but {}{} is missing",
+                        c.id(),
+                        f.class,
+                        f.path()
+                    ));
+                }
+            }
+            cats
+        }
+        None => category::ALL
+            .into_iter()
+            .filter(|c| edits.iter().any(|(f, _)| Category::of(f) == *c))
+            .collect(),
+    };
     Ok(Preset {
         name: text(&json, "name")?.chars().take(80).collect(),
+        categories,
         edits,
     })
+}
+
+/// The `categories` list of a preset file: `None` when the key is absent (first format).
+fn listed_categories(json: &Json) -> Result<Option<Vec<Category>>, SaveError> {
+    let Some(value) = json.get("categories") else {
+        return Ok(None);
+    };
+    let Json::Array(items) = value else {
+        return bad("categories must be a list");
+    };
+    let mut out: Vec<Category> = Vec::new();
+    for item in items {
+        let Some(c) = item.as_str().and_then(Category::from_id) else {
+            return bad("unknown category");
+        };
+        if out.contains(&c) {
+            return bad("a category is listed twice");
+        }
+        out.push(c);
+    }
+    if out.is_empty() {
+        return bad("categories is empty");
+    }
+    Ok(Some(out))
 }
 
 fn to_hex(bytes: &[u8]) -> String {
@@ -199,8 +262,23 @@ fn value_json(v: &Value) -> Json {
 /// Writes the managed fields of a save as a preset file (the text, ready to store).
 /// A field that is not stored becomes `present: false`.
 pub fn export(tree: &super::format::SaveTree, name: &str) -> Result<String, SaveError> {
+    export_categories(tree, name, &category::ALL)
+}
+
+/// Like `export`, but only the given categories (each with all of its fields).
+pub fn export_categories(
+    tree: &super::format::SaveTree,
+    name: &str,
+    cats: &[Category],
+) -> Result<String, SaveError> {
+    if cats.is_empty() {
+        return bad("no category to save");
+    }
     let mut fields = Vec::new();
-    for field in &settings::FIELDS {
+    for field in settings::FIELDS
+        .iter()
+        .filter(|f| cats.contains(&Category::of(f)))
+    {
         let mut item = serde_json::Map::new();
         item.insert("object".into(), field.class.into());
         item.insert("path".into(), field.path().into());
@@ -221,7 +299,13 @@ pub fn export(tree: &super::format::SaveTree, name: &str) -> Result<String, Save
     for (c, v) in VERSIONS {
         versions.insert((*c).into(), v.map_or(Json::Null, Json::from));
     }
-    let doc = json!({"format": FORMAT, "name": name, "objectVersions": versions, "fields": fields});
+    // Listed in the game's order, not the caller's.
+    let ids: Vec<&str> = category::ALL
+        .iter()
+        .filter(|c| cats.contains(c))
+        .map(|c| c.id())
+        .collect();
+    let doc = json!({"format": FORMAT, "name": name, "categories": ids, "objectVersions": versions, "fields": fields});
     serde_json::to_string_pretty(&doc).or_else(|_| bad("cannot write the preset"))
 }
 
@@ -284,6 +368,60 @@ mod tests {
         assert_eq!(p.edits[0].1.as_ref().unwrap().as_f32(), Some(109.0));
         assert_eq!(p.edits[1].1, None);
         assert_eq!(p.edits[2].1, Some(Value::Bool(false)));
+    }
+
+    #[test]
+    fn category_lists_are_checked_strictly() {
+        use crate::save::category::Category;
+        let all = export(&crate::save::testkit::good_tree(1), "t").unwrap();
+        let doc: Json = serde_json::from_str(&all).unwrap();
+        // Written by us: lists every category.
+        assert_eq!(doc["categories"].as_array().unwrap().len(), 5);
+        let parsed = parse(all.as_bytes()).unwrap();
+        assert_eq!(parsed.categories.len(), 5);
+
+        let cam = export_categories(
+            &crate::save::testkit::good_tree(1),
+            "t",
+            &[Category::Camera],
+        )
+        .unwrap();
+        let p = parse(cam.as_bytes()).unwrap();
+        assert_eq!(p.categories, [Category::Camera]);
+        assert!(
+            p.edits
+                .iter()
+                .all(|(f, _)| Category::of(f) == Category::Camera)
+        );
+        assert!(export_categories(&crate::save::testkit::good_tree(1), "t", &[]).is_err());
+
+        let mutate = |f: &dyn Fn(&mut Json)| {
+            let mut d: Json = serde_json::from_str(&cam).unwrap();
+            f(&mut d);
+            parse(d.to_string().as_bytes())
+        };
+        // A listed category with a field missing.
+        assert!(
+            mutate(&|d| {
+                d["fields"].as_array_mut().unwrap().pop();
+            })
+            .is_err()
+        );
+        // A field outside the listed categories.
+        let other: Json = serde_json::from_str(&all).unwrap();
+        let video = other["fields"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["object"] == crate::save::settings::VIDEO)
+            .unwrap()
+            .clone();
+        assert!(mutate(&|d| d["fields"].as_array_mut().unwrap().push(video.clone())).is_err());
+        // Unknown, repeated and empty lists.
+        assert!(mutate(&|d| d["categories"] = json!(["sound"])).is_err());
+        assert!(mutate(&|d| d["categories"] = json!(["camera", "camera"])).is_err());
+        assert!(mutate(&|d| d["categories"] = json!([])).is_err());
+        assert!(mutate(&|d| d["categories"] = json!("camera")).is_err());
     }
 
     #[test]

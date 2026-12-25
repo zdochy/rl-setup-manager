@@ -37,8 +37,15 @@ fn save_current_as_preset(
     app: tauri::AppHandle,
     account: String,
     name: String,
+    categories: Option<Vec<String>>,
 ) -> Result<api::SavedPreset, String> {
-    api::save_current_as_preset(&env(&app)?, &account, &name, &game::status)
+    api::save_current_as_preset(
+        &env(&app)?,
+        &account,
+        &name,
+        categories.as_deref(),
+        &game::status,
+    )
 }
 
 #[tauri::command(async)]
@@ -57,6 +64,29 @@ fn apply_preset(
     file: String,
 ) -> Result<api::ApplyReport, String> {
     api::apply(&env(&app)?, &account, &file, &game::status)
+}
+
+#[tauri::command]
+fn categories() -> Vec<save::category::CategoryInfo> {
+    api::categories()
+}
+
+#[tauri::command(async)]
+fn preview_mix(
+    app: tauri::AppHandle,
+    account: String,
+    choices: Vec<api::MixChoice>,
+) -> Result<Vec<api::MixGroup>, String> {
+    api::preview_mix(&env(&app)?, &account, &choices, &game::status)
+}
+
+#[tauri::command(async)]
+fn apply_mix(
+    app: tauri::AppHandle,
+    account: String,
+    choices: Vec<api::MixChoice>,
+) -> Result<api::ApplyReport, String> {
+    api::apply_mix(&env(&app)?, &account, &choices, &game::status)
 }
 
 #[tauri::command(async)]
@@ -85,6 +115,9 @@ pub fn run() {
             save_current_as_preset,
             preview_preset,
             apply_preset,
+            categories,
+            preview_mix,
+            apply_mix,
             backups,
             preview_restore,
             restore_backup

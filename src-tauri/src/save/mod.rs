@@ -4,6 +4,7 @@
 //! `files` (which file to use), `settings` (managed fields), `guard` (fail closed).
 //! Everything here is our own code, written from the public facts and our own diffs.
 
+pub mod category;
 pub mod crypto;
 pub mod files;
 pub mod format;
