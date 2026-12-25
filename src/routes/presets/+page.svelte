@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { untrack } from "svelte";
   import {
     api,
     message,
@@ -209,6 +210,15 @@
     }
     review.busy = false;
   }
+
+  // A preview opened while the game was running has nothing to show. Fill it in when the game closes.
+  $effect(() => {
+    if (!closed) return;
+    const m = untrack(() => mixReview);
+    if (m && !m.groups && !m.error && !m.busy && !m.done) openMix();
+    const r = untrack(() => review);
+    if (r && !r.rows && !r.error && !r.busy && !r.done) open(r.preset);
+  });
 
   const blockedText = $derived(
     game.state === "running"
@@ -560,10 +570,12 @@
     color: var(--text-dim);
   }
   .kv > .v {
-    justify-content: flex-end;
-    max-width: 120px;
+    display: block;
+    max-width: 170px;
     padding-left: 16px;
     font-weight: 500;
+    line-height: 34px;
+    text-align: right;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;

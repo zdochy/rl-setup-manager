@@ -11,8 +11,8 @@
     {#each rows as r (r.id + (r.label ?? ""))}
       <tr>
         <td>{r.label ?? labelOf(r.id).name}<span class="cat">{labelOf(r.id).category}</span></td>
-        <td class={["num", "old", { faint: r.current === "(default)" }]}>{shown(r.current)}</td>
-        <td class="num new">{shown(r.new)}</td>
+        <td class={["num", "old", { faint: r.current === "(default)" }]} title={shown(r.current)}>{shown(r.current)}</td>
+        <td class="num new" title={shown(r.new)}>{shown(r.new)}</td>
       </tr>
     {/each}
   </tbody>
@@ -41,8 +41,12 @@
     border-bottom: 0;
   }
   .num {
-    text-align: right;
+    max-width: 200px;
     padding-left: 16px;
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .cat {
     margin-left: 8px;

@@ -25,8 +25,8 @@
       {#each g.rows as r (r.id + (r.label ?? ""))}
         <tr>
           <td>{r.label ?? labelOf(r.id).name}</td>
-          <td class={["num", "old", { faint: r.current === "(default)" }]}>{shown(r.current)}</td>
-          <td class="num new">{shown(r.new)}</td>
+          <td class={["num", "old", { faint: r.current === "(default)" }]} title={shown(r.current)}>{shown(r.current)}</td>
+          <td class="num new" title={shown(r.new)}>{shown(r.new)}</td>
         </tr>
       {/each}
     {/each}
@@ -74,8 +74,12 @@
     color: var(--text-dim);
   }
   .num {
-    text-align: right;
+    max-width: 200px;
     padding-left: 16px;
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .old {
     color: var(--text-faint);
