@@ -87,11 +87,17 @@ fn platform_name(p: Platform) -> &'static str {
 }
 
 fn find_group(env: &Env, account: &str) -> Result<Group, String> {
-    files::list_groups(&env.tagame)
+    let found: Vec<Group> = files::list_groups(&env.tagame)
         .map_err(err)?
         .into_iter()
-        .find(|g| g.account == account)
-        .ok_or_else(|| "this account was not found".to_string())
+        .filter(|g| g.account == account)
+        .collect::<Vec<_>>();
+    // The same name on two platforms is never guessed.
+    match <[Group; 1]>::try_from(found) {
+        Ok([g]) => Ok(g),
+        Err(v) if v.is_empty() => Err("this account was not found".into()),
+        Err(_) => Err("this account name exists on two platforms; nothing was touched".into()),
+    }
 }
 
 fn open(env: &Env, account: &str, status: Status) -> Result<(Group, OpenGroup), String> {
@@ -1896,6 +1902,366 @@ mod tests {
             .collect();
         assert_eq!(after.len(), before.len() + 1);
         assert!(backups(&fx.env).unwrap().is_empty());
+    }
+
+    // ---- bug hunt (phase 6): each scenario must fail closed and leave every file as it was
+
+    /// Every file under `dir`, by relative name, with its bytes.
+    fn snapshot(dir: &Path) -> Vec<(String, Vec<u8>)> {
+        fn walk(dir: &Path, base: &Path, out: &mut Vec<(String, Vec<u8>)>) {
+            let mut entries: Vec<_> = fs::read_dir(dir)
+                .unwrap()
+                .map(|e| e.unwrap().path())
+                .collect();
+            entries.sort();
+            for p in entries {
+                if p.is_dir() {
+                    walk(&p, base, out);
+                } else {
+                    let name = p.strip_prefix(base).unwrap().display().to_string();
+                    out.push((name, fs::read(&p).unwrap()));
+                }
+            }
+        }
+        let mut out = Vec::new();
+        walk(dir, dir, &mut out);
+        out
+    }
+
+    fn newest_save(fx: &Fixture) -> PathBuf {
+        fx.dir.saves().join("acc.save")
+    }
+
+    fn no_leftovers(fx: &Fixture) {
+        for (name, _) in snapshot(&fx.dir.0) {
+            assert!(!name.ends_with(".rlsm-new"), "{name}");
+        }
+    }
+
+    #[test]
+    fn a_read_only_save_file_stops_the_write_and_restores_the_first_one() {
+        let fx = mix_fixture();
+        let before = snapshot(&fx.dir.0);
+        let path = newest_save(&fx);
+        let mut perms = fs::metadata(&path).unwrap().permissions();
+        perms.set_readonly(true);
+        fs::set_permissions(&path, perms.clone()).unwrap();
+        let r = apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED);
+        #[allow(clippy::permissions_set_readonly_false)]
+        perms.set_readonly(false);
+        fs::set_permissions(&path, perms).unwrap();
+        if cfg!(windows) {
+            // Replacing a read-only file is refused on Windows; the older file was written first
+            // and must have been put back.
+            assert!(r.is_err());
+            assert_eq!(snapshot(&fx.dir.0), before);
+            no_leftovers(&fx);
+            // Not wedged: with the file writable again, the same apply works.
+            assert_eq!(
+                apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED)
+                    .unwrap()
+                    .changed,
+                1
+            );
+        }
+    }
+
+    #[test]
+    fn a_locked_save_file_is_never_half_written() {
+        #[cfg(windows)]
+        {
+            use std::os::windows::fs::OpenOptionsExt;
+            let fx = mix_fixture();
+            let before = snapshot(&fx.dir.0);
+            // Another program holds the file with no sharing at all.
+            let held = fs::OpenOptions::new()
+                .read(true)
+                .share_mode(0)
+                .open(newest_save(&fx))
+                .unwrap();
+            assert!(apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED).is_err());
+            assert!(current(&fx.env, &fx.account, &CLOSED).is_err());
+            drop(held);
+            assert_eq!(snapshot(&fx.dir.0), before);
+            no_leftovers(&fx);
+        }
+    }
+
+    #[test]
+    fn a_write_error_on_the_second_file_restores_the_first() {
+        let fx = mix_fixture();
+        let before = snapshot(&fx.dir.0);
+        // A folder where the temporary file must go makes creating it fail, like a full disk would.
+        let blocker = fx.dir.saves().join("acc.save.rlsm-new");
+        fs::create_dir(&blocker).unwrap();
+        let e = apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED).unwrap_err();
+        assert!(!e.is_empty());
+        fs::remove_dir(&blocker).unwrap();
+        assert_eq!(
+            snapshot(&fx.dir.0)
+                .iter()
+                .filter(|(n, _)| n.ends_with(".save"))
+                .count(),
+            2
+        );
+        for (name, bytes) in &before {
+            if name.ends_with(".save") {
+                let now =
+                    fs::read(fx.dir.saves().join(Path::new(name).file_name().unwrap())).unwrap();
+                assert_eq!(&now, bytes, "{name}");
+            }
+        }
+        no_leftovers(&fx);
+    }
+
+    #[test]
+    fn a_backup_folder_that_cannot_be_made_stops_before_any_write() {
+        let fx = mix_fixture();
+        // `backups` is a file: no backup can be made, so nothing may be written.
+        fs::create_dir_all(&fx.env.data).unwrap();
+        fs::write(fx.env.backups(), b"not a folder").unwrap();
+        let saves = |fx: &Fixture| snapshot(&fx.dir.saves());
+        let before = saves(&fx);
+        assert!(apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED).is_err());
+        assert!(
+            apply_mix(
+                &fx.env,
+                &fx.account,
+                &[choice("camera", Some("cam"))],
+                &CLOSED
+            )
+            .is_err()
+        );
+        assert_eq!(saves(&fx), before);
+    }
+
+    #[test]
+    fn a_missing_or_unwritable_presets_folder_is_an_error_not_a_panic() {
+        let fx = mix_fixture();
+        fs::remove_dir_all(fx.env.presets()).unwrap();
+        fs::write(fx.env.presets(), b"a file where the folder should be").unwrap();
+        assert!(save_current_as_preset(&fx.env, &fx.account, "x", None, &CLOSED).is_err());
+        assert!(presets(&fx.env).is_ok());
+        assert!(share_code(&fx.env, "x.preset.json", None).is_err());
+    }
+
+    #[test]
+    fn two_accounts_never_touch_each_other() {
+        let fx = mix_fixture();
+        for name in ["bob.save", "bob_2.save"] {
+            fs::write(fx.dir.saves().join(name), file_of(&good_tree(5))).unwrap();
+        }
+        let list = accounts(&fx.env, &CLOSED).unwrap();
+        assert_eq!(list.len(), 2);
+        assert!(list.iter().all(|a| a.usable));
+        let bob = |fx: &Fixture| {
+            ["bob.save", "bob_2.save"].map(|n| fs::read(fx.dir.saves().join(n)).unwrap())
+        };
+        let bob_before = bob(&fx);
+        apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED).unwrap();
+        assert_eq!(
+            bob(&fx),
+            bob_before,
+            "applying to one account left the other alone"
+        );
+        assert_eq!(fov(&fx.env, &fx.account), "100");
+        assert_eq!(fov(&fx.env, "bob"), "(default)");
+        // And the other way round, with the first account's files as the reference.
+        let acc_before = snapshot(&fx.dir.saves())
+            .into_iter()
+            .filter(|(n, _)| n.starts_with("acc"))
+            .collect::<Vec<_>>();
+        apply(&fx.env, "bob", "cam.preset.json", &CLOSED).unwrap();
+        let acc_after = snapshot(&fx.dir.saves())
+            .into_iter()
+            .filter(|(n, _)| n.starts_with("acc"))
+            .collect::<Vec<_>>();
+        assert_eq!(acc_after, acc_before);
+        assert_eq!(fov(&fx.env, "bob"), "100");
+    }
+
+    #[test]
+    fn an_account_name_on_two_platforms_is_never_guessed() {
+        let fx = mix_fixture();
+        let steam = fx.dir.0.join("SaveData").join("DBE_Production");
+        fs::create_dir_all(&steam).unwrap();
+        fs::write(steam.join("acc.save"), file_of(&good_tree(9))).unwrap();
+        let before = snapshot(&fx.dir.0);
+        assert!(apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED).is_err());
+        assert!(current(&fx.env, &fx.account, &CLOSED).is_err());
+        assert_eq!(snapshot(&fx.dir.0), before);
+    }
+
+    #[test]
+    fn an_unverified_steam_layout_is_refused_or_ignored() {
+        let fx = mix_fixture();
+        let steam = fx.dir.0.join("SaveData").join("DBE_Production");
+        fs::create_dir_all(&steam).unwrap();
+        // A file the game never wrote (garbage), one with an odd name, and a folder named like a save.
+        fs::write(
+            steam.join("76561198000000000.save"),
+            b"definitely not a save",
+        )
+        .unwrap();
+        fs::write(steam.join("notes.txt"), b"hello").unwrap();
+        fs::write(steam.join("some account.save"), file_of(&good_tree(1))).unwrap();
+        fs::create_dir(steam.join("folder.save")).unwrap();
+        let before = snapshot(&fx.dir.0);
+        let list = accounts(&fx.env, &CLOSED).unwrap();
+        let s = list
+            .iter()
+            .find(|a| a.platform == "steam")
+            .expect("listed, but refused");
+        assert!(!s.usable && !s.note.is_empty());
+        assert_eq!(
+            list.iter().filter(|a| a.platform == "steam").count(),
+            1,
+            "odd names and folders are not accounts"
+        );
+        assert!(apply(&fx.env, &s.account, "cam.preset.json", &CLOSED).is_err());
+        assert!(bindings(&fx.env, &s.account, &CLOSED).is_err());
+        assert_eq!(snapshot(&fx.dir.0), before);
+        // The Epic account next to it still works.
+        assert_eq!(
+            apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED)
+                .unwrap()
+                .changed,
+            1
+        );
+    }
+
+    /// Documents folder like a redirected OneDrive one: spaces, accents, non-Latin letters and a path
+    /// well past the classic 260-character limit.
+    fn odd_env(pad: usize) -> (TempDir, TempDir, Env, String) {
+        let root = TempDir::new();
+        let mut docs = root
+            .0
+            .join("OneDrive \u{2013} Soci\u{e9}t\u{e9} d\u{e9}mo")
+            .join("Documents \u{65e5}\u{672c}\u{8a9e} \u{fc}");
+        for i in 0..pad {
+            docs = docs.join(format!("dossier-{i:02}-{}", "x".repeat(40)));
+        }
+        let env = Env::from_documents(&docs);
+        let td = TempDir(env.tagame.clone());
+        let g = write_group(
+            &td,
+            &[("acc.save", good_tree(2)), ("acc_2.save", good_tree(1))],
+        );
+        (root, td, env, g.account)
+    }
+
+    #[test]
+    fn accents_spaces_and_unicode_in_the_documents_path_work() {
+        let (_root, _td, env, account) = odd_env(0);
+        let list = accounts(&env, &CLOSED).unwrap();
+        assert!(list.iter().all(|a| a.usable));
+        save_current_as_preset(&env, &account, "my preset", None, &CLOSED).unwrap();
+        assert_eq!(presets(&env).unwrap().len(), 1);
+        let out = share_code(&env, "my preset.preset.json", None).unwrap();
+        import_save(&env, &out.code, "copy two").unwrap();
+        assert_eq!(presets(&env).unwrap().len(), 2);
+        assert_eq!(
+            apply(&env, &account, "copy two.preset.json", &CLOSED)
+                .unwrap()
+                .changed,
+            0
+        );
+    }
+
+    #[test]
+    fn a_path_over_260_characters_still_applies_and_restores() {
+        let (_root, td, env, account) = odd_env(8);
+        assert!(env.tagame.display().to_string().len() > 300);
+        let mut t = good_tree(3);
+        settings::write(
+            &mut t,
+            find_field(CAMERA, "/Camera/FOV").unwrap(),
+            Some(Value::float(90.0)),
+        )
+        .unwrap();
+        fs::create_dir_all(env.presets()).unwrap();
+        fs::write(
+            env.presets().join("fov.preset.json"),
+            preset::export_categories(&t, "fov", &[Category::Camera]).unwrap(),
+        )
+        .unwrap();
+        let r = apply(&env, &account, "fov.preset.json", &CLOSED).unwrap();
+        assert_eq!(r.changed, 1);
+        assert_eq!(fov(&env, &account), "90");
+        restore(&env, &r.backup, &CLOSED).unwrap();
+        assert_eq!(fov(&env, &account), "(default)");
+        no_leftovers_in(&td.0);
+    }
+
+    fn no_leftovers_in(dir: &Path) {
+        for (name, _) in snapshot(dir) {
+            assert!(!name.ends_with(".rlsm-new"), "{name}");
+        }
+    }
+
+    #[test]
+    fn accented_or_odd_preset_names_are_refused_with_a_message_not_written() {
+        let fx = mix_fixture();
+        for name in [
+            "R\u{e9}glage",
+            "\u{65e5}\u{672c}",
+            "a\u{0}b",
+            "a:b",
+            "a\u{202e}b",
+            "a/b",
+            "a\\b",
+            "caf\u{e9} 2v2",
+            &"x".repeat(81),
+        ] {
+            assert!(
+                save_current_as_preset(&fx.env, &fx.account, name, None, &CLOSED).is_err(),
+                "{name:?}"
+            );
+            assert!(
+                import_save(
+                    &fx.env,
+                    &share_code(&fx.env, "cam.preset.json", None).unwrap().code,
+                    name
+                )
+                .is_err(),
+                "{name:?}"
+            );
+        }
+        let names: Vec<_> = fs::read_dir(fx.env.presets())
+            .unwrap()
+            .map(|e| e.unwrap().file_name().into_string().unwrap())
+            .collect();
+        assert!(
+            names
+                .iter()
+                .all(|n| n == "cam.preset.json" || n == "vid.preset.json"),
+            "{names:?}"
+        );
+    }
+
+    #[test]
+    fn a_truncated_or_damaged_save_is_listed_as_unusable_and_never_written() {
+        for cut in [0usize, 1, 10, 100] {
+            let fx = mix_fixture();
+            let path = newest_save(&fx);
+            let bytes = fs::read(&path).unwrap();
+            fs::write(&path, &bytes[..cut.min(bytes.len().saturating_sub(1))]).unwrap();
+            let before = snapshot(&fx.dir.0);
+            let list = accounts(&fx.env, &CLOSED).unwrap();
+            assert!(list.iter().all(|a| !a.usable), "cut {cut}");
+            assert!(apply(&fx.env, &fx.account, "cam.preset.json", &CLOSED).is_err());
+            assert!(
+                apply_mix(
+                    &fx.env,
+                    &fx.account,
+                    &[choice("camera", Some("cam"))],
+                    &CLOSED
+                )
+                .is_err()
+            );
+            assert!(restore(&fx.env, "20260101-000000", &CLOSED).is_err());
+            assert_eq!(snapshot(&fx.dir.0), before, "cut {cut}");
+        }
     }
 
     #[test]
