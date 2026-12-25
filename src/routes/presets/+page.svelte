@@ -197,7 +197,7 @@
     {:else}
       <div class="kv">
         {#each stored as f (f.id)}
-          <span class="k">{f.name}</span><span class="v">{shown(f.value)}</span>
+          <span class="k" title={f.name}>{f.name}</span><span class="v" title={shown(f.value)}>{shown(f.value)}</span>
         {/each}
       </div>
       <p class="note">From the newest save file. Settings the game stores no value for are left out.</p>
@@ -393,8 +393,11 @@
   }
   .kv > .v {
     justify-content: flex-end;
+    max-width: 120px;
     padding-left: 16px;
     font-weight: 500;
+    overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
   }
   .note {

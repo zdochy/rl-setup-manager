@@ -67,7 +67,9 @@ export function shown(value: string): string {
   if (value === "(default)") return "default";
   if (value === "true") return "On";
   if (value === "false") return "Off";
-  return value;
+  // Enum names like "CameraSettingsPreset_Custom": keep the part after the prefix.
+  const e = /^[A-Za-z][A-Za-z0-9]*_([A-Za-z0-9_]+)$/.exec(value);
+  return e ? e[1].replaceAll("_", " ") : value;
 }
 
 /** Backup ids are UTC date-times like `20261223-101530`. */
