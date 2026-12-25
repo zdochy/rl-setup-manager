@@ -29,9 +29,7 @@
 <div class="select" onkeydown={keydown} onfocusout={focusout} role="presentation">
   <button
     type="button"
-    class="trigger"
-    class:open
-    class:keep={chosen.value === null}
+    class={["trigger", { open, keep: chosen.value === null }]}
     aria-haspopup="listbox"
     aria-expanded={open}
     aria-label={label}
@@ -44,7 +42,7 @@
     <ul role="listbox" aria-label={label}>
       {#each options as o (o.value)}
         <li role="option" aria-selected={o.value === value}>
-          <button type="button" class:on={o.value === value} class:keep={o.value === null} onclick={() => pick(o)}>
+          <button type="button" class={{ on: o.value === value, keep: o.value === null }} onclick={() => pick(o)}>
             <span class="text">{o.label}</span>
             {#if o.hint}<span class="hint">{o.hint}</span>{/if}
           </button>

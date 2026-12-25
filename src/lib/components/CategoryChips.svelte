@@ -4,12 +4,15 @@
   import Icon from "./Icon.svelte";
 
   let { all, held }: { all: CategoryInfo[]; held: CategoryCount[] } = $props();
+  const count = (id: string) => held.find((h) => h.category === id)?.fields;
 </script>
 
 <div class="cats">
   {#each all as c (c.id)}
-    {@const n = held.find((h) => h.category === c.id)?.fields}
-    <span class:on={n !== undefined} title={n !== undefined ? `${c.label}: ${n} settings` : `${c.label}: not in this preset`}>
+    <span
+      class={{ on: count(c.id) !== undefined }}
+      title={count(c.id) !== undefined ? `${c.label}: ${count(c.id)} settings` : `${c.label}: not in this preset`}
+    >
       <Icon name={categoryIcon(c.id)} size={15} />
     </span>
   {/each}

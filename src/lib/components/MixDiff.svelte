@@ -4,6 +4,12 @@
 
   let { groups, categories }: { groups: MixGroup[]; categories: CategoryInfo[] } = $props();
   const name = (id: string) => categories.find((c) => c.id === id)?.label ?? id;
+  function age(g: MixGroup): string {
+    const when = g.saved
+      ? new Date(g.saved * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short" })
+      : "";
+    return `${name(g.category)} comes from ${g.name}${when ? `, saved ${when}` : ""}, before your last game save. Check it still has your latest settings.`;
+  }
 </script>
 
 <table>
@@ -13,10 +19,13 @@
       <tr class="group">
         <td colspan="3">{name(g.category)}<span>from {g.name}{g.rows.length ? "" : " · already matches"}</span></td>
       </tr>
-      {#each g.rows as r (r.id)}
+      {#if g.older_than_game}
+        <tr class="note"><td colspan="3">{age(g)}</td></tr>
+      {/if}
+      {#each g.rows as r (r.id + (r.label ?? ""))}
         <tr>
-          <td>{labelOf(r.id).name}</td>
-          <td class="num old" class:faint={r.current === "(default)"}>{shown(r.current)}</td>
+          <td>{r.label ?? labelOf(r.id).name}</td>
+          <td class={["num", "old", { faint: r.current === "(default)" }]}>{shown(r.current)}</td>
           <td class="num new">{shown(r.new)}</td>
         </tr>
       {/each}
@@ -57,6 +66,12 @@
     letter-spacing: 0;
     text-transform: none;
     color: var(--text-faint);
+  }
+  .note td {
+    height: auto;
+    padding: 8px 0;
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
   }
   .num {
     text-align: right;

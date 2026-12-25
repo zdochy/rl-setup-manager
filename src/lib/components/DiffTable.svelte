@@ -8,11 +8,10 @@
 <table>
   <thead><tr><th>Setting</th><th class="num">Now</th><th class="num">After</th></tr></thead>
   <tbody>
-    {#each rows as r (r.id)}
-      {@const l = labelOf(r.id)}
+    {#each rows as r (r.id + (r.label ?? ""))}
       <tr>
-        <td>{l.name}<span class="cat">{l.category}</span></td>
-        <td class="num old" class:faint={r.current === "(default)"}>{shown(r.current)}</td>
+        <td>{r.label ?? labelOf(r.id).name}<span class="cat">{labelOf(r.id).category}</span></td>
+        <td class={["num", "old", { faint: r.current === "(default)" }]}>{shown(r.current)}</td>
         <td class="num new">{shown(r.new)}</td>
       </tr>
     {/each}

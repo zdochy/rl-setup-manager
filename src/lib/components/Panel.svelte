@@ -19,7 +19,7 @@
       {#if aside}<div class="aside">{@render aside()}</div>{/if}
     </header>
   {/if}
-  <div class="body" class:flush>{@render children()}</div>
+  <div class={["body", { flush }]}>{@render children()}</div>
 </section>
 
 <style>

@@ -146,6 +146,9 @@
     }
     mixReview.busy = false;
   }
+  const groups = $derived(mixReview?.groups ?? null);
+  const rows = $derived(review?.rows ?? null);
+  const fieldsIn = (list: DiffRow[]) => new Set(list.map((r) => r.id)).size;
   const mixChanges = $derived(mixReview?.groups?.reduce((n, g) => n + g.rows.length, 0) ?? 0);
   $effect(() => {
     // Re-read when the account changes or the game closes.
@@ -252,7 +255,7 @@
       <div class="pickcats">
         <span class="lead">Save these categories</span>
         {#each categories as c (c.id)}
-          <label class:on={saveCats.includes(c.id)}>
+          <label class={{ on: saveCats.includes(c.id) }}>
             <input type="checkbox" value={c.id} bind:group={saveCats} />
             <span class="box">{#if saveCats.includes(c.id)}<Icon name="check" size={12} />{/if}</span>
             {c.label}
@@ -275,7 +278,7 @@
         <thead><tr><th>Name</th><th>Contains</th><th class="num">Settings</th><th></th></tr></thead>
         <tbody>
           {#each presets as p (p.file)}
-            <tr class:bad={p.problem} class:fresh={p.file === saved?.file}>
+            <tr class={{ bad: p.problem, fresh: p.file === saved?.file }}>
               <td>
                 <span class="name">{#if p.problem}<span class="dot"></span>{/if}<b>{p.problem ? p.file : p.name}</b></span>
                 <div class="sub">{p.problem ? `Refused: ${p.problem} Nothing was changed.` : p.file}</div>
@@ -295,7 +298,7 @@
     {#snippet aside()}Pick a source per category{/snippet}
     <div class="mix">
       {#each categories as c (c.id)}
-        <div class="mixrow" class:keep={!picks[c.id]}>
+        <div class={["mixrow", { keep: !picks[c.id] }]}>
           <Icon name={categoryIcon(c.id)} size={20} />
           <div class="what"><b>{c.label}</b><span>{summary(c)}</span></div>
           <Select label={`${c.label} source`} options={sourcesFor(c)} bind:value={picks[c.id]} />
@@ -332,14 +335,13 @@
 </div>
 
 {#if mixReview}
-  {@const groups = mixReview.groups}
   <Dialog
     title="Apply this mix"
     lead={mixReview.done
       ? `${mixReview.done.changed} settings changed.`
       : groups
         ? mixChanges
-          ? `${mixChanges} settings change in ${groups.filter((g) => g.rows.length).length} of ${groups.length} categories. The other categories stay as they are.`
+          ? `${mixChanges} changes in ${groups.filter((g) => g.rows.length).length} of ${groups.length} categories. The other categories stay as they are.`
           : "Nothing to change: your game already matches this mix."
         : ""}
     onclose={() => (mixReview = null)}
@@ -373,14 +375,13 @@
 {/if}
 
 {#if review}
-  {@const rows = review.rows}
   <Dialog
     title={`Apply ${review.preset.name}`}
     lead={review.done
       ? `${review.done.changed} settings changed.`
       : rows
         ? rows.length
-          ? `${rows.length} settings change. The other ${Math.max(0, review.preset.fields - rows.length)} in this preset already match your game.`
+          ? `${rows.length} changes. The other ${Math.max(0, review.preset.fields - fieldsIn(rows))} settings in this preset already match your game.`
           : "Nothing to change: your game already matches this preset."
         : ""}
     onclose={() => (review = null)}

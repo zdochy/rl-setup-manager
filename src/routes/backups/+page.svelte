@@ -95,7 +95,7 @@
         <thead><tr><th>Taken</th><th class="num">Files</th><th class="num">Folder</th></tr></thead>
         <tbody>
           {#each list as b (b.id)}
-            <tr class:sel={b.id === selected}>
+            <tr class={{ sel: b.id === selected }}>
               <td>
                 <button class="pick" onclick={() => (selected = b.id)} aria-current={b.id === selected}>
                   {backupLabel(b.id)}
@@ -119,7 +119,7 @@
       {:else if rows.length === 0}
         <p class="dim">Your game already matches this backup. Nothing would change.</p>
       {:else}
-        <p class="lead">Restoring this backup changes {rows.length} settings:</p>
+        <p class="lead">Restoring this backup makes {rows.length} changes:</p>
         <DiffTable {rows} />
       {/if}
       <div class="restore">
@@ -135,7 +135,7 @@
 {#if confirming && chosen}
   <Dialog
     title={`Restore ${backupLabel(chosen.id)}`}
-    lead={done !== null ? `${done} files restored.` : `${chosen.files} files go back to how they were. ${rows?.length ?? 0} settings change.`}
+    lead={done !== null ? `${done} files restored.` : `${chosen.files} files go back to how they were. ${rows?.length ?? 0} changes.`}
     onclose={close}
     {busy}
   >

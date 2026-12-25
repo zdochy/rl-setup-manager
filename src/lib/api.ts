@@ -21,8 +21,15 @@ export type PresetInfo = {
   problem: string | null;
 };
 export type MixChoice = { category: string; preset: string | null };
-export type MixGroup = { category: string; preset: string; name: string; rows: DiffRow[] };
-export type DiffRow = { id: string; current: string; new: string };
+export type MixGroup = {
+  category: string;
+  preset: string;
+  name: string;
+  rows: DiffRow[];
+  saved: number | null;
+  older_than_game: boolean;
+};
+export type DiffRow = { id: string; label: string | null; current: string; new: string };
 export type SavedPreset = { file: string; path: string };
 export type ApplyReport = { changed: number; backup: string };
 export type BackupInfo = { id: string; files: number };
