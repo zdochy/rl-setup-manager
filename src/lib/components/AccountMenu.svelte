@@ -1,9 +1,14 @@
 <script lang="ts">
-  import { activityLabel } from "$lib/accounts";
+  import { accountName, activityLabel } from "$lib/accounts";
   import { accounts } from "$lib/app.svelte";
   import Icon from "./Icon.svelte";
 
   let root: HTMLElement | undefined = $state();
+  let draft = $state("");
+  // The field follows the chosen account (and what is saved for it).
+  $effect(() => {
+    draft = accounts.selected ? (accounts.names[accounts.selected] ?? "") : "";
+  });
 
   function outside(e: MouseEvent) {
     if (accounts.menuOpen && root && !root.contains(e.target as Node)) accounts.menuOpen = false;
@@ -43,8 +48,15 @@
           <span class="s">{a.usable ? (a.camera ?? "") : `Not usable: ${a.note}`}</span>
         </button>
       {/each}
+      {#if accounts.current}
+        <form class="name" onsubmit={(e) => (e.preventDefault(), accounts.rename(accounts.current!.account, draft))}>
+          <label for="acct-name">Name for the chosen account</label>
+          <input id="acct-name" bind:value={draft} maxlength="24" placeholder={accountName(accounts.list, accounts.current)} autocomplete="off" />
+          <button class="save" type="submit">Save name</button>
+        </form>
+      {/if}
       <p class="foot">
-        Pick the account you play on. Account names are not stored in the files, so the list shows when each was last used.
+        Pick the account you play on. The game files hold no account names, so the list shows when each was last used. Names you give stay on this PC.
       </p>
     </div>
   {/if}
@@ -138,6 +150,49 @@
   .opt.off .w,
   .opt.off .s {
     color: var(--text-faint);
+  }
+  .name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .name label {
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+    white-space: nowrap;
+  }
+  .name input {
+    flex: 1;
+    min-width: 0;
+    height: 28px;
+    padding: 0 10px;
+    font: inherit;
+    font-size: var(--fs-sm);
+    color: var(--text);
+    background: var(--panel-raised);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+  }
+  .name input:focus-visible,
+  .save:focus-visible {
+    outline: 1px solid var(--text-dim);
+    outline-offset: 2px;
+  }
+  .save {
+    height: 28px;
+    padding: 0 12px;
+    font: 600 var(--fs-xs) / 1 var(--font-display);
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-dim);
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius);
+    cursor: pointer;
+  }
+  .save:hover {
+    background: var(--panel-raised);
   }
   .foot {
     margin: 0;

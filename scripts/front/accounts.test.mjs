@@ -1,7 +1,7 @@
 // Checks the account helpers (src/lib/accounts.ts): the app never picks an account behind the player's back.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { accountName, activityLabel, byRecent, resolveChoice, usedMoreRecently } from "../../src/lib/accounts.ts";
+import { accountName, activityLabel, byRecent, cleanName, parseNames, resolveChoice, usedMoreRecently } from "../../src/lib/accounts.ts";
 
 const acc = (account, last_modified, usable = true, platform = "epic") => ({
   account, platform, usable, note: "", files: [], last_modified, camera: null,
@@ -50,4 +50,14 @@ test("activity reads like words and never throws", () => {
   assert.equal(activityLabel(at(2026, 11, 24, 22, 15), now), "Yesterday 22:15");
   assert.equal(activityLabel(at(2026, 11, 20, 20, 33), now), "20 Dec");
   assert.equal(activityLabel(null, now), "unknown");
+});
+
+test("a name is one short clean line; damaged saved names are dropped", () => {
+  assert.equal(cleanName("  Main \n account  "), "Main account");
+  assert.equal(cleanName("x".repeat(40)).length, 24);
+  assert.equal(cleanName("   "), "");
+  assert.deepEqual(parseNames(JSON.stringify({ a: " Main ", b: "", c: 5 })), { a: "Main" });
+  assert.deepEqual(parseNames("not json"), {});
+  assert.deepEqual(parseNames("[1,2]"), {});
+  assert.deepEqual(parseNames(null), {});
 });

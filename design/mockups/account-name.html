@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Account name</title><link rel="stylesheet" href="mockup.css">
+<style>
+  .strip { display: flex; align-items: center; gap: 24px; height: 48px; padding: 0 24px; border-bottom: 1px solid var(--line); }
+  .cases { display: grid; gap: 20px; }
+  .case { overflow: visible; }
+  .what { padding: 16px 24px; }
+  .acct { position: relative; }
+  .acct .btn { gap: 8px; }
+  .pop { position: absolute; right: 0; top: 36px; width: 440px; z-index: 3; background: var(--panel); border: 1px solid var(--line-strong); border-radius: var(--radius); box-shadow: var(--shadow-pop); }
+  .pop .opt { display: grid; grid-template-columns: 20px 1fr auto; column-gap: 8px; align-items: center; padding: 10px 12px; border-bottom: 1px solid var(--line-soft); font-size: var(--fs-xs); }
+  .pop .opt.on { background: var(--panel-raised); }
+  .pop .opt .t { color: var(--text); font-size: var(--fs-sm); font-weight: 500; }
+  .pop .opt .s { grid-column: 2; color: var(--text-dim); }
+  .pop .opt .w { color: var(--text-dim); text-align: right; }
+  .pop .opt.off .t, .pop .opt.off .w { color: var(--text-faint); }
+  .pop .foot { padding: 10px 12px; color: var(--text-dim); font-size: var(--fs-xs); }
+  .hint { color: var(--text-dim); font-size: var(--fs-xs); padding: 8px 24px; border-bottom: 1px solid var(--line-soft); }
+  .hint b { color: var(--text); font-weight: 500; }
+  .gate { padding: 40px 24px; max-width: 560px; }
+  .gate h2 { font: 600 var(--fs-lg) / 1.1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; margin-bottom: 8px; }
+  .name { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--line-soft); }
+  .name label { color: var(--text-dim); font-size: var(--fs-xs); white-space: nowrap; }
+  .name input { flex: 1; min-width: 0; height: 28px; padding: 0 10px; font: inherit; font-size: var(--fs-sm); color: var(--text); background: var(--panel-raised); border: 1px solid var(--line-strong); border-radius: var(--radius); }
+</style></head>
+<body data-page="home" data-title="Account name" data-game="closed" data-account="Main">
+  <div class="head"><div><div class="h1">Account name</div><p>A name you choose for an account, kept only on this PC. Without one, the list says "Epic account N".</p></div></div>
+  <div class="cases">
+    <section class="panel case" style="min-height:400px">
+      <div class="strip"><span class="status"><span class="dot"></span><b>Game closed</b><span>safe to apply</span></span><span class="spacer grow"></span>
+        <span class="acct"><button class="btn sm">Account <b>Main</b></button>
+          <div class="pop">
+            <div class="opt"><span></span><span class="t">Epic account 1</span><span class="w">Today 11:14</span><span class="s" style="grid-column:2/4">FOV 110, distance 300</span></div>
+            <div class="opt"><span></span><span class="t">Epic account 2</span><span class="w">20 Dec</span><span class="s" style="grid-column:2/4">FOV 110, distance default</span></div>
+            <div class="opt on"><span data-i="check" data-cls="sm"></span><span class="t">Main</span><span class="w">Today 11:24</span><span class="s" style="grid-column:2/4">FOV 110, distance default</span></div>
+            <div class="opt off"><span></span><span class="t">Epic account 4</span><span class="w">30 Aug</span><span class="s" style="grid-column:2/4">Not usable: older save format (33)</span></div>
+            <div class="name"><label>Name for the chosen account</label><input value="Main" aria-label="Account name"><button class="btn sm">Save name</button></div>
+            <div class="foot">Names stay on this PC. Backups and the account list use them. Leave it empty to go back to "Epic account N".</div>
+          </div></span></div>
+      <div class="what dim xs">Menu open. One field at the bottom renames the chosen account. The name replaces "Epic account N" everywhere (top bar, Home, Backups).</div>
+    </section>
+  </div>
+  <script src="shell.js"></script>
+</body>
+</html>

@@ -20,6 +20,26 @@ export function usedMoreRecently(list: AccountInfo[], selected: string | null): 
   return byRecent(list).filter((a) => a.account !== selected && (a.last_modified ?? 0) > mine);
 }
 
+/** A name the player gives an account: trimmed, one line, at most 24 characters. Empty means no name. */
+export function cleanName(raw: string): string {
+  // eslint-disable-next-line no-control-regex
+  return raw.replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 24).trim();
+}
+
+/** The saved names, read defensively: anything that is not an object of short strings is dropped. */
+export function parseNames(json: string | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  try {
+    const v: unknown = json ? JSON.parse(json) : null;
+    if (v && typeof v === "object" && !Array.isArray(v)) {
+      for (const [k, n] of Object.entries(v)) if (typeof n === "string" && cleanName(n)) out[k] = cleanName(n);
+    }
+  } catch {
+    // A damaged value: start without names.
+  }
+  return out;
+}
+
 /** "Account" names: the files hold no name, so a number per platform, in the order of the list. */
 export function accountName(list: AccountInfo[], a: AccountInfo): string {
   const same = list.filter((x) => x.platform === a.platform);
