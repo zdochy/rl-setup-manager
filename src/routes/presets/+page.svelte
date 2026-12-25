@@ -429,9 +429,15 @@
 <style>
   .split {
     display: grid;
-    grid-template-columns: 1fr 460px;
+    grid-template-columns: minmax(0, 1fr) 460px;
     gap: 20px;
     align-items: start;
+  }
+  /* Below this width the table would not fit beside the mix panel. */
+  @media (max-width: 1500px) {
+    .split {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
   .split :global(section) {
     overflow: hidden;

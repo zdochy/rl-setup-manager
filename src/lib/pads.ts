@@ -6,6 +6,11 @@ export type PadKey = "LT" | "RT" | "LB" | "RB" | "A" | "B" | "X" | "Y" | "LS" | 
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+/** "A / B / C" -> "A / B +1": the full list stays in the tooltip. */
+const brief = (s: string) => {
+  const parts = s.split(" / ");
+  return parts.length > 2 ? `${parts.slice(0, 2).join(" / ")} +${parts.length - 2}` : s;
+};
 const cut = (s: string, n: number) => (s.length > n ? s.slice(0, n - 1) + "…" : s);
 
 const BODY =
@@ -97,7 +102,7 @@ function leader(key: PadKey, action: string | undefined, names: Record<PadKey, s
   const pts = [...r.pts, [bend, last[1]], [knee, r.y], [end, r.y]].map((p) => p.join(",")).join(" ");
   const tx = right ? 448 : -28;
   const k = `<tspan class="key">${names[key]}</tspan>`;
-  const a = `<tspan class="act${action ? "" : " none"}"${right ? ' dx="10"' : ""}>${esc(cut(action ?? "Default", 22))}</tspan>`;
+  const a = `<tspan class="act${action ? "" : " none"}"${right ? ' dx="10"' : ""}>${esc(cut(brief(action ?? "Default"), 30))}</tspan>`;
   const label = right ? k + a : a + k.replace("<tspan ", '<tspan dx="10" ');
   const title = action ? `<title>${esc(action)}</title>` : "";
   return (
@@ -119,7 +124,7 @@ export function padSVG(layout: PadLayout, bindings: Partial<Record<PadKey, strin
     `<text class="glyph sm" x="124" y="14">${g.LT}</text><text class="glyph sm" x="296" y="14">${g.RT}</text>` +
     `<text class="glyph sm" x="110" y="31">${g.LB}</text><text class="glyph sm" x="310" y="31">${g.RB}</text>`;
   const leaders = (Object.keys(ROUTES) as PadKey[]).map((k) => leader(k, bindings[k], L.names)).join("");
-  return `<svg class="pad" viewBox="-220 -12 860 336" role="img" aria-label="Controller bindings">${shoulders}${shoulderText}<path class="body" d="${BODY}"/>${L.draw(c)}${leaders}</svg>`;
+  return `<svg class="pad" viewBox="-250 -12 920 336" role="img" aria-label="Controller bindings">${shoulders}${shoulderText}<path class="body" d="${BODY}"/>${L.draw(c)}${leaders}</svg>`;
 }
 
 /** Which drawing key a game pad key belongs to (`XboxTypeS_LeftShoulder` -> LB), or null. */
