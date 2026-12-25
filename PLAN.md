@@ -13,7 +13,7 @@ Status: `done` · `now` · `next` · `later`
 | 3 | Save-file reader/writer (camera, controls, bindings, video), tested on copies and live | done |
 | 3b | Tauri command layer (`src-tauri/src/api.rs`) + screens: My presets (save, preview, apply) and Backups (preview, restore) connected, tested in the real window | done |
 | 3c | Mix categories: categories, partial presets, preview_mix / apply_mix, binding diffs, audit | done |
-| 4 | Bindings screen (read only: controller drawings, 60 % keyboard, AZERTY switch) | checked live on account 4 (some fixes open) |
+| 4 | Bindings screen (read only: detailed pad drawings for 5 pads, 60 % keyboard, AZERTY switch) | done; pads approved as mockup v8, not yet reviewed by him in the app |
 | 5 | Pro presets screen: list, player page, copy camera to a preset (controller copy later) | checked live (.limbo, Copy camera, link confirm) |
 | 5b | Share codes (export, import as a preset file) | checked live (copy, check, save as preset) |
 | 5d | Account picker (choose the account, last use, refused account greyed), backups and presets tell their account, nicknames | picker done; nicknames and preset account: next |
