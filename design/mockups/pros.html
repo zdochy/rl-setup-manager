@@ -2,64 +2,44 @@
 <html lang="en">
 <head><meta charset="utf-8"><title>Pro presets</title><link rel="stylesheet" href="mockup.css">
 <style>
-  .featured { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 0; }
-  .featured > div { padding: 16px 20px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
-  .featured > div:last-child { border-right: 0; }
-  .player { display: flex; align-items: baseline; gap: 10px; }
-  .player b { font: 600 var(--fs-lg)/1 var(--font-display); letter-spacing: 0.04em; text-transform: uppercase; }
-  .mini { display: flex; gap: 18px; }
-  .mini div span { display: block; }
-  .mini .n { font: 600 var(--fs-lg)/1 var(--font-display); }
+  .table td, .table th { padding-left: 12px; padding-right: 12px; }
   .table td.p { font-weight: 600; }
   .src a { color: var(--text-dim); text-decoration: underline; text-decoration-color: var(--line-strong); }
+  .count-line { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--text-dim); font-size: var(--fs-xs); }
 </style></head>
 <body data-page="pro" data-title="Pro presets" data-game="closed">
   <div class="head">
-    <div><div class="h1">Pro presets</div><p>318 players listed on Liquipedia. Settings change often: check the date before you copy.</p></div>
-    <div class="row xs dim">Catalog updated 18 Dec 2026 <button class="btn sm">Check for update</button></div>
+    <div><div class="h1">Pro presets</div><p>3,040 players from Liquipedia. Settings change often: each row shows the date its camera was set.</p></div>
+    <div class="row xs dim">Catalog read 21 Dec 2026 <button class="btn sm">Check for update</button></div>
   </div>
 
-  <section class="panel">
-    <div class="ph"><span class="label featured-title">Featured</span><span class="xs faint">Picked by the maintainer</span></div>
-    <div class="featured">
-      <div>
-        <div class="player"><b>Kestrel</b><span class="dim">Team Halcyon · EU</span></div>
-        <div class="mini"><div><span class="xs dim">FOV</span><span class="n">110</span></div><div><span class="xs dim">Dist</span><span class="n">260</span></div><div><span class="xs dim">Height</span><span class="n">110</span></div><div><span class="xs dim">Angle</span><span class="n">-5.0</span></div><div><span class="xs dim">Stiff</span><span class="n">0.40</span></div></div>
-        <div class="xs dim">"Lower camera, faster swivel. Good for aerial play." · Camera, Controller</div>
-      </div>
-      <div>
-        <div class="player"><b>Vanta</b><span class="dim">NA</span></div>
-        <div class="mini"><div><span class="xs dim">FOV</span><span class="n">109</span></div><div><span class="xs dim">Dist</span><span class="n">270</span></div><div><span class="xs dim">Stiff</span><span class="n">0.55</span></div></div>
-        <div class="xs dim">Camera</div>
-      </div>
-      <div>
-        <div class="player"><b>Moro</b><span class="dim">SAM</span></div>
-        <div class="mini"><div><span class="xs dim">FOV</span><span class="n">110</span></div><div><span class="xs dim">Dist</span><span class="n">280</span></div><div><span class="xs dim">Stiff</span><span class="n">0.35</span></div></div>
-        <div class="xs dim">Camera, Keyboard</div>
-      </div>
-    </div>
-  </section>
-
   <div class="row">
-    <div class="input" style="width:260px" data-i="search" data-cls="sm">Player or team</div>
-    <div class="seg"><span class="on">All regions</span><span>EU</span><span>NA</span><span>SAM</span><span>OCE</span><span>MENA</span><span>APAC</span></div>
+    <div class="input" style="width:300px" data-i="search" data-cls="sm">Player or team</div>
+    <div class="seg"><span class="on">All inputs</span><span>Controller</span><span>Keyboard &amp; mouse</span></div>
+    <div class="seg"><span>Has deadzone</span></div>
     <span class="grow"></span>
-    <div class="seg"><span class="on">Controller</span><span>Keyboard</span></div>
+    <span class="xs dim">Sorted by name</span>
   </div>
 
   <section class="panel" style="overflow:hidden">
     <table class="table">
-      <thead><tr><th>Player</th><th>Team</th><th>Region</th><th class="num">FOV</th><th class="num">Distance</th><th class="num">Height</th><th class="num">Angle</th><th class="num">Stiffness</th><th class="num">Swivel</th><th class="num">Transition</th><th class="num">Checked</th><th></th></tr></thead>
+      <thead><tr><th>Player</th><th>Team</th><th>Plays on</th><th class="num">FOV</th><th class="num">Distance</th><th class="num">Height</th><th class="num">Angle</th><th class="num">Stiffness</th><th class="num">Swivel</th><th class="num">Transition</th><th class="num">Camera set</th></tr></thead>
       <tbody>
-        <tr><td class="p">Kestrel</td><td class="dim">Team Halcyon</td><td class="dim">EU</td><td class="num">110</td><td class="num">260</td><td class="num">110</td><td class="num">-5.0</td><td class="num">0.40</td><td class="num">5.00</td><td class="num">1.20</td><td class="num faint">Nov 2026</td><td><button class="btn sm">View</button></td></tr>
-        <tr class="sel"><td class="p">Vanta</td><td class="dim">Free agent</td><td class="dim">NA</td><td class="num">109</td><td class="num">270</td><td class="num">90</td><td class="num">-3.0</td><td class="num">0.55</td><td class="num">4.20</td><td class="num">1.00</td><td class="num faint">Dec 2026</td><td><button class="btn sm">View</button></td></tr>
-        <tr><td class="p">Moro</td><td class="dim">Pampa</td><td class="dim">SAM</td><td class="num">110</td><td class="num">280</td><td class="num">100</td><td class="num">-4.0</td><td class="num">0.35</td><td class="num">6.00</td><td class="num">1.30</td><td class="num faint">Oct 2026</td><td><button class="btn sm">View</button></td></tr>
-        <tr><td class="p">Juno</td><td class="dim">Northwind</td><td class="dim">EU</td><td class="num">108</td><td class="num">250</td><td class="num">100</td><td class="num">-3.0</td><td class="num">0.50</td><td class="num">4.50</td><td class="num">1.20</td><td class="num dim">Mar 2025 <span class="faint">· old</span></td><td><button class="btn sm">View</button></td></tr>
-        <tr><td class="p">Rook</td><td class="dim">Deepwater</td><td class="dim">OCE</td><td class="num">110</td><td class="num">270</td><td class="num">110</td><td class="num">-4.0</td><td class="num">0.45</td><td class="num">5.40</td><td class="num">1.10</td><td class="num faint">Dec 2026</td><td><button class="btn sm">View</button></td></tr>
+<tr class="sel"><td class="p">.limbo</td><td class="dim">Düsseldorf Gaming</td><td class="dim">PlayStation pad</td><td class="num">110</td><td class="num">270</td><td class="num">110</td><td class="num">-3</td><td class="num">0.45</td><td class="num">5.00</td><td class="num">1.40</td><td class="num dim">Nov 2021 <span class=faint>· old</span></td></tr>
+<tr><td class="p">0ver Zer0</td><td class="dim"><span class=faint>No team listed</span></td><td class="dim">Xbox pad</td><td class="num">110</td><td class="num">270</td><td class="num">90</td><td class="num">-4</td><td class="num">0.65</td><td class="num">7.50</td><td class="num">1.70</td><td class="num dim">Oct 2021 <span class=faint>· old</span></td></tr>
+<tr><td class="p">1zen</td><td class="dim"><span class=faint>No team listed</span></td><td class="dim">Keyboard &amp; mouse</td><td class="num">110</td><td class="num">280</td><td class="num">110</td><td class="num">-3</td><td class="num">0.30</td><td class="num">8.00</td><td class="num">1.20</td><td class="num dim">Apr 2023 <span class=faint>· old</span></td></tr>
+<tr><td class="p">.pyyros</td><td class="dim">Nichols College</td><td class="dim">PlayStation pad</td><td class="num">110</td><td class="num">270</td><td class="num">100</td><td class="num">-4</td><td class="num">0.50</td><td class="num">10.00</td><td class="num">1.20</td><td class="num dim">Dec 2023 <span class=faint>· old</span></td></tr>
+<tr><td class="p">Arxh</td><td class="dim">Cobalt Esports</td><td class="dim">Xbox pad</td><td class="num">106</td><td class="num">260</td><td class="num">110</td><td class="num">-4</td><td class="num">0.40</td><td class="num">5.50</td><td class="num">1.40</td><td class="num faint">Dec 2024</td></tr>
+<tr><td class="p">Aero</td><td class="dim">Aucune Chance</td><td class="dim">PlayStation pad</td><td class="num">110</td><td class="num">260</td><td class="num">90</td><td class="num">-4</td><td class="num">0.45</td><td class="num">7.00</td><td class="num">1.70</td><td class="num faint">Feb 2025</td></tr>
+<tr><td class="p">AlphaKep</td><td class="dim">Lil&#x27; Step Bros</td><td class="dim">PlayStation pad</td><td class="num">110</td><td class="num">270</td><td class="num">100</td><td class="num">-3</td><td class="num">0.35</td><td class="num">4.00</td><td class="num">1.00</td><td class="num faint">Feb 2025</td></tr>
+<tr><td class="p">Andy</td><td class="dim">Fortnite Flick</td><td class="dim">PlayStation pad</td><td class="num">110</td><td class="num">270</td><td class="num">100</td><td class="num">-4</td><td class="num">0.45</td><td class="num">5.00</td><td class="num">1.40</td><td class="num faint">Jan 2025</td></tr>
+<tr><td class="p">ColemanA</td><td class="dim">Prestige Royal</td><td class="dim"><span class="faint">Not listed</span></td><td class="num">110</td><td class="num">260</td><td class="num">110</td><td class="num">-1</td><td class="num">0.25</td><td class="num">6.60</td><td class="num">1.40</td><td class="num dim">Aug 2018 <span class=faint>· old</span></td></tr>
+<tr><td class="p">CloutCaptain</td><td class="dim">Next2Nu Esports</td><td class="dim"><span class="faint">Not listed</span></td><td class="num">110</td><td class="num">270</td><td class="num">100</td><td class="num">-3</td><td class="num">0.35</td><td class="num">8.00</td><td class="num">1.50</td><td class="num faint">Mar 2026</td></tr>
       </tbody>
     </table>
+    <div class="count-line"><span>Showing 1 to 10 of 3,040</span><span class="row" style="gap:8px"><button class="btn sm" disabled>Previous</button><button class="btn sm">Next 50</button></span></div>
   </section>
-  <div class="xs faint src">Player settings from <a>Liquipedia</a>, licensed CC BY-SA 3.0. Each value keeps its source page and the date it was read.</div>
+  <div class="xs faint src">Player settings from <a>Liquipedia</a>, licensed CC BY-SA 3.0. Each section keeps its date and source; each player keeps the page revision it was read from. Click a row to open the player.</div>
   <script src="shell.js"></script>
 </body>
 </html>
