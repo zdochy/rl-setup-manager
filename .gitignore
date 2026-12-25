@@ -23,7 +23,6 @@ npm-debug.log*
 .env
 .env.*
 !.env.example
-.claude/settings.local.json
 
 # Never commit game files or user backups
 *.upk
@@ -31,3 +30,8 @@ npm-debug.log*
 /backups/
 /scripts/out/
 /scripts/import-pros/.cache/
+
+# Working notes for the author, kept on this PC only
+CLAUDE.md
+HANDOFF.md
+.claude/
