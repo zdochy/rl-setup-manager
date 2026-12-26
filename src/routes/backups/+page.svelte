@@ -6,6 +6,7 @@
   import Button from "$lib/components/Button.svelte";
   import Dialog from "$lib/components/Dialog.svelte";
   import DiffTable from "$lib/components/DiffTable.svelte";
+  import KeyGuard from "$lib/components/KeyGuard.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
   import Panel from "$lib/components/Panel.svelte";
@@ -18,6 +19,7 @@
   let confirming = $state(false);
   let busy = $state(false);
   let done = $state<number | null>(null);
+  let ack = $state(false);
 
   const closed = $derived(game.state === "closed");
   const chosen = $derived(list?.find((b) => b.id === selected));
@@ -69,6 +71,7 @@
   function close() {
     confirming = false;
     done = null;
+    ack = false;
     if (selected) loadRows(selected);
   }
 
@@ -144,6 +147,7 @@
     {#if done !== null}
       <p class="dim">Your files from before the restore were backed up first.</p>
     {:else if rows?.length}
+      <KeyGuard {rows} whole bind:ack />
       <DiffTable {rows} />
     {/if}
     {#if rowsError}<p class="error">{rowsError}</p>{/if}
@@ -154,7 +158,7 @@
       {:else}
         <span class="note grow">{blocked || "A backup of the current files is taken first."}</span>
         <Button onclick={close}>Cancel</Button>
-        <Button variant="primary" disabled={!closed || busy} onclick={restore}>Restore this backup</Button>
+        <Button variant="primary" disabled={!closed || busy || !!rows?.length && !ack} onclick={restore}>Restore this backup</Button>
       {/if}
     {/snippet}
   </Dialog>

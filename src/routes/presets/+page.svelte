@@ -19,6 +19,7 @@
   import Select from "$lib/components/Select.svelte";
   import Dialog from "$lib/components/Dialog.svelte";
   import DiffTable from "$lib/components/DiffTable.svelte";
+  import KeyGuard, { keysAtRisk } from "$lib/components/KeyGuard.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
   import Panel from "$lib/components/Panel.svelte";
@@ -54,6 +55,7 @@
     done: { changed: number; backup: string } | null;
   };
   let review = $state<Review | null>(null);
+  let ack = $state(false);
 
   const account = $derived(accounts.selected);
   const closed = $derived(game.state === "closed");
@@ -117,6 +119,7 @@
   }
 
   async function openMix() {
+    ack = false;
     mixReview = { groups: null, error: null, busy: true, done: null };
     if (!closed) {
       mixReview.busy = false;
@@ -150,6 +153,7 @@
   const groups = $derived(mixReview?.groups ?? null);
   const rows = $derived(review?.rows ?? null);
   const fieldsIn = (list: DiffRow[]) => new Set(list.map((r) => r.id)).size;
+  const mixRows = $derived(mixReview?.groups?.flatMap((g) => g.rows) ?? []);
   const mixChanges = $derived(mixReview?.groups?.reduce((n, g) => n + g.rows.length, 0) ?? 0);
   $effect(() => {
     // Re-read when the account changes or the game closes.
@@ -180,6 +184,7 @@
   }
 
   async function open(preset: PresetInfo) {
+    ack = false;
     review = { preset, rows: null, error: null, busy: true, done: null };
     if (!closed) {
       review.busy = false;
@@ -360,6 +365,7 @@
     {#if mixReview.done}
       <p class="done">A backup was taken first. Undo it from Backups.</p>
     {:else if groups && mixChanges}
+      <KeyGuard rows={mixRows} bind:ack />
       <MixDiff {groups} {categories} />
     {:else if mixReview.busy && !groups}
       <p class="faint">Reading your files</p>
@@ -376,7 +382,7 @@
           {#if !closed || !account}<span class="dot {game.state}"></span>{blockedText}{:else}A backup is taken first. Undo it from Backups.{/if}
         </span>
         <Button onclick={() => (mixReview = null)}>Cancel</Button>
-        <Button variant="primary" disabled={!closed || !account || !mixChanges || mixReview!.busy} onclick={applyMix}>
+        <Button variant="primary" disabled={!closed || !account || !mixChanges || mixReview!.busy || (keysAtRisk(mixRows).length > 0 && !ack)} onclick={applyMix}>
           Apply {mixChanges} changes
         </Button>
       {/if}
@@ -400,6 +406,7 @@
     {#if review.done}
       <p class="done">A backup was taken first. Undo it from Backups.</p>
     {:else if rows && rows.length}
+      <KeyGuard {rows} bind:ack />
       <DiffTable {rows} />
     {:else if review.busy && !rows}
       <p class="faint">Reading your files</p>
@@ -418,7 +425,7 @@
         <Button onclick={() => (review = null)}>Cancel</Button>
         <Button
           variant="primary"
-          disabled={!closed || !account || !rows?.length || review!.busy}
+          disabled={!closed || !account || !rows?.length || review!.busy || (keysAtRisk(rows).length > 0 && !ack)}
           onclick={apply}>Apply {rows?.length ?? 0} changes</Button
         >
       {/if}
