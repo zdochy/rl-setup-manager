@@ -116,6 +116,8 @@ fn has_deadzone(p: &Player) -> bool {
 #[derive(Debug, Serialize)]
 pub struct ProRow {
     pub id: String,
+    /// Unique per player (the wiki page title): several players share a nickname.
+    pub key: String,
     pub team: Option<String>,
     pub input: Option<&'static str>,
     pub camera: Camera2,
@@ -193,6 +195,7 @@ pub fn list(
         .take(limit)
         .map(|p| ProRow {
             id: p.id.clone(),
+            key: p.page.title.clone(),
             team: p.team.clone(),
             input: input_of(p),
             camera: camera2(&p.camera.values),
@@ -255,10 +258,12 @@ const ACTIONS: [(&str, &str); 10] = [
     ("device", ""),
 ];
 
+/// By the wiki page title first (unique), then by nickname (the first player with it).
 fn find(id: &str) -> Result<&'static Player, String> {
-    catalog()?
-        .iter()
-        .find(|p| p.id == id)
+    let all = catalog()?;
+    all.iter()
+        .find(|p| p.page.title == id)
+        .or_else(|| all.iter().find(|p| p.id == id))
         .ok_or_else(|| "this player is not in the catalog".to_string())
 }
 
@@ -592,5 +597,17 @@ mod tests {
             .find(|p| p.camera.values.stiffness.is_none())
             .unwrap();
         assert!(camera_edits(&partial.id).unwrap().len() < 7);
+    }
+
+    #[test]
+    fn players_sharing_a_nickname_are_told_apart() {
+        let all = catalog().unwrap();
+        let mut keys: Vec<&str> = all.iter().map(|p| p.page.title.as_str()).collect();
+        keys.sort_unstable();
+        keys.dedup();
+        assert_eq!(keys.len(), all.len(), "page titles must be unique");
+        for p in all.iter().filter(|p| p.id == "Ghost") {
+            assert_eq!(find(&p.page.title).unwrap().page.title, p.page.title);
+        }
     }
 }

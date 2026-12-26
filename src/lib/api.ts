@@ -60,6 +60,7 @@ export type ProCamera = {
 export type ProInput = "playstation" | "xbox" | "keyboard" | null;
 export type ProRow = {
   id: string;
+  key: string;
   team: string | null;
   input: ProInput;
   camera: ProCamera;

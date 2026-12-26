@@ -100,8 +100,8 @@
           </tr>
         </thead>
         <tbody>
-          {#each page.rows as r (r.id)}
-            <tr tabindex="0" onclick={() => (selected = r.id)} onkeydown={(e) => e.key === "Enter" && (selected = r.id)}>
+          {#each page.rows as r (r.key)}
+            <tr tabindex="0" onclick={() => (selected = r.key)} onkeydown={(e) => e.key === "Enter" && (selected = r.key)}>
               <td class="p">{r.id}</td>
               <td class={r.team ? "dim" : "faint"}>{r.team ?? "No team listed"}</td>
               <td class={r.input ? "dim" : "faint"}>{proInput(r.input)}</td>
