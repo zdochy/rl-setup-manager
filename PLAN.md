@@ -4,22 +4,23 @@ Status: `done` · `now` · `next` · `later`
 
 | Phase | Content | Status |
 |---|---|---|
-| 1a | Skeleton: Tauri + SvelteKit, .gitignore, memory files, CI build, Dependabot | done |
+| 1a | Skeleton: Tauri + SvelteKit, .gitignore, CI build, Dependabot | done |
 | 1b | DESIGN.md, tokens, mockups (8 screens + controller sheet). v3 approved | done |
 | 1c | App shell: theme tokens, base components, navigation, all screens as routes | done |
 | 1d | Liquipedia import script + first full run (3040 players) | done |
-| 0 | On Matthias's PC, game closed: full backup of settings files, map every setting | done (open items in docs/settings-map.md) |
+| 0 | On a real PC, game closed: full backup of settings files, map every setting | done (open items in docs/settings-map.md) |
 | 2 | Video + keyboard/mouse: no ini files needed, it is all in the save file (phase 3) | merged into 3 |
 | 3 | Save-file reader/writer (camera, controls, bindings, video), tested on copies and live | done |
 | 3b | Tauri command layer (`src-tauri/src/api.rs`) + screens: My presets (save, preview, apply) and Backups (preview, restore) connected, tested in the real window | done |
 | 3c | Mix categories: categories, partial presets, preview_mix / apply_mix, binding diffs, audit | done |
-| 4 | Bindings screen (read only: detailed pad drawings for 5 pads, 60 % keyboard, AZERTY switch) | done; pads approved as mockup v8, not yet reviewed by him in the app |
+| 4 | Bindings screen (read only: detailed pad drawings for 5 pads, 60 % keyboard, AZERTY switch) | done |
 | 5 | Pro presets screen: list, player page, copy camera to a preset (controller copy later) | checked live (.limbo, Copy camera, link confirm) |
 | 5b | Share codes (export, import as a preset file) | checked live (copy, check, save as preset) |
-| 5d | Account picker (choose the account, last use, refused account greyed), backups and presets tell their account, nicknames | picker done; nicknames and preset account: next |
+| 5d | Account picker (choose the account, last use, refused account greyed), account names, presets and backups tell their account | done |
 | 5c | Featured: a curated list from the GitHub catalog (page kept, hidden in the sidebar) | later: curated list |
 | 6 | Bug hunt: damaged files, trapped codes, locked/read-only files, two accounts, long paths (tests in `api.rs`) | done (real full disk and OneDrive lock not tested live) |
-| 7 | Release (signed build from Actions, real screenshots). README written | later |
+| 6b | Warning before keys the player set are replaced; players sharing a nickname told apart | done |
+| 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | now |
 
 ## Decisions
 - Front: SvelteKit (static SPA) + Svelte 5 — light, compiles away, good Tauri support.
