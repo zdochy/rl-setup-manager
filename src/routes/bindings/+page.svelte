@@ -308,7 +308,7 @@
   .extra .note {
     padding: 8px 0 0;
   }
-  .skins {
+  .tabs.skins {
     display: flex;
     width: fit-content;
     margin: 0 auto 16px;
