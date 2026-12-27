@@ -1,6 +1,6 @@
 [package]
 name = "rl-setup-manager"
-version = "0.1.0"
+version = "1.0.0"
 description = "Save and apply your settings for Rocket League in one click."
 authors = ["zdochy"]
 license = "GPL-3.0-only"
