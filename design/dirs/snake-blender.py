@@ -3,7 +3,7 @@
 import bpy, bmesh, math, sys
 from mathutils import Vector, Matrix
 
-OUT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "C:/Users/matth/Documents/Code/rl-setup-manager/design/snake/onyx.png"
+OUT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "snake.png"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
