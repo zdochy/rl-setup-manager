@@ -92,10 +92,10 @@ const answers = {
     preset("Low graphics", { video: 4 }),
   ],
   backups: [3, 27, 52, 124].map((h) => ({ id: stamp(h), files: 2, accounts: ["sample-1"] })),
-  preview_restore: [
+  preview_restore: { files: 2, live: "readable", identical: false, rows: [
     { id: `${CAM}/Camera/FOV`, label: null, current: "110", new: "108" },
     { id: `${CAM}/Camera/Stiffness`, label: null, current: "0.45", new: "0.4" },
-  ],
+  ] },
   preview_preset: [
     { id: `${CAM}/Camera/Height`, label: null, current: "100", new: "110" },
     { id: `${CAM}/Camera/Pitch`, label: null, current: "-4", new: "-3" },
@@ -144,6 +144,7 @@ await shot("apply", "/presets", () => page.getByRole("button", { name: "Preview 
 await shot("pros", "/pros", () => page.getByPlaceholder("Player or team").fill("Vitality"));
 await shot("bindings-controller", "/bindings");
 await shot("bindings-keyboard", "/bindings", () => page.getByRole("tab", { name: /keyboard/i }).click());
+await shot("share", "/share");
 await shot("backups", "/backups");
 await browser.close();
 server.close();
