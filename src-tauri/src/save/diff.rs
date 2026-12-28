@@ -42,6 +42,20 @@ pub fn humanize(s: &str) -> String {
     }
 }
 
+/// What a binding does, in the words of the game's menu where its file uses another name.
+pub fn action_name(action: &str) -> String {
+    match action {
+        "Handbrake" => "Powerslide".into(),
+        "SecondaryCamera" => "Ball cam".into(),
+        "RearCamera" => "Rear view".into(),
+        "RollLeft" => "Air roll left".into(),
+        "RollRight" => "Air roll right".into(),
+        "ToggleRoll" => "Air roll".into(),
+        "ToggleScoreView" => "Scoreboard".into(),
+        _ => humanize(action),
+    }
+}
+
 pub fn key_text(b: &Binding) -> String {
     // A key set to "None" is a button the player unbound on purpose.
     if b.key == "None" {
@@ -104,7 +118,7 @@ fn bindings_changes(now: &[Binding], then: &[Binding]) -> Vec<Change> {
             continue;
         }
         out.push(Change {
-            label: Some(humanize(action)),
+            label: Some(action_name(action)),
             current: join(&a.iter().map(key_text).collect::<Vec<_>>()),
             new: join(&b.iter().map(key_text).collect::<Vec<_>>()),
         });
@@ -348,6 +362,8 @@ mod tests {
     #[test]
     fn names_read_like_words() {
         assert_eq!(humanize("SteerLeft"), "Steer left");
+        assert_eq!(action_name("SteerLeft"), "Steer left");
+        assert_eq!(action_name("Handbrake"), "Powerslide");
         assert_eq!(humanize("XboxTypeS_RightShoulder"), "Right shoulder");
         assert_eq!(humanize("Q"), "Q");
         assert_eq!(humanize("LeftMouseButton"), "Left mouse button");

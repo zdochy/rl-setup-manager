@@ -17,7 +17,7 @@ setup software a pro would trust, not a toy. One small gold accent is the only c
 | `--line-strong` | `#3A4145` | Focused or selected borders |
 | `--text` | `#E8EAEA` | Main text, values |
 | `--text-dim` | `#9AA1A3` | Labels, secondary text |
-| `--text-faint` | `#7A8386` | Hints, units, disabled |
+| `--text-faint` | `#858E91` | Hints, units, disabled |
 | `--accent` | `#F0B429` | Gold. Primary button, focus ring, values that will change. Nothing else. |
 | `--ok` | `#3FB07F` | Game closed, file verified, apply done |
 | `--danger` | `#E5534B` | Game running, failed check, destructive actions |
@@ -48,7 +48,7 @@ Dosage: the UI is grayscale. The accent appears on the primary button (one per s
 - **Controller drawing**: our own detailed SVG artwork in `static/pads/` (448 x 356, never scaled unevenly), each pad in its own colours (the only place colours are not tokens). Leader lines and labels are drawn over it by `src/lib/pads.ts`; a bound button gets an accent ring. Back paddles are drawn but have no binding.
   Layouts: Xbox, PlayStation, Switch (same silhouette, our own button glyphs, no brand marks).
   Leader lines 1 px `--line-strong`, horizontal with at most one bend, never crossing. Label = action, then key in `--text-faint`.
-- **Keyboard drawing**: 60 % layout + mouse, keycaps 40 px, bound keys show the action under the legend; unbound keys faint.
+- **Keyboard drawing**: 60 % layout + mouse, keys 40 px wide and 52 px tall. Bound keys show a short name on one or two lines (`SHORT` in `src/lib/pads.ts`), `+1` when a key does more; the full names are listed under the drawing. Unbound keys faint.
   QWERTY / AZERTY switch.
 
 ## Motion

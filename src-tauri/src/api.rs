@@ -546,7 +546,7 @@ fn bind_rows(open: &guard::OpenGroup, class: &str, name: &str) -> Result<Vec<Bin
         .map(|b| BindRow {
             action: b.action.clone(),
             key: b.key.clone(),
-            action_label: diff::humanize(&b.action),
+            action_label: diff::action_name(&b.action),
             key_label: diff::key_text(b),
         })
         .collect())
