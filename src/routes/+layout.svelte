@@ -6,6 +6,7 @@
   import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { titleFor } from "$lib/nav";
+  import SnakePiece from "$lib/components/SnakePiece.svelte";
   import Sidebar from "$lib/components/Sidebar.svelte";
   import TopBar from "$lib/components/TopBar.svelte";
   import AccountGate from "$lib/components/AccountGate.svelte";
@@ -34,6 +35,7 @@
     {:else}
       <AccountHint />
       {@render children()}
+      {#if page.url.pathname !== "/"}<div class="tail"><SnakePiece x={1520} y={110} w={560} h={96} zoom={0.62} fade="top" /></div>{/if}
     {/if}
   </main>
 </div>
@@ -57,6 +59,13 @@
   }
   .brand img {
     display: block;
+  }
+  .tail {
+    display: flex;
+    justify-content: flex-end;
+    margin: auto -28px -24px 0;
+    overflow: hidden;
+    opacity: 0.5;
   }
   main {
     position: relative;
