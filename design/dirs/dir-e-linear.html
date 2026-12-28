@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>E - Linear-like</title><style>
+*{box-sizing:border-box;margin:0}body{width:1280px;height:800px;overflow:hidden;background:#111214;color:#ececec;font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}.dim{color:#8a8d91}.b{display:inline-block;padding:7px 16px;border-radius:8px;border:1px solid #2a2c30}.b.p{background:#ececec;color:#111214;border-color:#ececec;font-weight:600}
+
+.app{display:grid;grid-template-columns:220px 1fr;height:800px}.side{padding:20px 12px;border-right:1px solid #1d1f22}.side b{display:block;padding:0 10px 20px;font-weight:600}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:#8a8d91}nav a.on{background:#1b1d20;color:#ececec}
+main{padding:56px 72px}h1{font-size:20px;font-weight:600}.sub{margin:4px 0 40px}
+.c{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #1d1f22;max-width:520px}.c b{font-weight:500}
+.m{display:flex;justify-content:space-between;padding:14px 0;border-bottom:1px solid #1d1f22;max-width:520px}.gap{height:40px}.acts{margin-top:40px;display:flex;gap:8px}
+</style></head><body><div class="app"><div class="side"><b>RL Setup Manager</b><nav id="nav"></nav></div><main><h1>Current setup</h1><p class="sub dim">Camera and controls in your game right now.</p><div id="cam"></div><div class="gap"></div><div id="more"></div><div class="acts"><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></main></div>
+<script src="lite.js"></script><script>
+const $=i=>document.getElementById(i);
+$("nav")&&($("nav").innerHTML=L.nav.map((n,i)=>'<a class="'+(i?"":"on")+'">'+n+'</a>').join(""));
+$("cam")&&($("cam").innerHTML=L.cam.map(([l,v])=>'<div class="c"><span class="dim">'+l+'</span><b>'+v+'</b></div>').join(""));
+$("more")&&($("more").innerHTML=L.more.map(([l,v])=>'<div class="m"><span>'+l+'</span><span class="dim">'+v+'</span></div>').join(""));
+</script></body></html>
