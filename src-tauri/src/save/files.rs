@@ -101,11 +101,16 @@ fn io_err(e: &std::io::Error) -> SaveError {
     SaveError::Io(e.to_string())
 }
 
+/// Where a platform keeps the save files, under the game's `TAGame` folder.
+pub fn save_dir(tagame: &Path, platform: Platform) -> PathBuf {
+    tagame.join(platform.folder()).join(GROUP_DIR)
+}
+
 /// Lists the account groups under the game's `TAGame` folder. Only reads directory names.
 pub fn list_groups(tagame: &Path) -> Result<Vec<Group>, SaveError> {
     let mut groups: Vec<Group> = Vec::new();
     for platform in [Platform::Epic, Platform::Steam] {
-        let dir = tagame.join(platform.folder()).join(GROUP_DIR);
+        let dir = save_dir(tagame, platform);
         let entries = match fs::read_dir(&dir) {
             Ok(e) => e,
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,

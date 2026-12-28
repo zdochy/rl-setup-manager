@@ -16,6 +16,7 @@ use crate::save::guard::{self, OpenGroup};
 use crate::save::preset;
 use crate::save::settings::{self, Field};
 use crate::save::share;
+#[cfg(test)]
 use crate::save::{crypto, format};
 use serde::{Deserialize, Serialize};
 use std::fs;
@@ -25,6 +26,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 
 const MAX_PRESET_BYTES: u64 = 2 * 1024 * 1024;
 const PRESET_SUFFIX: &str = ".preset.json";
+/// In each backup folder: which platform its files came from ("epic" or "steam").
+const PLATFORM_NOTE: &str = "platform.txt";
 
 /// Where things are. `tagame` is `Documents\My Games\Rocket League\TAGame`, `data` is
 /// `Documents\RL Setup Manager` (presets and backups live there, outside the game folder).
@@ -115,6 +118,12 @@ fn platform_name(p: Platform) -> &'static str {
         Platform::Epic => "epic",
         Platform::Steam => "steam",
     }
+}
+
+fn platform_from_name(name: &str) -> Option<Platform> {
+    [Platform::Epic, Platform::Steam]
+        .into_iter()
+        .find(|p| platform_name(*p) == name)
 }
 
 fn find_group(env: &Env, account: &str) -> Result<Group, String> {
@@ -757,15 +766,33 @@ fn fresh_backup_id(env: &Env) -> String {
 /// Applies a preset to the account: every file of the group, backup first.
 pub fn apply(env: &Env, account: &str, file: &str, status: Status) -> Result<ApplyReport, String> {
     let p = read_preset(env, file)?;
-    let (_, open) = open(env, account, status)?;
+    let (group, open) = open(env, account, status)?;
     let (edits, _) = changes(&open, &p)?;
-    write_edits(env, &open, &edits, status)
+    write_edits(env, group.platform, &open, &edits, status)
+}
+
+/// Commits a plan with a fresh backup, and notes which platform the backed-up files belong to.
+/// Returns the backup's id.
+fn commit(
+    env: &Env,
+    platform: Platform,
+    plan: &[guard::Planned],
+    status: Status,
+) -> Result<String, String> {
+    let id = fresh_backup_id(env);
+    let dir = env.backups().join(&id);
+    guard::commit(plan, &dir, status).map_err(err)?;
+    // The files are written and verified: a note that fails must not turn that into an error.
+    // Without it a restore still works, unless both platforms have this account.
+    let _ = fs::write(dir.join(PLATFORM_NOTE), platform_name(platform));
+    Ok(id)
 }
 
 /// One backup, one write of every file (oldest first), read-back, auto-restore: see `guard`.
 /// No backup and no write when there is nothing to change.
 fn write_edits(
     env: &Env,
+    platform: Platform,
     open: &OpenGroup,
     edits: &Edits,
     status: Status,
@@ -777,8 +804,7 @@ fn write_edits(
         });
     }
     let plan = open.plan(edits).map_err(err)?;
-    let backup = fresh_backup_id(env);
-    guard::commit(&plan, &env.backups().join(&backup), status).map_err(err)?;
+    let backup = commit(env, platform, &plan, status)?;
     Ok(ApplyReport {
         changed: edits.len(),
         backup,
@@ -889,9 +915,9 @@ pub fn apply_mix(
     choices: &[MixChoice],
     status: Status,
 ) -> Result<ApplyReport, String> {
-    let (_, open) = open(env, account, status)?;
+    let (group, open) = open(env, account, status)?;
     let (edits, _) = mix(env, &open, choices)?;
-    write_edits(env, &open, &edits, status)
+    write_edits(env, group.platform, &open, &edits, status)
 }
 
 // ---------------------------------------------------------------- backups
@@ -946,75 +972,128 @@ pub fn backups(env: &Env) -> Result<Vec<BackupInfo>, String> {
     Ok(out)
 }
 
-/// The files of a backup paired with the live files they would replace.
-fn restore_items(env: &Env, id: &str) -> Result<Vec<(PathBuf, Vec<u8>)>, String> {
+/// The platform a backup goes back to: the one noted with it, else the only one possible.
+fn backup_platform(env: &Env, dir: &Path, groups: &[Group]) -> Result<Platform, String> {
+    if let Some(p) = fs::read_to_string(dir.join(PLATFORM_NOTE))
+        .ok()
+        .and_then(|t| platform_from_name(t.trim()))
+    {
+        return Ok(p);
+    }
+    match groups {
+        [g] => return Ok(g.platform),
+        [] => {}
+        _ => {
+            return Err("this account exists on Steam and Epic, and this backup does not say which one it is from; nothing was changed".into());
+        }
+    }
+    // No file of the account is left: only sure when one platform is installed.
+    let installed: Vec<Platform> = [Platform::Epic, Platform::Steam]
+        .into_iter()
+        .filter(|p| files::save_dir(&env.tagame, *p).is_dir())
+        .collect();
+    match installed[..] {
+        [p] => Ok(p),
+        _ => Err("can't tell which game folder this backup belongs to; nothing was changed".into()),
+    }
+}
+
+/// Reads and checks a backup against the files it would replace. Writes nothing.
+fn plan_restore(
+    env: &Env,
+    id: &str,
+    status: Status,
+) -> Result<(Platform, guard::RestorePlan), String> {
     if !valid_backup_id(id) {
         return Err("not a valid backup id".into());
     }
+    guard::require_closed(status()).map_err(err)?;
     let dir = env.backups().join(id);
-    let live: Vec<PathBuf> = files::list_groups(&env.tagame)
-        .map_err(err)?
-        .into_iter()
-        .flat_map(|g| g.files.into_iter().map(|f| f.path))
-        .collect();
-    let mut items = Vec::new();
-    for entry in fs::read_dir(&dir).map_err(err)?.filter_map(Result::ok) {
+    let mut saves = Vec::new();
+    let mut owner: Option<String> = None;
+    for entry in fs::read_dir(&dir).map_err(err)? {
+        let entry = entry.map_err(err)?;
         let name = entry.file_name().to_string_lossy().into_owned();
         let Some(original) = name.strip_suffix(".bak") else {
             continue;
         };
-        let Some(target) = live
-            .iter()
-            .find(|p| p.file_name().is_some_and(|n| n == original))
-        else {
-            return Err(format!(
-                "the file {original} is not in the game folder any more"
-            ));
-        };
-        let bytes = fs::read(entry.path()).map_err(err)?;
-        items.push((target.clone(), bytes));
+        let (account, _) = files::parse_file_name(original)
+            .ok_or("this backup holds a file that is not a save; nothing was changed")?;
+        if owner.get_or_insert_with(|| account.clone()) != &account {
+            return Err("this backup mixes several accounts; nothing was changed".into());
+        }
+        saves.push((original.to_string(), fs::read(entry.path()).map_err(err)?));
     }
-    if items.is_empty() {
-        return Err("this backup holds no save file".into());
+    let owner = owner.ok_or("this backup holds no save file")?;
+    let mut groups = files::list_groups(&env.tagame).map_err(err)?;
+    groups.retain(|g| g.account == owner);
+    let platform = backup_platform(env, &dir, &groups)?;
+    let live = groups.iter().find(|g| g.platform == platform);
+    let folder = files::save_dir(&env.tagame, platform);
+    if !folder.is_dir() {
+        return Err(
+            "the game's save folder is missing: start the game once, close it, then try again"
+                .into(),
+        );
     }
-    Ok(items)
+    let saves: Vec<(PathBuf, Vec<u8>)> = saves
+        .into_iter()
+        .map(|(name, bytes)| (folder.join(name), bytes))
+        .collect();
+    let plan = guard::plan_restore(&saves, live).map_err(err)?;
+    Ok((platform, plan))
 }
 
-/// What restoring a backup would change, compared with the newest backed-up file
-/// against the live file it replaces. Writes nothing; needs the game closed.
-pub fn preview_restore(env: &Env, id: &str, status: Status) -> Result<Vec<DiffRow>, String> {
-    guard::require_closed(status()).map_err(err)?;
-    let items = restore_items(env, id)?;
-    let plan = guard::plan_restore(&items).map_err(err)?;
-    // `plan_restore` sorts oldest first: the last one is the newest save.
-    let newest = plan.last().ok_or("this backup holds no save file")?;
-    let live = format::parse(&crypto::unseal(&newest.old).map_err(err)?).map_err(err)?;
-    let back = format::parse(&crypto::unseal(&newest.new).map_err(err)?).map_err(err)?;
+#[derive(Debug, Serialize, PartialEq, Eq)]
+pub struct RestorePreview {
+    /// The managed settings that change. A restore puts whole files back, so an empty list does
+    /// not mean that nothing changes: see `identical`.
+    pub rows: Vec<DiffRow>,
+    /// How many files are written.
+    pub files: usize,
+    pub live: guard::LiveFiles,
+    /// The game files already are, byte for byte, what the backup holds.
+    pub identical: bool,
+}
+
+/// What restoring a backup would change, compared with the save in use now.
+/// Writes nothing; needs the game closed.
+pub fn preview_restore(env: &Env, id: &str, status: Status) -> Result<RestorePreview, String> {
+    let (_, plan) = plan_restore(env, id, status)?;
     let mut rows = Vec::new();
-    for f in settings::FIELDS.iter() {
-        let (now, then) = (
-            settings::read(&live, f).map_err(err)?,
-            settings::read(&back, f).map_err(err)?,
-        );
-        if now != then {
-            rows.extend(diff_rows(f, &now, &then));
+    if let Some(live) = &plan.now {
+        for f in settings::FIELDS.iter() {
+            let now = settings::read(live, f).map_err(err)?;
+            let then = settings::read(&plan.back, f).map_err(err)?;
+            if now != then {
+                rows.extend(diff_rows(f, &now, &then));
+            }
         }
     }
-    Ok(rows)
+    Ok(RestorePreview {
+        rows,
+        files: plan.files.len(),
+        live: plan.live,
+        identical: plan.is_identical(),
+    })
 }
 
-/// Puts a backup back (after making a new backup of what is there now).
+/// Puts a backup back (after making a new backup of what is there now). Returns the number of
+/// files written: 0 when they already are what the backup holds.
 pub fn restore(env: &Env, id: &str, status: Status) -> Result<usize, String> {
-    let items = restore_items(env, id)?;
-    let plan = guard::plan_restore(&items).map_err(err)?;
-    guard::commit(&plan, &env.backups().join(fresh_backup_id(env)), status).map_err(err)?;
-    Ok(plan.len())
+    let (platform, plan) = plan_restore(env, id, status)?;
+    if plan.is_identical() {
+        return Ok(0);
+    }
+    commit(env, platform, &plan.files, status)?;
+    Ok(plan.files.len())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::save::format::Value;
+    use crate::save::format::{Value, fixtures::prop};
+    use crate::save::guard::LiveFiles;
     use crate::save::settings::{CAMERA, VIDEO, find_field};
     use crate::save::testkit::*;
     use std::sync::atomic::{AtomicU32, Ordering};
@@ -1116,9 +1195,102 @@ mod tests {
             assert!(current(&fx.env, &fx.account, &st).is_err());
             assert!(preview(&fx.env, &fx.account, "p.preset.json", &st).is_err());
             assert!(apply(&fx.env, &fx.account, "p.preset.json", &st).is_err());
-            assert!(restore(&fx.env, "20260101-000000", &st).is_err());
         }
         assert_eq!(fov(&fx.env, &fx.account), "(default)");
+    }
+
+    #[test]
+    fn restore_and_its_preview_refuse_a_running_or_unknown_game() {
+        let fx = fixture();
+        fov_preset(&fx.env, "wide", 100.0);
+        // A backup that really exists: the refusal must come from the game, not from the id.
+        let id = apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED)
+            .unwrap()
+            .backup;
+        let before = (snapshot(&fx.dir.0), snapshot(&fx.env.data));
+        for s in [GameStatus::Running, GameStatus::Unknown] {
+            let st = move || s;
+            let closed = err(SaveError::GameNotClosed);
+            assert_eq!(restore(&fx.env, &id, &st).unwrap_err(), closed);
+            assert_eq!(preview_restore(&fx.env, &id, &st).unwrap_err(), closed);
+        }
+        assert_eq!((snapshot(&fx.dir.0), snapshot(&fx.env.data)), before);
+    }
+
+    /// Replaces the two save files of the fixture with ones that hold unmanaged data.
+    fn fill_with_rich_saves(fx: &Fixture) {
+        fs::write(fx.dir.saves().join("acc.save"), file_of(&rich_tree(2))).unwrap();
+        fs::write(fx.dir.saves().join("acc_2.save"), file_of(&rich_tree(1))).unwrap();
+    }
+
+    fn tree_at(path: &Path) -> format::SaveTree {
+        format::parse(&crypto::unseal(&fs::read(path).unwrap()).unwrap()).unwrap()
+    }
+
+    #[test]
+    fn apply_changes_nothing_outside_the_managed_fields() {
+        let fx = fixture();
+        fill_with_rich_saves(&fx);
+        // Every managed field gets a value that is not the default.
+        let mut wanted = good_tree(1);
+        for f in settings::FIELDS.iter() {
+            let v = match f.kind {
+                settings::Kind::Float(lo, hi) => Value::float(lo + (hi - lo) * 0.37),
+                settings::Kind::Int(lo, hi) => Value::Int(lo + (hi - lo) / 3),
+                settings::Kind::Bool => Value::Bool(f.default_value() != Some(Value::Bool(true))),
+                settings::Kind::Resolution => Value::Str("1920x1080".into()),
+                settings::Kind::Enum(e) => Value::Byte {
+                    enum_name: e.into(),
+                    value: format::ByteValue::Name("Some_Choice".into()),
+                },
+                settings::Kind::Bindings => {
+                    settings::encode_bindings(&[binding("Jump", "SpaceBar")]).unwrap()
+                }
+                settings::Kind::StructArray => format::build_struct_array(&[]).unwrap(),
+            };
+            settings::write(&mut wanted, f, Some(v)).unwrap();
+        }
+        fs::create_dir_all(fx.env.presets()).unwrap();
+        fs::write(
+            fx.env.presets().join("all.preset.json"),
+            preset::export(&wanted, "all").unwrap(),
+        )
+        .unwrap();
+        let paths = ["acc.save", "acc_2.save"].map(|n| fx.dir.saves().join(n));
+        let before = paths.clone().map(|p| tree_at(&p));
+        let report = apply(&fx.env, &fx.account, "all.preset.json", &CLOSED).unwrap();
+        assert_eq!(report.changed, settings::FIELDS.len());
+
+        for (path, mut old) in paths.iter().zip(before) {
+            let mut new = tree_at(path);
+            for f in settings::FIELDS.iter() {
+                let want = settings::read(&wanted, f).unwrap();
+                assert_eq!(settings::read(&new, f).unwrap(), want, "{}", f.path());
+                settings::write(&mut old, f, None).unwrap();
+                settings::write(&mut new, f, None).unwrap();
+            }
+            assert_eq!(new, old, "something the app does not manage changed");
+        }
+    }
+
+    #[test]
+    fn a_restore_puts_every_byte_back_and_can_be_undone() {
+        let fx = fixture();
+        fill_with_rich_saves(&fx);
+        fov_preset(&fx.env, "wide", 100.0);
+        let original = snapshot(&fx.dir.saves());
+        let id = apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED)
+            .unwrap()
+            .backup;
+        let applied = snapshot(&fx.dir.saves());
+        assert_ne!(applied, original);
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(snapshot(&fx.dir.saves()), original);
+        // The restore made its own backup: going back to it gives the applied files again.
+        let undo = backups(&fx.env).unwrap().remove(0).id;
+        assert_ne!(undo, id);
+        restore(&fx.env, &undo, &CLOSED).unwrap();
+        assert_eq!(snapshot(&fx.dir.saves()), applied);
     }
 
     #[test]
@@ -1291,6 +1463,237 @@ mod tests {
         );
     }
 
+    /// Applies FOV 100 to the fixture (saves at the default) and returns the backup's id.
+    fn applied(fx: &Fixture) -> String {
+        fov_preset(&fx.env, "wide", 100.0);
+        apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED)
+            .unwrap()
+            .backup
+    }
+
+    fn tree_with_fov(tick: i32, fov: f32) -> format::SaveTree {
+        let mut t = good_tree(tick);
+        let f = find_field(CAMERA, "/Camera/FOV").unwrap();
+        settings::write(&mut t, f, Some(Value::float(fov))).unwrap();
+        t
+    }
+
+    #[test]
+    fn a_restore_brings_back_a_file_the_game_has_removed_since() {
+        let fx = fixture();
+        let original = snapshot(&fx.dir.saves());
+        let id = applied(&fx);
+        // The game rotates its file names: the base file disappears.
+        fs::remove_file(fx.dir.saves().join("acc.save")).unwrap();
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(snapshot(&fx.dir.saves()), original);
+    }
+
+    #[test]
+    fn a_restore_works_when_every_file_of_the_account_is_gone() {
+        let fx = fixture();
+        let original = snapshot(&fx.dir.saves());
+        let id = applied(&fx);
+        for n in ["acc.save", "acc_2.save"] {
+            fs::remove_file(fx.dir.saves().join(n)).unwrap();
+        }
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(snapshot(&fx.dir.saves()), original);
+    }
+
+    #[test]
+    fn a_restore_is_not_hidden_by_a_newer_file_the_game_added() {
+        let fx = fixture();
+        let id = applied(&fx);
+        let added = fx.dir.saves().join("acc_1.save");
+        fs::write(&added, file_of(&tree_with_fov(9, 105.0))).unwrap();
+        assert_eq!(fov(&fx.env, &fx.account), "105");
+        let added_bytes = fs::read(&added).unwrap();
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(fov(&fx.env, &fx.account), "(default)");
+        // Whichever file the game reads, it finds the restored settings. None was deleted...
+        assert_eq!(
+            fs::read(&added).unwrap(),
+            fs::read(fx.dir.saves().join("acc.save")).unwrap()
+        );
+        // ...and the added file is in the new backup, so this can be undone.
+        let undo = backups(&fx.env).unwrap().remove(0).id;
+        assert_eq!(
+            fs::read(fx.env.backups().join(&undo).join("acc_1.save.bak")).unwrap(),
+            added_bytes
+        );
+        restore(&fx.env, &undo, &CLOSED).unwrap();
+        assert_eq!(fov(&fx.env, &fx.account), "105");
+    }
+
+    #[test]
+    fn a_failed_restore_removes_the_file_it_had_created() {
+        let fx = fixture();
+        let id = applied(&fx);
+        // `acc_2.save` (older, written first) is missing; the write of `acc.save` fails.
+        fs::remove_file(fx.dir.saves().join("acc_2.save")).unwrap();
+        fs::create_dir(fx.dir.saves().join("acc.save.rlsm-new")).unwrap();
+        let before = snapshot(&fx.dir.saves());
+        let e = restore(&fx.env, &id, &CLOSED).unwrap_err();
+        assert!(e.contains("all files were restored"), "{e}");
+        assert_eq!(snapshot(&fx.dir.saves()), before);
+    }
+
+    fn steam_dir(fx: &Fixture) -> PathBuf {
+        let d = fx.dir.0.join("SaveData").join("DBE_Production");
+        fs::create_dir_all(&d).unwrap();
+        d
+    }
+
+    #[test]
+    fn a_restore_goes_to_the_platform_the_backup_came_from() {
+        let fx = fixture();
+        let original = snapshot(&fx.dir.saves());
+        let id = applied(&fx);
+        let steam = steam_dir(&fx);
+        fs::write(steam.join("acc.save"), file_of(&good_tree(9))).unwrap();
+        let steam_before = snapshot(&steam);
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(snapshot(&fx.dir.saves()), original);
+        assert_eq!(snapshot(&steam), steam_before);
+    }
+
+    #[test]
+    fn a_steam_backup_never_lands_on_an_epic_account_of_the_same_name() {
+        let fx = fixture();
+        let steam = steam_dir(&fx);
+        fs::write(steam.join("76.save"), file_of(&good_tree(2))).unwrap();
+        fov_preset(&fx.env, "wide", 100.0);
+        let original = snapshot(&steam);
+        let id = apply(&fx.env, "76", "wide.preset.json", &CLOSED)
+            .unwrap()
+            .backup;
+        fs::write(fx.dir.saves().join("76.save"), file_of(&good_tree(9))).unwrap();
+        let epic_before = snapshot(&fx.dir.saves());
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(snapshot(&steam), original);
+        assert_eq!(snapshot(&fx.dir.saves()), epic_before);
+    }
+
+    #[test]
+    fn an_old_backup_without_a_platform_is_never_guessed() {
+        let fx = fixture();
+        let id = applied(&fx);
+        fs::remove_file(fx.env.backups().join(&id).join(PLATFORM_NOTE)).unwrap();
+        fs::write(steam_dir(&fx).join("acc.save"), file_of(&good_tree(9))).unwrap();
+        let before = snapshot(&fx.dir.0);
+        assert!(restore(&fx.env, &id, &CLOSED).is_err());
+        assert_eq!(snapshot(&fx.dir.0), before);
+        // On one platform only there is nothing to guess.
+        fs::remove_file(steam_dir(&fx).join("acc.save")).unwrap();
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(fov(&fx.env, &fx.account), "(default)");
+    }
+
+    #[test]
+    fn a_backup_that_mixes_accounts_is_refused() {
+        let fx = fixture();
+        let id = applied(&fx);
+        fs::write(
+            fx.env.backups().join(&id).join("bob.save.bak"),
+            file_of(&good_tree(3)),
+        )
+        .unwrap();
+        let before = snapshot(&fx.dir.0);
+        assert!(restore(&fx.env, &id, &CLOSED).is_err());
+        assert_eq!(snapshot(&fx.dir.0), before);
+    }
+
+    #[test]
+    fn a_restore_never_replaces_files_of_an_unknown_version() {
+        let fx = fixture();
+        let id = applied(&fx);
+        let mut newer = good_tree(9);
+        newer.header[1] = 35;
+        fs::write(fx.dir.saves().join("acc_1.save"), file_of(&newer)).unwrap();
+        let before = snapshot(&fx.dir.0);
+        assert!(restore(&fx.env, &id, &CLOSED).is_err());
+        assert!(preview_restore(&fx.env, &id, &CLOSED).is_err());
+        assert_eq!(snapshot(&fx.dir.0), before);
+    }
+
+    #[test]
+    fn a_restore_of_identical_files_writes_nothing() {
+        let fx = fixture();
+        let id = applied(&fx);
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        let count = backups(&fx.env).unwrap().len();
+        assert_eq!(restore(&fx.env, &id, &CLOSED).unwrap(), 0);
+        assert_eq!(backups(&fx.env).unwrap().len(), count);
+    }
+
+    #[test]
+    fn a_damaged_live_file_can_be_restored_and_the_preview_says_so() {
+        let fx = fixture();
+        let original = snapshot(&fx.dir.saves());
+        let id = applied(&fx);
+        let cut = |name: &str| {
+            let path = fx.dir.saves().join(name);
+            let bytes = fs::read(&path).unwrap();
+            fs::write(&path, &bytes[..bytes.len() / 2]).unwrap();
+        };
+        // One file still reads: the changes come from it.
+        cut("acc.save");
+        let p = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!((p.live, p.rows.len()), (LiveFiles::Damaged, 1));
+        // None reads: nothing to compare, and still a way back.
+        cut("acc_2.save");
+        let p = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!((p.live, p.rows.len()), (LiveFiles::Damaged, 0));
+        assert!(!p.identical);
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(snapshot(&fx.dir.saves()), original);
+    }
+
+    #[test]
+    fn the_preview_says_when_the_account_has_no_file_left() {
+        let fx = fixture();
+        let id = applied(&fx);
+        for n in ["acc.save", "acc_2.save"] {
+            fs::remove_file(fx.dir.saves().join(n)).unwrap();
+        }
+        let p = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(
+            (p.live, p.files, p.identical),
+            (LiveFiles::Missing, 2, false)
+        );
+    }
+
+    #[test]
+    fn the_preview_compares_with_the_save_in_use() {
+        let fx = fixture();
+        let id = applied(&fx);
+        fs::write(
+            fx.dir.saves().join("acc_1.save"),
+            file_of(&tree_with_fov(9, 105.0)),
+        )
+        .unwrap();
+        let p = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert_eq!(p.rows.len(), 1);
+        assert_eq!(p.rows[0].current, "105", "not the 100 of the older file");
+        assert_eq!(p.files, 3, "the added file is replaced too");
+    }
+
+    #[test]
+    fn the_preview_tells_same_settings_from_same_files() {
+        let fx = fixture();
+        let id = applied(&fx);
+        restore(&fx.env, &id, &CLOSED).unwrap();
+        let p = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert!(p.identical && p.rows.is_empty());
+        // The game saved since: our settings are the same, the profile is not.
+        let mut played = good_tree(3);
+        played.objects[0].props.push(prop("Played", Value::Int(1)));
+        fs::write(fx.dir.saves().join("acc.save"), file_of(&played)).unwrap();
+        let p = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        assert!(!p.identical && p.rows.is_empty());
+    }
+
     #[test]
     fn preview_restore_lists_what_a_restore_changes() {
         let fx = fixture();
@@ -1298,7 +1701,7 @@ mod tests {
         let id = apply(&fx.env, &fx.account, "wide.preset.json", &CLOSED)
             .unwrap()
             .backup;
-        let rows = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        let rows = preview_restore(&fx.env, &id, &CLOSED).unwrap().rows;
         assert_eq!(rows.len(), 1);
         assert!(rows[0].id.ends_with("/Camera/FOV"));
         assert_eq!(
@@ -1310,7 +1713,13 @@ mod tests {
         restore(&fx.env, &id, &CLOSED).unwrap();
         let fresh = backups(&fx.env).unwrap();
         let newest = &fresh[0].id;
-        assert_eq!(preview_restore(&fx.env, newest, &CLOSED).unwrap().len(), 1);
+        assert_eq!(
+            preview_restore(&fx.env, newest, &CLOSED)
+                .unwrap()
+                .rows
+                .len(),
+            1
+        );
         assert_eq!(fov(&fx.env, &fx.account), "(default)");
     }
 
@@ -1608,7 +2017,7 @@ mod tests {
         let id = apply(&fx.env, &fx.account, "new.preset.json", &CLOSED)
             .unwrap()
             .backup;
-        let back = preview_restore(&fx.env, &id, &CLOSED).unwrap();
+        let back = preview_restore(&fx.env, &id, &CLOSED).unwrap().rows;
         assert_eq!(back.len(), 1, "{back:?}");
         assert_eq!(back[0].label.as_deref(), Some("Steer left"));
         assert_eq!(
@@ -2397,7 +2806,6 @@ mod tests {
                 )
                 .is_err()
             );
-            assert!(restore(&fx.env, "20260101-000000", &CLOSED).is_err());
             assert_eq!(snapshot(&fx.dir.0), before, "cut {cut}");
         }
     }

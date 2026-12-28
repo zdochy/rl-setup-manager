@@ -1,8 +1,9 @@
 <script lang="ts">
-  import { api, message, type BackupInfo, type DiffRow } from "$lib/api";
+  import { api, message, type BackupInfo, type RestorePreview } from "$lib/api";
   import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { backupLabel } from "$lib/labels";
+  import { backupNote, canRestore, chooseBackup, restoreNotice } from "$lib/restore";
   import Button from "$lib/components/Button.svelte";
   import Dialog from "$lib/components/Dialog.svelte";
   import DiffTable from "$lib/components/DiffTable.svelte";
@@ -13,8 +14,9 @@
 
   let list = $state<BackupInfo[] | null>(null);
   let listError = $state<string | null>(null);
-  let selected = $state<string | null>(null);
-  let rows = $state<DiffRow[] | null>(null);
+  /** The backup the player clicked; until then the screen follows the chosen account. */
+  let picked = $state<string | null>(null);
+  let preview = $state<RestorePreview | null>(null);
   let rowsError = $state<string | null>(null);
   let confirming = $state(false);
   let busy = $state(false);
@@ -22,26 +24,39 @@
   let ack = $state(false);
 
   const closed = $derived(game.state === "closed");
+  const selected = $derived(chooseBackup(list ?? [], picked, accounts.selected));
   const chosen = $derived(list?.find((b) => b.id === selected));
+  const rows = $derived(preview?.rows ?? []);
+  const owner = $derived(chosen ? accounts.namesOf(chosen.accounts) : "");
+  /** The backup of another account than the one at the top: legitimate, but never silent. */
+  const foreign = $derived(
+    chosen && accounts.current && !chosen.accounts.includes(accounts.current.account)
+      ? `This backup belongs to ${owner}, not to ${accounts.label(accounts.current)}, the account chosen at the top.`
+      : "",
+  );
 
   async function load() {
     try {
       list = await api.backups();
       listError = null;
-      if (!list.some((b) => b.id === selected)) selected = list[0]?.id ?? null;
     } catch (e) {
       listError = message(e);
     }
   }
 
-  async function loadRows(id: string) {
-    rows = null;
+  let asked = 0;
+  async function loadPreview(id: string) {
+    // Only the last question counts: a late answer must not replace what the player checks.
+    const turn = ++asked;
+    // What was checked was the previous preview.
+    preview = null;
+    ack = false;
     rowsError = null;
     try {
       const r = await api.previewRestore(id);
-      if (id === selected) rows = r;
+      if (turn === asked) preview = r;
     } catch (e) {
-      if (id === selected) rowsError = message(e);
+      if (turn === asked) rowsError = message(e);
     }
   }
 
@@ -51,11 +66,19 @@
   $effect(() => {
     // Re-read the comparison when the choice changes or the game closes.
     void closed;
-    if (selected && closed) loadRows(selected);
+    if (selected && closed) loadPreview(selected);
   });
 
+  /** Opens the confirmation on the backup shown now, whatever the account does meanwhile. */
+  function confirm() {
+    picked = selected;
+    done = null;
+    ack = false;
+    confirming = true;
+  }
+
   async function restore() {
-    if (!selected || busy) return;
+    if (!selected || !canRestore({ closed, busy, ack, preview })) return;
     busy = true;
     rowsError = null;
     try {
@@ -72,7 +95,7 @@
     confirming = false;
     done = null;
     ack = false;
-    if (selected) loadRows(selected);
+    if (selected && closed) loadPreview(selected);
   }
 
   const blocked = $derived(
@@ -101,7 +124,7 @@
           {#each list as b (b.id)}
             <tr class={{ sel: b.id === selected }}>
               <td>
-                <button class="pick" onclick={() => (selected = b.id)} aria-current={b.id === selected}>
+                <button class="pick" onclick={() => (picked = b.id)} aria-current={b.id === selected}>
                   {backupLabel(b.id)}
                 </button>
               </td>
@@ -114,22 +137,24 @@
       </table>
     </Panel>
 
-    <Panel title={chosen ? backupLabel(chosen.id) : ""}>
+    <Panel title={chosen ? `${owner}, ${backupLabel(chosen.id)}` : ""}>
+      {#if foreign}<p class="lead">{foreign}</p>{/if}
       {#if !closed}
         <p class="faint">Close Rocket League to compare this backup with your game.</p>
       {:else if rowsError}
         <p class="error">{rowsError}</p>
-      {:else if rows === null}
+      {:else if preview === null}
         <p class="faint">Reading your files</p>
-      {:else if rows.length === 0}
-        <p class="dim">Your game already matches this backup. Nothing would change.</p>
       {:else}
-        <p class="lead">Restoring this backup makes {rows.length} changes:</p>
-        <DiffTable {rows} />
+        {#if restoreNotice(preview)}<p class="dim">{restoreNotice(preview)}</p>{/if}
+        {#if rows.length}
+          <p class="lead">Restoring this backup makes {rows.length} changes:</p>
+          <DiffTable {rows} />
+        {/if}
       {/if}
       <div class="restore">
-        <span class="note">{blocked || "Your current files are backed up first, so a restore can be undone."}</span>
-        <Button variant="primary" disabled={!closed || !chosen || rows === null} onclick={() => (confirming = true)}>
+        <span class="note">{blocked || backupNote(preview)}</span>
+        <Button variant="primary" disabled={!closed || !chosen || preview === null || preview.identical} onclick={confirm}>
           Preview restore
         </Button>
       </div>
@@ -139,16 +164,18 @@
 
 {#if confirming && chosen}
   <Dialog
-    title={`Restore ${backupLabel(chosen.id)}`}
-    lead={done !== null ? `${done} files restored.` : `${chosen.files} files go back to how they were. ${rows?.length ?? 0} changes.`}
+    title={`Restore ${owner} to ${backupLabel(chosen.id)}`}
+    lead={done !== null ? `${done} files restored.` : `${preview?.files ?? chosen.files} files go back to how they were. ${rows.length} changes.`}
     onclose={close}
     {busy}
   >
     {#if done !== null}
-      <p class="dim">Your files from before the restore were backed up first.</p>
-    {:else if rows?.length}
+      <p class="dim">{backupNote(preview, true)}</p>
+    {:else if preview}
+      {#if foreign}<p>{foreign}</p>{/if}
+      {#if preview.live !== "readable"}<p>{restoreNotice(preview)}</p>{/if}
       <KeyGuard {rows} whole bind:ack />
-      <DiffTable {rows} />
+      {#if rows.length}<DiffTable {rows} />{/if}
     {/if}
     {#if rowsError}<p class="error">{rowsError}</p>{/if}
     {#snippet footer()}
@@ -156,9 +183,9 @@
         <span class="grow"></span>
         <Button variant="primary" onclick={close}>Close</Button>
       {:else}
-        <span class="note grow">{blocked || "A backup of the current files is taken first."}</span>
-        <Button onclick={close}>Cancel</Button>
-        <Button variant="primary" disabled={!closed || busy || !!rows?.length && !ack} onclick={restore}>Restore this backup</Button>
+        <span class="note grow">{blocked || backupNote(preview)}</span>
+        <Button disabled={busy} onclick={close}>Cancel</Button>
+        <Button variant="primary" disabled={!canRestore({ closed, busy, ack, preview })} onclick={restore}>Restore this backup</Button>
       {/if}
     {/snippet}
   </Dialog>

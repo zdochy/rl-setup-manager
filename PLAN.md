@@ -19,7 +19,8 @@ Status: `done` · `now` · `next` · `later`
 | 5d | Account picker (choose the account, last use, refused account greyed), backups and presets tell their account, nicknames | picker done; nicknames and preset account: next |
 | 5c | Featured: a curated list from the GitHub catalog (page kept, hidden in the sidebar) | later: curated list |
 | 6 | Bug hunt: damaged files, trapped codes, locked/read-only files, two accounts, long paths (tests in `api.rs`) | done (real full disk and OneDrive lock not tested live) |
-| 4b | New look: gold accent, snake logo and artwork, Home cards, snake pieces on every page | done on `binding-guard` (PR #10), waiting for his review of the other pages |
+| 4b | New look: gold accent, snake logo and artwork, Home cards, snake pieces on every page | done, approved 2026-12-28 (reference in `design/shots/`) |
+| 6b | Restore works when the game removed, added or damaged files since the backup | done (tests only, no real restore run yet) |
 | 7 | Release (signed build from Actions, real screenshots). README written | later |
 
 ## Decisions
