@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>J - E + I with own artwork</title><style>
+*{box-sizing:border-box;margin:0}body{width:1280px;height:800px;overflow:hidden;background:#111214;color:#ececec;font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.dim{color:#8a8d91}.app{display:grid;grid-template-columns:220px 1fr;height:800px}
+.side{padding:20px 12px;border-right:1px solid #1d1f22}.side b{display:block;padding:0 10px 20px;font-weight:600}
+nav a{display:block;padding:6px 10px;border-radius:6px;color:#8a8d91}nav a.on{background:#1b1d20;color:#ececec}
+main{padding:32px 48px 0 40px}.top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:20px}
+h1{font-size:24px;font-weight:600;letter-spacing:-.02em}.b{display:inline-block;padding:7px 16px;border-radius:8px;border:1px solid #2a2c30;margin-left:8px}.b.p{background:#ececec;color:#111214;border-color:#ececec;font-weight:600}
+.hero{position:relative;height:290px;border-radius:14px;background:#16171a;border:1px solid #1f2124;overflow:hidden}
+.hero svg{position:absolute;right:0;top:0}.hero .t{position:absolute;left:32px;top:28px}.hero .t span{display:block;font-size:13px}
+.nums{position:absolute;left:32px;bottom:28px;display:flex;gap:44px}.nums span{display:block;font-size:13px}.nums b{font-size:36px;font-weight:300;letter-spacing:-.03em}
+.row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px;margin-top:16px}
+.card{height:210px;border-radius:14px;background:#16171a;border:1px solid #1f2124;padding:20px 24px;position:relative;overflow:hidden}.card b{display:block;font-weight:600}.card .v{position:absolute;left:24px;bottom:20px;font-size:18px}.card svg{position:absolute;right:12px;top:30px;opacity:.95}
+</style></head><body><div class="app"><div class="side"><b>RL Setup Manager</b><nav><a class="on">Home</a><a>My presets</a><a>Pro presets</a><a>Share &amp; import</a><a>Bindings</a><a>Backups</a></nav></div>
+<main><div class="top"><div><h1>Current setup</h1><div class="dim">Game closed. Nothing is written until you apply.</div></div><div><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></div>
+<div class="hero">
+<svg width="620" height="290" viewBox="0 0 620 290" fill="none" stroke="#3a3d42" stroke-width="1.2">
+ <!-- own line art: top-down pitch with the camera cone for FOV 110 -->
+ <rect x="150" y="40" width="440" height="210" rx="6"/><path d="M370 40v210"/><circle cx="370" cy="145" r="34"/><rect x="150" y="105" width="38" height="80"/><rect x="552" y="105" width="38" height="80"/>
+ <path d="M150 145 L330 60 M150 145 L330 230" stroke="#6e7378"/><path d="M150 145H330" stroke-dasharray="3 5"/>
+ <path d="M205 145a55 55 0 0 0-22-44M205 145a55 55 0 0 1-22 44" stroke="#6e7378"/><circle cx="150" cy="145" r="5" fill="#ececec" stroke="none"/>
+ <text x="214" y="148" fill="#8a8d91" stroke="none" font-size="11" font-family="Segoe UI">110°</text><text x="232" y="136" fill="#8a8d91" stroke="none" font-size="11" font-family="Segoe UI">270</text>
+</svg>
+<div class="t"><span class="dim">Camera</span><b style="font-size:20px;font-weight:600">Your view</b></div>
+<div class="nums"><div><span class="dim">Field of view</span><b>110</b></div><div><span class="dim">Distance</span><b>270</b></div><div><span class="dim">Height</span><b>Default</b></div><div><span class="dim">Angle</span><b>Default</b></div></div></div>
+<div class="row">
+<div class="card"><b>Controller</b><span class="dim">9 buttons set</span><img src="../../static/pads/xbox.svg" width="200" style="position:absolute;right:14px;top:34px"><div class="v dim" style="font-size:13px">Xbox layout</div></div>
+<div class="card"><b>Keyboard and mouse</b><span class="dim">2 keys set</span>
+<svg width="150" height="90" viewBox="0 0 150 90" fill="none" stroke="#3a3d42" style="right:20px;top:46px"><g><rect x="2" y="10" width="146" height="70" rx="6"/><path d="M12 24h126M12 38h126M12 52h126M30 66h90"/></g></svg></div>
+<div class="card"><b>Video</b><span class="dim">Resolution</span><div class="v">2560 x 1440</div></div>
+</div></main></div></body></html>
