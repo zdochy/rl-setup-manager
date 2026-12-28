@@ -23,7 +23,7 @@ Status: `done` · `now` · `next` · `later`
 | 6b | Warning before keys the player set are replaced; players sharing a nickname told apart | done |
 | 6c | Restore works when the game removed, added or damaged files since the backup | done, checked on real files: identical after the restore |
 | 6d | Accounts where a second local player has joined (two profiles in the save): only the main one is read and written | done (checked on copies of real saves) |
-| 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | done: 1.0.0 published 2026-12-28 |
+| 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | done: 1.0.0 published 2026-12-28, 1.0.1 follows with fixes |
 
 ## Decisions
 - Front: SvelteKit (static SPA) + Svelte 5 — light, compiles away, good Tauri support.
