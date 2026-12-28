@@ -108,3 +108,5 @@ Dosage: the UI is grayscale. The accent appears on the primary button (one per s
 - Rounded "pill" buttons and large radii.
 
 - 2026-12-28: line-art snake judged "disgusting" (too many grey lines). Reworked: solid black body, ~110 thin white rib lines, thin white outline. Awaiting his verdict on mockup L.
+
+- 2026-12-28: he had another AI draw the snake (vector, red/green/gold/white eyes+tongue, head logo, app icon). He likes red, also green and gold. Mockup M shows the whole app (Home, My presets, Pro presets, Share, Bindings, Backups) with an accent switch. Awaiting his pick. Note: the current accent in the app is terracotta; yellow was never used before.
