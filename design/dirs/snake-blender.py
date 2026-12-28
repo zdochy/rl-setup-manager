@@ -1,9 +1,9 @@
-# Onyx snake, side view, rendered with Blender (our own model). Output: static/snake.png (transparent).
+# Onyx snake, side view, rendered with Blender (our own model). Output: design/snake/onyx.png (transparent).
 # Run: blender -b -P design/dirs/snake-blender.py
 import bpy, bmesh, math, sys
 from mathutils import Vector, Matrix
 
-OUT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "C:/Users/matth/Documents/Code/rl-setup-manager/static/snake.png"
+OUT = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "C:/Users/matth/Documents/Code/rl-setup-manager/design/snake/onyx.png"
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 
