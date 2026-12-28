@@ -112,3 +112,5 @@ Dosage: the UI is grayscale. The accent appears on the primary button (one per s
 - 2026-12-28: he had another AI draw the snake (vector, red/green/gold/white eyes+tongue, head logo, app icon). He likes red, also green and gold. Mockup M shows the whole app (Home, My presets, Pro presets, Share, Bindings, Backups) with an accent switch. Awaiting his pick. Note: the current accent in the app is terracotta; yellow was never used before.
 
 - 2026-12-28: he picked the gold accent (#f0b429). Applied to the real app: accent token, head logo in the sidebar, gold snake on the Home camera card, new app icon. Warn color moved to orange so it stays distinct from the accent. Other screens only pick up the new accent for now.
+
+- 2026-12-28: snake pieces judged "un peu trop prononcé": opacity lowered to ~0.35, pieces smaller, same on every page. He then said it is fine ("c'est good").
