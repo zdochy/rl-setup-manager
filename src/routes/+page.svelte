@@ -54,12 +54,15 @@
     // Not stored: the game uses its default. Say which number when we know it.
     return !f.stored && f.default ? `${shown(f.default)} (default)` : shown(f.value);
   };
+  /** Game defaults the save file does not spell out (Height 100, Angle -3). */
+  const GAME_DEFAULTS: Record<string, string> = { "/Camera/Height": "100", "/Camera/Pitch": "-3" };
   /** Camera tile: the number big, and a small note when the game default is in use. */
   const tile = (suffix: string): { main: string; note: string } => {
     const f = find(suffix);
     if (!f) return { main: "-", note: "" };
     if (f.stored) return { main: shown(f.value), note: "" };
-    return f.default ? { main: shown(f.default), note: "default" } : { main: "Game default", note: "" };
+    const known = f.default ?? GAME_DEFAULTS[suffix];
+    return known ? { main: shown(known), note: "default" } : { main: "Game default", note: "" };
   };
   /** "12 bindings" -> 12; nothing stored -> 0. */
   const count = (suffix: string) => Number(/^(\d+) bindings$/.exec(find(suffix)?.value ?? "")?.[1] ?? 0);
@@ -117,7 +120,7 @@
           <img class="snake" src="/snake/gold.svg" alt="" />
           <div class="cam">
             {#each mainTiles as t (t.suffix)}
-              <div><div class="label">{t.label}</div><div class={["big", { unset: t.main === "Game default" }]}>{t.main}{#if t.note}<span class="note">{t.note}</span>{/if}</div></div>
+              <div><div class="label">{t.label}</div><div class={["big", { unset: t.main === "Game default" }]}>{t.main}</div></div>
             {/each}
           </div>
         </div>
@@ -205,7 +208,7 @@
   .snake {
     position: absolute;
     top: 0;
-    right: 0;
+    right: -90px;
     height: 100%;
     width: auto;
     pointer-events: none;
@@ -213,7 +216,7 @@
   .cam {
     position: relative;
     display: grid;
-    grid-template-columns: repeat(4, 110px);
+    grid-template-columns: repeat(4, 100px);
     padding: 0 0 28px 24px;
   }
   .more {
