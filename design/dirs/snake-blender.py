@@ -123,12 +123,12 @@ def mat_lines():
     m=bpy.data.materials.new("lines"); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
     out=nt.nodes.new("ShaderNodeOutputMaterial"); em=nt.nodes.new("ShaderNodeEmission")
     uv=nt.nodes.new("ShaderNodeUVMap"); uv.uv_map="UVMap"
-    mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(0.62,1,1)
+    mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(0.2,1,1)
     no=nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value=1.2; no.inputs["Detail"].default_value=0.0
     ad=nt.nodes.new("ShaderNodeVectorMath"); ad.operation="ADD"
-    sk=nt.nodes.new("ShaderNodeVectorMath"); sk.operation="SCALE"; sk.inputs["Scale"].default_value=0.35
+    sk=nt.nodes.new("ShaderNodeVectorMath"); sk.operation="SCALE"; sk.inputs["Scale"].default_value=0.012
     wv=nt.nodes.new("ShaderNodeTexWave"); wv.wave_type="BANDS"; wv.bands_direction="X"
-    ramp=nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position=.80; ramp.color_ramp.elements[1].position=.90
+    ramp=nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position=.978; ramp.color_ramp.elements[1].position=.992; ramp.color_ramp.elements[0].color=(0.012,0.012,0.015,1)
     L=nt.links.new
     L(uv.outputs["UV"],mp.inputs["Vector"]); L(uv.outputs["UV"],no.inputs["Vector"])
     L(no.outputs["Color"],sk.inputs[0]); L(mp.outputs["Vector"],ad.inputs[0]); L(sk.outputs["Vector"],ad.inputs[1])
@@ -141,7 +141,7 @@ def mat_lines():
     mp2=nt.nodes.new("ShaderNodeMapping"); mp2.inputs["Scale"].default_value=(1,9.0,1)
     wv2=nt.nodes.new("ShaderNodeTexWave"); wv2.wave_type="BANDS"; wv2.bands_direction="Y"
     r2=nt.nodes.new("ShaderNodeValToRGB"); r2.color_ramp.elements[0].position=.90; r2.color_ramp.elements[1].position=.95
-    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type="RGBA"; mx.blend_type="ADD"; mx.inputs["Factor"].default_value=.55
+    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type="RGBA"; mx.blend_type="ADD"; mx.inputs["Factor"].default_value=0.0
     L(uv.outputs["UV"],mp2.inputs["Vector"]); L(mp2.outputs["Vector"],wv2.inputs["Vector"]); L(wv2.outputs["Fac"],r2.inputs["Fac"])
     L(ramp.outputs["Color"],mx.inputs["A"]); L(r2.outputs["Color"],mx.inputs["B"])
     L(df.outputs["BSDF"],sr.inputs["Shader"]); L(sr.outputs["Color"],sh.inputs["Value"])
@@ -214,7 +214,7 @@ if LINE:
     sc.render.use_freestyle=True; vl=bpy.context.view_layer; vl.use_freestyle=True
     ls=vl.freestyle_settings.linesets.new("l") if len(vl.freestyle_settings.linesets)==0 else vl.freestyle_settings.linesets[0]
     if ls.linestyle is None: ls.linestyle=bpy.data.linestyles.new("w")
-    ls.linestyle.color=(1,1,1); ls.linestyle.thickness=2.4
+    ls.linestyle.color=(1,1,1); ls.linestyle.thickness=1.6
     ls.select_silhouette=True; ls.select_border=True; ls.select_crease=False
 else:
     sc.render.engine="CYCLES"

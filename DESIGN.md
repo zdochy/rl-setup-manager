@@ -106,3 +106,5 @@ Dosage: the UI is grayscale. The accent appears on the primary button (one per s
 - A second accent colour.
 - Colored badges, tinted banners, colored borders on boxes for status. Status = small dot + plain text.
 - Rounded "pill" buttons and large radii.
+
+- 2026-12-28: line-art snake judged "disgusting" (too many grey lines). Reworked: solid black body, ~110 thin white rib lines, thin white outline. Awaiting his verdict on mockup L.
