@@ -17,7 +17,7 @@ setup software a pro would trust, not a toy. One small gold accent is the only c
 | `--line-strong` | `#3A4145` | Focused or selected borders |
 | `--text` | `#E8EAEA` | Main text, values |
 | `--text-dim` | `#9AA1A3` | Labels, secondary text |
-| `--text-faint` | `#7A8386` | Hints, units, disabled |
+| `--text-faint` | `#858E91` | Hints, units, disabled |
 | `--accent` | `#F0B429` | Gold. Primary button, focus ring, values that will change. Nothing else. |
 | `--ok` | `#3FB07F` | Game closed, file verified, apply done |
 | `--danger` | `#E5534B` | Game running, failed check, destructive actions |
