@@ -17,7 +17,7 @@
       </a>
     {/each}
   {/each}
-  <div class="coil"><SnakePiece x={1380} y={430} w={220} h={120} zoom={0.46} fade="top" /></div>
+  <div class="coil"><SnakePiece x={1540} y={112} w={220} h={90} zoom={0.46} fade="sides" /></div>
   <div class="foot">v{version} · offline · no telemetry</div>
 </nav>
 
@@ -59,7 +59,7 @@
   .coil {
     margin-top: auto;
     overflow: hidden;
-    opacity: 0.55;
+    opacity: 0.75;
   }
   .foot {
     padding: 16px 20px 0;

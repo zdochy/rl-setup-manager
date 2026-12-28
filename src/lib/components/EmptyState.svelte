@@ -8,7 +8,7 @@
 </script>
 
 <div class="empty">
-  <div class="mark"><SnakePiece x={1700} y={300} w={150} h={110} zoom={0.5} fade="none" /></div>
+  <div class="mark"><SnakePiece x={1560} y={112} w={170} h={100} zoom={0.5} fade="sides" /></div>
   <div class="body">
     <span class="icon"><Icon name={icon} size={20} /></span>
     <p class="title">{title}</p>

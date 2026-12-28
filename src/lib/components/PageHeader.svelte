@@ -1,15 +1,15 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
-  import { partFor } from "$lib/pieces";
+  import { undersideFor } from "$lib/pieces";
   import SnakePiece from "./SnakePiece.svelte";
 
   let { title, lead, actions, snake = true }: { title: string; lead?: string; actions?: Snippet; snake?: boolean } = $props();
-  const part = $derived(partFor(page.url.pathname, 2));
+  const part = $derived(undersideFor(page.url.pathname));
 </script>
 
 <header>
-  {#if snake}<div class="snake"><SnakePiece x={part.x} y={part.y} w={420} h={110} zoom={0.5} fade="left" /></div>{/if}
+  {#if snake}<div class="snake"><SnakePiece x={part.x} y={part.y} w={460} h={112} zoom={0.5} fade="corner" /></div>{/if}
   <div class="text">
     <h1>{title}</h1>
     {#if lead}<p>{lead}</p>{/if}
@@ -30,7 +30,7 @@
     top: -20px;
     right: -28px;
     overflow: hidden;
-    opacity: 0.45;
+    opacity: 0.7;
     pointer-events: none;
   }
   .text,

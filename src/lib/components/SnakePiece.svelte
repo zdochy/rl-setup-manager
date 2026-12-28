@@ -1,7 +1,7 @@
 <script lang="ts">
   // A cropped part of the snake artwork (2400 x 720), used as a quiet decoration.
   // x, y: top-left of the part in artwork pixels. w, h: size on screen. zoom: scale of the artwork.
-  let { x, y, w, h, zoom = 0.5, fade = "left" }: { x: number; y: number; w: number; h: number; zoom?: number; fade?: "left" | "top" | "none" } = $props();
+  let { x, y, w, h, zoom = 0.5, fade = "sides" }: { x: number; y: number; w: number; h: number; zoom?: number; fade?: "left" | "sides" | "corner" | "none" } = $props();
 </script>
 
 <div
@@ -21,9 +21,13 @@
     pointer-events: none;
   }
   .left {
-    mask-image: linear-gradient(to right, transparent, black 45%);
+    mask-image: linear-gradient(to right, transparent, black 40%);
   }
-  .top {
-    mask-image: linear-gradient(to bottom, transparent, black 55%);
+  .corner {
+    mask-image: linear-gradient(to right, transparent, black 40%), linear-gradient(to bottom, black 55%, transparent);
+    mask-composite: intersect;
+  }
+  .sides {
+    mask-image: linear-gradient(to right, transparent, black 22%, black 78%, transparent);
   }
 </style>
