@@ -96,6 +96,14 @@ export type CameraRow = { label: string; game: string | null; pro: string; diffe
 export type LinkInfo = { domain: string; direct: boolean };
 export type ProLink = "page" | "camera" | "deadzone" | "controls";
 
+/** `rows` lists our settings only; `identical` tells if the files themselves already match. */
+export type RestorePreview = {
+  rows: DiffRow[];
+  files: number;
+  live: "readable" | "damaged" | "missing";
+  identical: boolean;
+};
+
 /** Errors from the core are plain sentences; anything else is shown as text too. */
 export function message(e: unknown): string {
   return typeof e === "string" ? e : e instanceof Error ? e.message : "Something went wrong.";
@@ -120,7 +128,7 @@ export const api = {
   preview: (account: string, file: string) => call<DiffRow[]>("preview_preset", { account, file }),
   apply: (account: string, file: string) => call<ApplyReport>("apply_preset", { account, file }),
   backups: () => call<BackupInfo[]>("backups"),
-  previewRestore: (id: string) => call<DiffRow[]>("preview_restore", { id }),
+  previewRestore: (id: string) => call<RestorePreview>("preview_restore", { id }),
   restore: (id: string) => call<number>("restore_backup", { id }),
   bindings: (account: string) => call<BindingsView>("bindings", { account }),
   shareCode: (file: string, categories: string[] | null) =>
