@@ -18,7 +18,8 @@
   }
 </script>
 
-<svelte:window onclick={outside} onkeydown={keydown} />
+<!-- Capture: closes before the click reaches a button elsewhere that opens the menu. -->
+<svelte:window onclickcapture={outside} onkeydown={keydown} />
 
 <span class="acct" bind:this={root}>
   <button
