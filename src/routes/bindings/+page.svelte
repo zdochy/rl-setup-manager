@@ -91,7 +91,9 @@
 
   const kb = $derived.by(() => {
     const all = bound(view?.keyboard ?? []).map((r) => ({ id: capOf(r.key), text: r.action_label, row: r }));
+    const drawn = all.filter((r) => onDrawing(r.id));
     return {
+      list: Object.entries(group(drawn.map((r) => ({ id: r.row.key_label, text: r.text })))),
       keys: group(all.filter((r) => onDrawing(r.id) && !/^M\d$/.test(r.id))),
       mouse: group(all.filter((r) => /^M[1-5]$/.test(r.id))),
       other: all.filter((r) => !onDrawing(r.id)).map((r) => r.row),
@@ -189,6 +191,11 @@
         <div class="kbw">{@html keyboardSVG(kb.keys, keys)}</div>
         <div class="mw">{@html mouseSVG(kb.mouse)}</div>
       </div>
+      {#if kb.list.length}
+        <dl class="keys" aria-label="Every key on the drawing">
+          {#each kb.list as [key, does] (key)}<div><dt>{key}</dt><dd>{does}</dd></div>{/each}
+        </dl>
+      {/if}
     {/if}
   </Panel>
 
@@ -214,7 +221,8 @@
 
 <style>
   .tabs {
-    display: inline-flex;
+    display: flex;
+    width: fit-content;
     margin-bottom: 20px;
     border: 1px solid var(--line);
     border-radius: var(--radius);
@@ -260,6 +268,27 @@
   }
   .mw {
     flex: 0 0 150px;
+  }
+  .keys {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 0 32px;
+    margin: 0;
+    padding: 12px 24px 16px;
+    border-top: 1px solid var(--line);
+  }
+  .keys div {
+    display: grid;
+    grid-template-columns: 128px 1fr;
+    gap: 12px;
+    padding: 6px 0;
+  }
+  .keys dt {
+    color: var(--text-dim);
+  }
+  .keys dd {
+    margin: 0;
+    color: var(--text);
   }
   .pads :global(svg) {
     max-width: 860px;
@@ -390,5 +419,6 @@
   :global(.kb .keycap.mapped) { fill: var(--panel-raised); stroke: var(--line-strong); }
   :global(.kb .legend) { fill: var(--text-dim); font: 600 11px var(--font-body); }
   :global(.kb .legend.off) { fill: var(--text-faint); }
+  :global(.kb .more) { fill: var(--text-dim); font: 500 10px var(--font-body); text-anchor: end; }
   :global(.kb .bind) { fill: var(--text); font: 500 10px var(--font-body); }
 </style>

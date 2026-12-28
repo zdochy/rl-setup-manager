@@ -119,6 +119,8 @@ export function padKeyOf(key: string): PadKey | null {
 
 // ---------- Keyboard (60 %) and mouse ----------
 const U = 44;
+/** Row height: room for the legend and two short lines. */
+const V = 56;
 type Cap = [qwerty: string, azerty: string, width: number];
 const c1 = (s: string): Cap => [s, s, 1];
 const ROWS: Cap[][] = [
@@ -128,6 +130,20 @@ const ROWS: Cap[][] = [
   [["Shift", "Shift", 2.25], ..."ZXCVBNM,./".split("").map((q, i): Cap => [q, "WXCVBN,;:!"[i], 1]), ["RShift", "RShift", 2.75]],
   [["Ctrl", "Ctrl", 1.25], ["Win", "Win", 1.25], ["Alt", "Alt", 1.25], ["Space", "Space", 6.25], ["RAlt", "RAlt", 1.25], ["RWin", "RWin", 1.25], ["Menu", "Menu", 1.25], ["RCtrl", "RCtrl", 1.25]],
 ];
+// Short names that stay readable on a 40 px key. The full names are in the tooltip and in the list under the drawing.
+const SHORT: Record<string, [string, string?]> = {
+  "Throttle forward": ["Drive", "fwd"], "Throttle reverse": ["Drive", "back"],
+  "Air roll left": ["Roll", "left"], "Air roll right": ["Roll", "right"], "Air roll": ["Air", "roll"],
+  Powerslide: ["Power", "slide"], Scoreboard: ["Score", "board"], "Jump alternative": ["Jump", "alt"],
+  "Reset training": ["Reset", "train."], "Fast freeplay": ["Free", "play"],
+};
+/** An action on one or two lines of at most `room` characters. */
+function lines(action: string, room: number): string[] {
+  if (action.length <= room) return [action];
+  const [first, ...rest] = action.split(" ");
+  const two = SHORT[action] ?? [first, rest.join(" ")];
+  return two.filter((t): t is string => !!t).map((t) => cut(t, room));
+}
 const SHOWN: Record<string, string> = { RShift: "Shift", RAlt: "Alt", RWin: "Win", RCtrl: "Ctrl" };
 
 const NAMES: Record<string, string> = {
@@ -162,30 +178,31 @@ export function keyboardSVG(binds: Partial<Record<string, string>>, layout: KeyL
       // A bound key sits on the cap whose label it is; the shown legend is the label of the chosen layout.
       const act = binds[label];
       const W = w * U - 4;
-      const y = ri * U;
-      const text = act ? cut(act, Math.max(4, Math.floor((W - 10) / 5.6))) : "";
-      out += `<g>${act ? `<title>${esc(act)}</title>` : ""}<rect class="keycap${act ? " mapped" : ""}" x="${x}" y="${y}" width="${W}" height="40" rx="3"/>`;
-      out += `<text class="legend${act ? "" : " off"}" x="${x + 7}" y="${y + 14}">${esc(SHOWN[label] ?? label)}</text>`;
-      if (act) out += `<text class="bind" x="${x + 7}" y="${y + 32}">${esc(text)}</text>`;
+      const y = ri * V;
+      const [first, ...more] = act ? act.split(" / ") : [];
+      out += `<g>${act ? `<title>${esc(act)}</title>` : ""}<rect class="keycap${act ? " mapped" : ""}" x="${x}" y="${y}" width="${W}" height="${V - 4}" rx="3"/>`;
+      out += `<text class="legend${act ? "" : " off"}" x="${x + 6}" y="${y + 14}">${esc(SHOWN[label] ?? label)}</text>`;
+      if (more.length) out += `<text class="more" x="${x + W - 5}" y="${y + 14}">+${more.length}</text>`;
+      if (first) lines(first, Math.max(6, Math.floor((W - 8) / 5.6))).forEach((t, i) => (out += `<text class="bind" x="${x + 6}" y="${y + 30 + i * 12}">${esc(t)}</text>`));
       out += "</g>";
       x += w * U;
     }
   });
-  return `<svg class="kb" viewBox="-2 -2 664 224" role="img" aria-label="Keyboard bindings">${out}</svg>`;
+  return `<svg class="kb" viewBox="-2 -2 664 284" role="img" aria-label="Keyboard bindings">${out}</svg>`;
 }
 
 export function mouseSVG(binds: Partial<Record<string, string>>): string {
   const t = (x: number, y: number, k: string) =>
     `<text class="legend${binds[k] ? "" : " off"}" x="${x}" y="${y}">${k}</text>` +
-    (binds[k] ? `<text class="bind" x="${x}" y="${y + 16}">${esc(cut(binds[k] ?? "", 11))}</text>` : "");
+    lines(brief(binds[k] ?? ""), 10).map((t, i) => (t ? `<text class="bind" x="${x}" y="${y + 16 + i * 12}">${esc(t)}</text>` : "")).join("");
   const side = (k: string, y: number) =>
-    binds[k] ? `<text class="legend" x="18" y="${y}">${k}</text><text class="bind" x="18" y="${y + 16}">${esc(cut(binds[k] ?? "", 11))}</text>` : "";
+    binds[k] ? `<text class="legend" x="18" y="${y}">${k}</text><text class="bind" x="18" y="${y + 14}">${esc(cut(brief(binds[k] ?? ""), 20))}</text>` : "";
   return `<svg class="kb" viewBox="-2 -2 150 224" role="img" aria-label="Mouse bindings">
     <path class="keycap" d="M73 2 C116 2 144 30 144 86 V150 C144 196 114 218 73 218 C32 218 2 196 2 150 V86 C2 30 30 2 73 2 Z"/>
     <path class="keycap ${binds.M1 ? "mapped" : ""}" d="M71 2 C30 4 4 30 4 86 H71 Z"/>
     <path class="keycap ${binds.M2 ? "mapped" : ""}" d="M75 2 C116 4 142 30 142 86 H75 Z"/>
     <rect class="keycap ${binds.M3 ? "mapped" : ""}" x="66" y="22" width="14" height="34" rx="7"/>
     <rect class="keycap ${binds.M4 ? "mapped" : ""}" x="-2" y="104" width="10" height="30" rx="3"/>
-    ${t(14, 30, "M1")}${t(88, 30, "M2")}${side("M4", 118)}${side("M3", 160)}${side("M5", 190)}
+    ${t(22, 30, "M1")}${t(88, 30, "M2")}${side("M4", 118)}${side("M3", 160)}${side("M5", 190)}
   </svg>`;
 }
