@@ -118,7 +118,37 @@ def mat_body():
     nt.links.new(vo.outputs["Distance"],ramp.inputs["Fac"]); nt.links.new(ramp.outputs["Color"],bump.inputs["Height"])
     nt.links.new(bump.outputs["Normal"],bsdf.inputs["Normal"]); nt.links.new(bsdf.outputs["BSDF"],out.inputs["Surface"])
     return m
-obj.data.materials.append(mat_body())
+LINE = "--line" in sys.argv
+def mat_lines():
+    m=bpy.data.materials.new("lines"); m.use_nodes=True; nt=m.node_tree; nt.nodes.clear()
+    out=nt.nodes.new("ShaderNodeOutputMaterial"); em=nt.nodes.new("ShaderNodeEmission")
+    uv=nt.nodes.new("ShaderNodeUVMap"); uv.uv_map="UVMap"
+    mp=nt.nodes.new("ShaderNodeMapping"); mp.inputs["Scale"].default_value=(0.62,1,1)
+    no=nt.nodes.new("ShaderNodeTexNoise"); no.inputs["Scale"].default_value=1.2; no.inputs["Detail"].default_value=0.0
+    ad=nt.nodes.new("ShaderNodeVectorMath"); ad.operation="ADD"
+    sk=nt.nodes.new("ShaderNodeVectorMath"); sk.operation="SCALE"; sk.inputs["Scale"].default_value=0.35
+    wv=nt.nodes.new("ShaderNodeTexWave"); wv.wave_type="BANDS"; wv.bands_direction="X"
+    ramp=nt.nodes.new("ShaderNodeValToRGB"); ramp.color_ramp.elements[0].position=.80; ramp.color_ramp.elements[1].position=.90
+    L=nt.links.new
+    L(uv.outputs["UV"],mp.inputs["Vector"]); L(uv.outputs["UV"],no.inputs["Vector"])
+    L(no.outputs["Color"],sk.inputs[0]); L(mp.outputs["Vector"],ad.inputs[0]); L(sk.outputs["Vector"],ad.inputs[1])
+    L(ad.outputs["Vector"],wv.inputs["Vector"]); L(wv.outputs["Fac"],ramp.inputs["Fac"])
+    # light shading: lines are bright on the lit side, grey in shadow
+    df=nt.nodes.new("ShaderNodeBsdfDiffuse"); sr=nt.nodes.new("ShaderNodeShaderToRGB")
+    sh=nt.nodes.new("ShaderNodeMapRange"); sh.inputs["From Min"].default_value=0.0; sh.inputs["From Max"].default_value=0.6; sh.inputs["To Min"].default_value=0.28; sh.inputs["To Max"].default_value=1.0; sh.clamp=True
+    mul=nt.nodes.new("ShaderNodeMix"); mul.data_type="RGBA"; mul.blend_type="MULTIPLY"; mul.inputs["Factor"].default_value=1.0
+    # fine cross lines (around the body) to read as scales
+    mp2=nt.nodes.new("ShaderNodeMapping"); mp2.inputs["Scale"].default_value=(1,9.0,1)
+    wv2=nt.nodes.new("ShaderNodeTexWave"); wv2.wave_type="BANDS"; wv2.bands_direction="Y"
+    r2=nt.nodes.new("ShaderNodeValToRGB"); r2.color_ramp.elements[0].position=.90; r2.color_ramp.elements[1].position=.95
+    mx=nt.nodes.new("ShaderNodeMix"); mx.data_type="RGBA"; mx.blend_type="ADD"; mx.inputs["Factor"].default_value=.55
+    L(uv.outputs["UV"],mp2.inputs["Vector"]); L(mp2.outputs["Vector"],wv2.inputs["Vector"]); L(wv2.outputs["Fac"],r2.inputs["Fac"])
+    L(ramp.outputs["Color"],mx.inputs["A"]); L(r2.outputs["Color"],mx.inputs["B"])
+    L(df.outputs["BSDF"],sr.inputs["Shader"]); L(sr.outputs["Color"],sh.inputs["Value"])
+    L(mx.outputs["Result"],mul.inputs["A"]); L(sh.outputs["Result"],mul.inputs["B"])
+    L(mul.outputs["Result"],em.inputs["Color"]); L(em.outputs["Emission"],out.inputs["Surface"])
+    return m
+obj.data.materials.append(mat_lines() if LINE else mat_body())
 
 # ---- eyes (clay), nostrils, tongue
 def glow(name,col,strength):
@@ -154,6 +184,12 @@ for sd in (1,-1): tube([base,base+fw*.4+Hs*sd*.12,base+fw*.8+Hs*sd*.3+Hu*.03],.0
 for sd in (1,-1):
     bpy.ops.mesh.primitive_uv_sphere_add(radius=.05,location=hp(.93,.5,.55*sd)); n=bpy.context.object; n.data.materials.append(glow("nos",(0,0,0,1),0))
 
+if LINE:
+    white=glow("fang",(1,1,1,1),1.0)
+    for sd in (1,-1):
+        p0=hp(.80,-.78,.38*sd)
+        bpy.ops.mesh.primitive_cone_add(vertices=24,radius1=.085,radius2=.0,depth=.62,location=p0+Vector((0,0,-.30)),rotation=(math.pi,0,0)); f=bpy.context.object
+        f.data.materials.append(white); bpy.ops.object.shade_smooth()
 # ---- world + lights
 w=bpy.data.worlds.new("w"); sc.world=w; w.use_nodes=True; bg=w.node_tree.nodes["Background"]; bg.inputs["Color"].default_value=(.006,.007,.009,1); bg.inputs["Strength"].default_value=1
 def area(name,loc,target,energy,size,col=(1,1,1)):
@@ -173,8 +209,17 @@ cam=bpy.data.objects.new("cam",cd); cam.location=Vector((-6.2,-23,2.2)); sc.coll
 tr=cam.constraints.new("TRACK_TO"); tr.track_axis="TRACK_NEGATIVE_Z"; tr.up_axis="UP_Y"
 tt=bpy.data.objects.new("ct",None); tt.location=Vector((-6.2,0,1.0)); sc.collection.objects.link(tt); tr.target=tt
 # ---- render
-sc.render.engine="CYCLES"; sc.cycles.samples=int(sys.argv[sys.argv.index("--samples")+1]) if "--samples" in sys.argv else 96
-sc.cycles.use_denoising=True; sc.cycles.device="CPU"
+if LINE:
+    sc.render.engine="BLENDER_EEVEE"
+    sc.render.use_freestyle=True; vl=bpy.context.view_layer; vl.use_freestyle=True
+    ls=vl.freestyle_settings.linesets.new("l") if len(vl.freestyle_settings.linesets)==0 else vl.freestyle_settings.linesets[0]
+    if ls.linestyle is None: ls.linestyle=bpy.data.linestyles.new("w")
+    ls.linestyle.color=(1,1,1); ls.linestyle.thickness=2.4
+    ls.select_silhouette=True; ls.select_border=True; ls.select_crease=False
+else:
+    sc.render.engine="CYCLES"
+sc.cycles.samples=int(sys.argv[sys.argv.index("--samples")+1]) if "--samples" in sys.argv else 96
+sc.cycles.use_denoising=not LINE; sc.cycles.device="CPU"
 sc.render.resolution_x=1800; sc.render.resolution_y=864; sc.render.film_transparent=True
 sc.render.image_settings.file_format="PNG"; sc.render.image_settings.color_mode="RGBA"
 sc.view_settings.view_transform="Filmic" if "Filmic" in [x.identifier for x in bpy.types.ColorManagedViewSettings.bl_rna.properties["view_transform"].enum_items] else "Standard"
