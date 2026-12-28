@@ -113,7 +113,7 @@
               <td class="num">{num(r.camera.swivel_speed, 2)}</td>
               <td class="num">{num(r.camera.transition_speed, 2)}</td>
               <td class={["num", isOld(r.camera_date) ? "dim" : "faint"]}>
-                {proDate(r.camera_date)}{#if isOld(r.camera_date)} <span class="faint">· old</span>{/if}
+                {proDate(r.camera_date)}{#if isOld(r.camera_date)}<span class="faint">&nbsp;· old</span>{/if}
               </td>
             </tr>
           {/each}

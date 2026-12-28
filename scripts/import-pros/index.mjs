@@ -2,7 +2,7 @@
 // Imports pro player settings from Liquipedia into data/pros.json (CC BY-SA 3.0).
 //
 //   npm run import:pros -- --players "Zen,Vatira"   only these pages
-//   npm run import:pros -- --all                    every page using a settings table (needs Matthias's OK)
+//   npm run import:pros -- --all                    every page using a settings table (slow: thousands of pages, run it rarely)
 //
 // Options: --out <file> (default data/pros.json), --cache <dir> (default scripts/import-pros/.cache).
 // Re-runnable: responses are cached on disk, so a second run sends no request for pages already fetched.
