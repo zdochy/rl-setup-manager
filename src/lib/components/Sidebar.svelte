@@ -59,7 +59,7 @@
   .coil {
     margin-top: auto;
     overflow: hidden;
-    opacity: 0.75;
+    opacity: 0.38;
   }
   .foot {
     padding: 16px 20px 0;

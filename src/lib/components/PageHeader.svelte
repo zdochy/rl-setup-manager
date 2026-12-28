@@ -9,7 +9,7 @@
 </script>
 
 <header>
-  {#if snake}<div class="snake"><SnakePiece x={part.x} y={part.y} w={460} h={112} zoom={0.5} fade="corner" /></div>{/if}
+  {#if snake}<div class="snake"><SnakePiece x={part.x} y={part.y} w={400} h={90} zoom={0.46} fade="corner" /></div>{/if}
   <div class="text">
     <h1>{title}</h1>
     {#if lead}<p>{lead}</p>{/if}
@@ -30,7 +30,7 @@
     top: -20px;
     right: -28px;
     overflow: hidden;
-    opacity: 0.7;
+    opacity: 0.34;
     pointer-events: none;
   }
   .text,

@@ -37,7 +37,7 @@
     {:else}
       <AccountHint />
       {@render children()}
-      {#if page.url.pathname !== "/"}<div class="tail"><SnakePiece x={part.x} y={part.y} w={480} h={120} zoom={0.62} fade="sides" /></div>{/if}
+      {#if page.url.pathname !== "/"}<div class="tail"><SnakePiece x={part.x} y={part.y} w={420} h={90} zoom={0.6} fade="sides" /></div>{/if}
     {/if}
   </main>
 </div>
@@ -67,7 +67,7 @@
     justify-content: flex-end;
     margin: auto -28px -24px 0;
     overflow: hidden;
-    opacity: 0.8;
+    opacity: 0.38;
   }
   main {
     position: relative;
