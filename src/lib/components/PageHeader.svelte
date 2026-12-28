@@ -1,11 +1,15 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
+  import { page } from "$app/state";
+  import { partFor } from "$lib/pieces";
+  import SnakePiece from "./SnakePiece.svelte";
 
   let { title, lead, actions, snake = true }: { title: string; lead?: string; actions?: Snippet; snake?: boolean } = $props();
+  const part = $derived(partFor(page.url.pathname, 2));
 </script>
 
 <header>
-  {#if snake}<img class="snake" src="/snake/gold.svg" alt="" />{/if}
+  {#if snake}<div class="snake"><SnakePiece x={part.x} y={part.y} w={420} h={110} zoom={0.5} fade="left" /></div>{/if}
   <div class="text">
     <h1>{title}</h1>
     {#if lead}<p>{lead}</p>{/if}
@@ -23,13 +27,11 @@
   }
   .snake {
     position: absolute;
-    top: -34px;
+    top: -20px;
     right: -28px;
-    height: 150px;
-    width: auto;
-    opacity: 0.34;
+    overflow: hidden;
+    opacity: 0.45;
     pointer-events: none;
-    mask-image: linear-gradient(to right, transparent, black 28%);
   }
   .text,
   .actions {

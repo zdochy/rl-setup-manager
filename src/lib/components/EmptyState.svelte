@@ -2,12 +2,13 @@
   import type { Snippet } from "svelte";
   import type { IconName } from "$lib/icons";
   import Icon from "./Icon.svelte";
+  import SnakePiece from "./SnakePiece.svelte";
 
   let { icon, title, children }: { icon: IconName; title: string; children?: Snippet } = $props();
 </script>
 
 <div class="empty">
-  <img class="mark" src="/snake/head.svg" alt="" width="72" height="72" />
+  <div class="mark"><SnakePiece x={1700} y={300} w={150} h={110} zoom={0.5} fade="none" /></div>
   <div class="body">
     <span class="icon"><Icon name={icon} size={20} /></span>
     <p class="title">{title}</p>
@@ -25,7 +26,9 @@
   }
   .mark {
     flex: none;
-    opacity: 0.55;
+    opacity: 0.6;
+    overflow: hidden;
+    border-radius: var(--radius);
   }
   .body {
     display: flex;

@@ -6,6 +6,7 @@
   import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { titleFor } from "$lib/nav";
+  import { partFor } from "$lib/pieces";
   import SnakePiece from "$lib/components/SnakePiece.svelte";
   import Sidebar from "$lib/components/Sidebar.svelte";
   import TopBar from "$lib/components/TopBar.svelte";
@@ -23,6 +24,7 @@
   $effect(() => {
     if (game.state === "closed") accounts.load();
   });
+  const part = $derived(partFor(page.url.pathname));
 </script>
 
 <div class="app">
@@ -35,7 +37,7 @@
     {:else}
       <AccountHint />
       {@render children()}
-      {#if page.url.pathname !== "/"}<div class="tail"><SnakePiece x={1520} y={110} w={560} h={96} zoom={0.62} fade="top" /></div>{/if}
+      {#if page.url.pathname !== "/"}<div class="tail"><SnakePiece x={part.x} y={part.y} w={560} h={96} zoom={0.62} fade="top" /></div>{/if}
     {/if}
   </main>
 </div>
