@@ -12,6 +12,7 @@ use super::files::{self, Group, GroupState};
 use super::format::{self, SaveTree, Value};
 use super::settings::{self, Field};
 use crate::game::GameStatus;
+use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
 
@@ -139,7 +140,7 @@ impl OpenGroup {
             }
             out.push(Planned {
                 path: l.file.path.clone(),
-                old: l.bytes.clone(),
+                old: Some(l.bytes.clone()),
                 new,
             });
         }
@@ -147,34 +148,149 @@ impl OpenGroup {
     }
 }
 
-/// Plans putting backed-up files back over the live ones (`live path`, `backup bytes`).
-/// Every backup is checked like any save file; the oldest save is written first.
-pub fn plan_restore(items: &[(PathBuf, Vec<u8>)]) -> Result<Vec<Planned>, SaveError> {
-    let mut checked = Vec::new();
-    for (path, bytes) in items {
+/// What the account's files look like now, before a restore.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum LiveFiles {
+    Readable,
+    /// At least one file is cut short or altered: a restore is how to repair it.
+    Damaged,
+    /// The account has no file any more.
+    Missing,
+}
+
+/// A restore that passed every check. Nothing is written yet.
+#[derive(Debug)]
+pub struct RestorePlan {
+    /// Oldest save first, like every write.
+    pub files: Vec<Planned>,
+    /// The newest save of the backup: what the game will find.
+    pub back: SaveTree,
+    pub live: LiveFiles,
+    /// The save in use now, when one reads.
+    pub now: Option<SaveTree>,
+}
+
+impl RestorePlan {
+    /// Every file already holds what the backup would put there.
+    pub fn is_identical(&self) -> bool {
+        self.files.iter().all(|p| p.old.as_ref() == Some(&p.new))
+    }
+}
+
+/// The state of the live files. A damaged file is fine (it is about to be replaced); a sound
+/// file of a format or version we have not mapped is not: the game may have been updated.
+fn live_files(live: Option<&Group>) -> Result<(LiveFiles, Option<SaveTree>), SaveError> {
+    let Some(group) = live else {
+        return Ok((LiveFiles::Missing, None));
+    };
+    let mut damaged = false;
+    let mut readable = group.clone();
+    readable.files.clear();
+    for file in &group.files {
+        // The checksum tells the two apart: only a file that passes it is what the game wrote.
+        match crypto::unseal(&fs::read(&file.path).map_err(|e| io(&e))?) {
+            Ok(plain) => {
+                check_tree(&format::parse(&plain)?)?;
+                readable.files.push(file.clone());
+            }
+            Err(SaveError::BadLength(_) | SaveError::BadChecksum | SaveError::TooLarge(_)) => {
+                damaged = true;
+            }
+            Err(e) => return Err(e),
+        }
+    }
+    let now = if readable.files.is_empty() {
+        None
+    } else {
+        Some(files::load(&readable)?.picked().tree.clone())
+    };
+    let state = if damaged {
+        LiveFiles::Damaged
+    } else {
+        LiveFiles::Readable
+    };
+    Ok((state, now))
+}
+
+fn same_name(a: &Path, b: &Path) -> bool {
+    match (a.file_name(), b.file_name()) {
+        (Some(a), Some(b)) => a.eq_ignore_ascii_case(b),
+        _ => false,
+    }
+}
+
+/// Plans putting a backup (`path in the game folder`, `bytes`) back in place of the live group.
+///
+/// The game rotates its file names, so the two sets of files can differ. A file that is gone is
+/// created again. A live file the backup does not have gets the newest save of the backup:
+/// left alone, it could be the newest of the group and hide the restore. No file is deleted.
+pub fn plan_restore(
+    backup: &[(PathBuf, Vec<u8>)],
+    live: Option<&Group>,
+) -> Result<RestorePlan, SaveError> {
+    let mut saves = Vec::new();
+    for (path, bytes) in backup {
         let tree = format::parse(&crypto::unseal(bytes)?)?;
         check_tree(&tree)?;
-        let tick = files::save_tick(&tree);
-        let old = fs::read(path).map_err(|e| io(&e))?;
-        checked.push((
-            tick,
-            Planned {
-                path: path.clone(),
-                old,
-                new: bytes.clone(),
-            },
+        saves.push((
+            files::save_tick(&tree).unwrap_or(i64::MIN),
+            path,
+            bytes,
+            tree,
         ));
     }
-    checked.sort_by_key(|(tick, p)| (tick.unwrap_or(i64::MIN), p.path.clone()));
-    Ok(checked.into_iter().map(|(_, p)| p).collect())
+    saves.sort_by(|a, b| (a.0, a.1).cmp(&(b.0, b.1)));
+    let (_, _, newest, back) = saves.last().cloned().ok_or(SaveError::NoUsableFile)?;
+
+    let live_paths = || live.iter().flat_map(|g| g.files.iter().map(|f| &f.path));
+    let mut planned = Vec::new();
+    for (_, path, bytes, _) in &saves {
+        let (path, old) = match live_paths().find(|p| same_name(p, path)) {
+            Some(p) => (p.clone(), on_disk(p)?),
+            None => ((*path).clone(), None),
+        };
+        planned.push(Planned {
+            path,
+            old,
+            new: (*bytes).clone(),
+        });
+    }
+    for path in live_paths().filter(|p| !backup.iter().any(|(b, _)| same_name(p, b))) {
+        planned.push(Planned {
+            path: path.clone(),
+            old: on_disk(path)?,
+            new: newest.clone(),
+        });
+    }
+    let (live, now) = live_files(live)?;
+    Ok(RestorePlan {
+        files: planned,
+        back,
+        live,
+        now,
+    })
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Planned {
     pub path: PathBuf,
     /// The file as it was read: it must still be that on disk when we commit.
-    pub old: Vec<u8>,
+    /// `None`: there is no such file, the plan creates it.
+    pub old: Option<Vec<u8>>,
     pub new: Vec<u8>,
+}
+
+/// The bytes of a file, `None` when nothing has that name. A link is refused, never followed.
+fn on_disk(path: &Path) -> Result<Option<Vec<u8>>, SaveError> {
+    match fs::symlink_metadata(path) {
+        Ok(m) if m.is_file() => fs::read(path).map(Some).map_err(|e| io(&e)),
+        Ok(_) => Err(SaveError::WriteFailed(
+            "something else has the name of a save file".into(),
+        )),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(io(&e)),
+    }
 }
 
 fn io(e: &std::io::Error) -> SaveError {
@@ -207,6 +323,20 @@ fn replace_with(path: &Path, bytes: &[u8]) -> Result<(), SaveError> {
     })
 }
 
+/// Undoes one written file: the old bytes again, or no file when there was none.
+fn put_back(p: &Planned) -> Result<(), SaveError> {
+    match &p.old {
+        Some(old) => replace_with(&p.path, old),
+        // Only a file that is still exactly ours is removed.
+        None if on_disk(&p.path)?.as_ref() == Some(&p.new) => {
+            fs::remove_file(&p.path).map_err(|e| io(&e))
+        }
+        None => Err(SaveError::WriteFailed(
+            "the new file changed meanwhile".into(),
+        )),
+    }
+}
+
 /// Writes a plan: backup, temporary file, atomic replace, read back, verify. On any failure
 /// every file already replaced is restored from its backup.
 pub fn commit(
@@ -217,7 +347,7 @@ pub fn commit(
     require_closed(status())?;
     // Before touching anything: the files are what we planned from, the backups can be made.
     for p in plan {
-        if fs::read(&p.path).map_err(|e| io(&e))? != p.old {
+        if on_disk(&p.path)? != p.old {
             return Err(SaveError::WriteFailed(
                 "a file changed since it was read".into(),
             ));
@@ -232,23 +362,27 @@ pub fn commit(
             ));
         }
     }
-    fs::create_dir_all(backup_dir).map_err(|e| io(&e))?;
-    let mut backups = Vec::new();
-    for p in plan {
+    let existing = || plan.iter().filter_map(|p| Some((p, p.old.as_ref()?)));
+    if existing().next().is_some() {
+        fs::create_dir_all(backup_dir).map_err(|e| io(&e))?;
+    }
+    for (p, old) in existing() {
         let backup = backup_dir.join(format!("{}.bak", file_name(&p.path)?));
         let mut f = fs::File::options()
             .write(true)
             .create_new(true)
             .open(&backup)
             .map_err(|e| io(&e))?;
-        std::io::Write::write_all(&mut f, &p.old)
+        std::io::Write::write_all(&mut f, old)
             .and_then(|()| f.sync_all())
             .map_err(|e| io(&e))?;
-        backups.push(backup);
     }
     let mut done: Vec<&Planned> = Vec::new();
     for p in plan {
         let step = require_closed(status()).and_then(|()| {
+            if p.old.is_none() && on_disk(&p.path)?.is_some() {
+                return Err(SaveError::WriteFailed("a file appeared meanwhile".into()));
+            }
             replace_with(&p.path, &p.new)?;
             done.push(p);
             let read_back = fs::read(&p.path).map_err(|e| io(&e))?;
@@ -263,7 +397,7 @@ pub fn commit(
             // Put everything back, including the file that was just replaced.
             let mut failed = Vec::new();
             for q in &done {
-                if replace_with(&q.path, &q.old).is_err() {
+                if put_back(q).is_err() {
                     failed.push(q.path.display().to_string());
                 }
             }
@@ -401,7 +535,7 @@ mod tests {
         assert!(plan[0].path.ends_with("a_2.save") && plan[1].path.ends_with("a.save"));
         let planned_old = [before[1].clone(), before[0].clone()];
         for (p, old) in plan.iter().zip(&planned_old) {
-            assert_eq!(&p.old, old);
+            assert_eq!(p.old.as_ref(), Some(old));
             assert_ne!(&p.new, old);
             let t = format::parse(&crypto::unseal(&p.new).unwrap()).unwrap();
             assert_eq!(
@@ -409,7 +543,7 @@ mod tests {
                 Some(109.0)
             );
             // The save counter is not ours to change.
-            let old = format::parse(&crypto::unseal(&p.old).unwrap()).unwrap();
+            let old = format::parse(&crypto::unseal(old).unwrap()).unwrap();
             assert_eq!(t.objects[0], old.objects[0]);
         }
         let after: Vec<_> = g.files.iter().map(|f| fs::read(&f.path).unwrap()).collect();
@@ -432,7 +566,7 @@ mod tests {
                 "{}.bak",
                 p.path.file_name().unwrap().to_str().unwrap()
             ));
-            assert_eq!(fs::read(b).unwrap(), p.old);
+            assert_eq!(Some(fs::read(b).unwrap()), p.old);
         }
         let names: Vec<String> = fs::read_dir(d.saves())
             .unwrap()
@@ -478,7 +612,7 @@ mod tests {
             .unwrap()
             .plan(&[(fov(), Some(Value::float(100.0)))])
             .unwrap();
-        let before: Vec<_> = plan.iter().map(|p| p.old.clone()).collect();
+        let before: Vec<_> = plan.iter().map(|p| p.old.clone().unwrap()).collect();
         // Closed for the first checks and the first file, running before the second file.
         let calls = std::cell::Cell::new(0);
         let status = || {
@@ -517,7 +651,7 @@ mod tests {
             .unwrap()
             .plan(&[(fov(), Some(Value::float(100.0)))])
             .unwrap();
-        let before: Vec<_> = plan.iter().map(|p| p.old.clone()).collect();
+        let before: Vec<_> = plan.iter().map(|p| p.old.clone().unwrap()).collect();
         // A folder where the temporary file of the second file must go makes that step fail.
         let blocker = plan[1].path.with_file_name(format!(
             "{}.rlsm-new",

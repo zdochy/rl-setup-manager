@@ -19,7 +19,9 @@ Status: `done` · `now` · `next` · `later`
 | 5d | Account picker (choose the account, last use, refused account greyed), account names, presets and backups tell their account | done |
 | 5c | Featured: a curated list from the GitHub catalog (page kept, hidden in the sidebar) | later: curated list |
 | 6 | Bug hunt: damaged files, trapped codes, locked/read-only files, two accounts, long paths (tests in `api.rs`) | done (real full disk and OneDrive lock not tested live) |
+| 4b | New look: gold accent, snake logo and artwork, Home cards, snake pieces on every page | done, approved 2026-12-28 (reference in `design/shots/`) |
 | 6b | Warning before keys the player set are replaced; players sharing a nickname told apart | done |
+| 6c | Restore works when the game removed, added or damaged files since the backup | done (tests only, no real restore run yet) |
 | 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | now |
 
 ## Decisions

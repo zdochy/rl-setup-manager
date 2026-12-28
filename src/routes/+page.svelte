@@ -7,6 +7,7 @@
   import Button from "$lib/components/Button.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import Icon from "$lib/components/Icon.svelte";
+  import Keyboard80 from "$lib/components/Keyboard80.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
   import Panel from "$lib/components/Panel.svelte";
 
@@ -54,12 +55,15 @@
     // Not stored: the game uses its default. Say which number when we know it.
     return !f.stored && f.default ? `${shown(f.default)} (default)` : shown(f.value);
   };
+  /** Game defaults the save file does not spell out (Height 100, Angle -3). */
+  const GAME_DEFAULTS: Record<string, string> = { "/Camera/Height": "100", "/Camera/Pitch": "-3" };
   /** Camera tile: the number big, and a small note when the game default is in use. */
   const tile = (suffix: string): { main: string; note: string } => {
     const f = find(suffix);
     if (!f) return { main: "-", note: "" };
     if (f.stored) return { main: shown(f.value), note: "" };
-    return f.default ? { main: shown(f.default), note: "default" } : { main: "Game default", note: "" };
+    const known = f.default ?? GAME_DEFAULTS[suffix];
+    return known ? { main: shown(known), note: "default" } : { main: "Game default", note: "" };
   };
   /** "12 bindings" -> 12; nothing stored -> 0. */
   const count = (suffix: string) => Number(/^(\d+) bindings$/.exec(find(suffix)?.value ?? "")?.[1] ?? 0);
@@ -76,6 +80,8 @@
     ].filter(([, s]) => find(s)),
   );
   const tiles = $derived(camera.map(([label, suffix]) => ({ label, suffix, ...tile(suffix) })));
+  const mainTiles = $derived(tiles.slice(0, 4));
+  const otherTiles = $derived(tiles.slice(4));
   const stored = $derived(fields?.filter((f) => f.stored).length ?? 0);
   const good = $derived(presets.filter((p) => !p.problem).length);
   /** Only the backups of the account you chose; the list is newest first. */
@@ -93,7 +99,7 @@
   );
 </script>
 
-<PageHeader title="Current setup" lead="What your game uses right now. Nothing is written until you apply.">
+<PageHeader snake={false} title="Current setup" lead="What your game uses right now. Nothing is written until you apply.">
   {#snippet actions()}
     <Button icon="plus" disabled={!fields} onclick={() => goto("/presets")}>Save as preset</Button>
     <Button variant="primary" onclick={() => goto("/pros")}>Browse pro presets</Button>
@@ -111,36 +117,41 @@
     <div class="col">
       <Panel title="Camera" icon="camera" flush>
         {#snippet aside()}{stored} of {fields?.length ?? 0} settings stored{/snippet}
-        <div class="cam">
-          {#each tiles as t (t.suffix)}
-            <div><div class="label">{t.label}</div><div class={["big", { unset: t.main === "Game default" }]}>{t.main}{#if t.note}<span class="note">{t.note}</span>{/if}</div></div>
-          {/each}
+        <div class="hero">
+          <img class="snake" src="/snake/gold.svg" alt="" />
+          <div class="cam">
+            {#each mainTiles as t (t.suffix)}
+              <div><div class="label">{t.label}</div><div class={["big", { unset: t.main === "Game default" }]}>{t.main}</div></div>
+            {/each}
+          </div>
         </div>
+        {#if otherTiles.length}
+          <div class="more">
+            {#each otherTiles as t (t.suffix)}
+              <div><div class="label">{t.label}</div><div class="mid">{t.main}{#if t.note}<span class="note">{t.note}</span>{/if}</div></div>
+            {/each}
+          </div>
+        {/if}
       </Panel>
 
       <div class="trio">
-        <Panel title="Controller" icon="controller" flush>
-          <div class="kv">
-            <div class="k">Buttons</div><div class="v">{bindText(binds?.controller)}</div>
-            <div class="k">Deadzone</div><div class="v">{value("/ControllerDeadzone")}</div>
-            <div class="k">Dodge deadzone</div><div class="v">{value("/DodgeInputThreshold")}</div>
-            <div class="k">Steering sensitivity</div><div class="v">{value("/SteeringSensitivity")}</div>
-            <div class="k">Aerial sensitivity</div><div class="v">{value("/AirControlSensitivity")}</div>
-            <div class="k">Vibration</div><div class="v">{value("/ForceFeedbackMode")}</div>
+        <section class="card">
+          <h2><Icon name="controller" size={18} />Controller</h2>
+          <div class="art"><img src="/pads/xbox.svg" alt="" /></div>
+          <div class="foot">{bindText(binds?.controller)}</div>
+        </section>
+        <section class="card">
+          <h2><Icon name="keyboard" size={18} />Keyboard & mouse</h2>
+          <div class="art"><Keyboard80 /></div>
+          <div class="foot">{bindText(binds?.keyboard)}</div>
+        </section>
+        <section class="card">
+          <h2><Icon name="video" size={18} />Video</h2>
+          <div class="art">
+            <div class="res"><div class="big2">{value("/Resolution").replace("x", " × ")}</div><div class="faint">Max {value("/MaxFPS")} FPS</div></div>
           </div>
-        </Panel>
-        <Panel title="Keyboard & mouse" icon="keyboard" flush>
-          <div class="kv">
-            <div class="k">Keys</div><div class="v">{bindText(binds?.keyboard)}</div>
-            <div class="k">Air pitch safety</div><div class="v">{value("/bAirPitchSafetyEnabled")}</div>
-          </div>
-        </Panel>
-        <Panel title="Video" icon="video" flush>
-          <div class="kv">
-            <div class="k">Resolution</div><div class="v">{value("/Resolution").replace("x", " × ")}</div>
-            <div class="k">Max FPS</div><div class="v">{value("/MaxFPS")}</div>
-          </div>
-        </Panel>
+          <div class="foot">Resolution</div>
+        </section>
       </div>
     </div>
 
@@ -182,21 +193,40 @@
     gap: 20px;
     min-width: 0;
   }
+  .hero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: 270px;
+    overflow: hidden;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  .snake {
+    position: absolute;
+    top: 0;
+    right: -90px;
+    height: 100%;
+    width: auto;
+    pointer-events: none;
+  }
   .cam {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, 100px);
+    padding: 0 0 28px 24px;
   }
-  .cam > div {
-    padding: 16px 20px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
+  .more {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
   }
-  .cam > div:nth-child(4n) {
-    border-right: 0;
+  .more > div {
+    padding: 12px 24px;
   }
-  .cam > div:nth-last-child(-n + 4):nth-child(4n + 1),
-  .cam > div:nth-last-child(-n + 4):nth-child(4n + 1) ~ div {
-    border-bottom: 0;
+  .mid {
+    margin-top: 4px;
+    font: 500 var(--fs-md) var(--font-display);
+    font-variant-numeric: tabular-nums;
   }
   .label {
     font: 600 var(--fs-xs) var(--font-display);
@@ -204,7 +234,7 @@
   }
   .big {
     margin-top: 8px;
-    font: 600 var(--fs-xl) / 1.1 var(--font-display);
+    font: 300 var(--fs-xxl) / 1.1 var(--font-display);
     font-variant-numeric: tabular-nums;
   }
   .big.unset {
@@ -221,8 +251,53 @@
   }
   .trio {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
     gap: 20px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 220px;
+    padding: 16px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+  .card h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 600 var(--fs-sm) / 1 var(--font-display);
+    color: var(--text-dim);
+  }
+  .art {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 8px 0;
+  }
+  .art img {
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .res {
+    text-align: center;
+  }
+  .big2 {
+    font: 300 var(--fs-lg) / 1.2 var(--font-display);
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+    white-space: nowrap;
   }
   .kv {
     display: grid;

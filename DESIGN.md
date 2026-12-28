@@ -2,7 +2,9 @@
 
 ## Mood
 A pit-crew tool: dark, precise, dense where it matters. It should feel like serious
-setup software a pro would trust, not a toy. One small warm accent is the only colour; it marks actions and what will change.
+setup software a pro would trust, not a toy. One small gold accent is the only colour; it marks actions and what will change.
+
+**Reference look (approved 2026-12-28):** screenshots of every page in `design/shots/` (open `index.html`). New screens must match them: gold accent, snake head logo, big snake only on Home, quiet body-only pieces elsewhere.
 
 ## Palette (tokens in `src/lib/theme/tokens.css`)
 | Token | Hex | Role |
@@ -16,10 +18,10 @@ setup software a pro would trust, not a toy. One small warm accent is the only c
 | `--text` | `#E8EAEA` | Main text, values |
 | `--text-dim` | `#9AA1A3` | Labels, secondary text |
 | `--text-faint` | `#7A8386` | Hints, units, disabled |
-| `--accent` | `#D48A76` | Clay. Primary button, focus ring, values that will change. Nothing else. |
+| `--accent` | `#F0B429` | Gold. Primary button, focus ring, values that will change. Nothing else. |
 | `--ok` | `#3FB07F` | Game closed, file verified, apply done |
 | `--danger` | `#E5534B` | Game running, failed check, destructive actions |
-| `--warn` | `#D9AE4A` | Value clamped, unknown version (blocks writes) |
+| `--warn` | `#E8833A` | Value clamped, unknown version (blocks writes) |
 
 Dosage: the UI is grayscale. The accent appears on the primary button (one per screen), the focus ring and changed values. Status colors appear only as small dots, icons and text.
 

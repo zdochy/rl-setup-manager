@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>C - macOS System Settings</title><style>
+*{box-sizing:border-box;margin:0}body{width:1280px;height:800px;overflow:hidden;font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:var(--sw) 1fr;height:800px}main{overflow:hidden}
+.btns{display:flex;gap:8px}.b{padding:6px 14px;border-radius:var(--r);white-space:nowrap}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px}
+
+:root{--sw:240px;--r:6px}body{background:#ececec;color:#1d1d1f;font-family:-apple-system,"Segoe UI",system-ui,sans-serif}
+.side{background:#e2e2e4;padding:48px 12px 0;border-right:1px solid #d0d0d2}.who{padding:0 8px 16px}.who b{display:block;font-size:15px;font-weight:600}.who small{color:#6e6e73;font-size:12px}
+nav a{display:block;padding:6px 10px;border-radius:6px;margin-bottom:2px}nav a.on{background:#0a64d8;color:#fff}
+main{padding:20px 80px 0;background:#f5f5f5}.head{display:flex;justify-content:space-between;align-items:center}h1{font-size:22px;font-weight:700;margin:2px 0}
+.sub{color:#6e6e73;margin-bottom:6px}.dot{background:#2fb344}h2{font-size:13px;font-weight:600;margin:16px 0 6px 4px;color:#1d1d1f}
+.grp{background:#fff;border:1px solid #dcdcdc;border-radius:10px}.row{display:flex;justify-content:space-between;align-items:center;height:34px;padding:0 14px;border-bottom:1px solid #ececec}.row:last-child{border:0}
+.v{color:#6e6e73}.v i{font-style:normal;font-size:12px}
+.b{background:#fff;border:1px solid #d0d0d2}.b.p{background:#0a64d8;border-color:#0a64d8;color:#fff}
+
+</style></head><body><div class="app"><div class="side"><div class="who"><b>RL Setup Manager</b><small id="a"></small></div><nav id="nav"></nav></div><main><div class="head"><h1>Current setup</h1><div class="btns"><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></div><p class="sub"><i class="dot"></i><span id="g"></span>. Nothing is written until you apply.</p>
+<h2>Camera</h2><div class="grp" id="cam"></div><h2>Controller</h2><div class="grp" id="ctl"></div><h2>Keyboard and mouse</h2><div class="grp" id="kb"></div><h2>Video</h2><div class="grp" id="vid"></div></main></div><script src="data.js"></script><script>
+const $=i=>document.getElementById(i),row=(l,v,n)=>`<div class="row"><span class="l">${l}</span><span class="v">${v}${n?` <i>${n}</i>`:""}</span></div>`;
+$("nav").innerHTML=D.nav.map((n,i)=>`<a class="${i?"":"on"}">${n}</a>`).join("");
+$("cam").innerHTML=D.camera.map(r=>row(...r)).join("");$("ctl").innerHTML=D.controller.map(r=>row(...r)).join("");$("kb").innerHTML=D.keyboard.map(r=>row(...r)).join("");$("vid").innerHTML=D.video.map(r=>row(...r)).join("");
+$("g").textContent=D.game;$("a").textContent=D.account;
+</script></body></html>

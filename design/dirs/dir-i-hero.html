@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>I - Hero</title><style>
+*{box-sizing:border-box;margin:0}body{width:1280px;height:800px;overflow:hidden;background:#111214;color:#ececec;font:14px/1.5 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}.dim{color:#8a8d91}.b{display:inline-block;padding:7px 16px;border-radius:8px;border:1px solid #2a2c30}.b.p{background:#ececec;color:#111214;border-color:#ececec;font-weight:600}
+
+.app{display:grid;grid-template-columns:200px 1fr;height:800px}.side{padding:28px 16px}.side b{display:block;padding:0 12px 28px;font-weight:600}
+nav a{display:block;padding:8px 12px;border-radius:8px;color:#8a8d91}nav a.on{color:#fff;background:#1b1d20}
+main{padding:28px 48px 0 24px}.hero{height:300px;border-radius:16px;background:#1a1c1f;padding:36px 40px;display:flex;flex-direction:column;justify-content:space-between}
+.hero h1{font-size:30px;font-weight:600;letter-spacing:-.02em}#cam{display:flex;gap:56px}.c span{display:block;font-size:13px}.c b{font-size:40px;font-weight:300;letter-spacing:-.03em}
+#more{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:16px}.m{background:#16171a;border-radius:16px;padding:20px 24px}.m span{display:block}.m span:first-child{font-weight:600}.acts{margin-top:24px;display:flex;gap:8px}
+</style></head><body><div class="app"><div class="side"><b>RL Setup Manager</b><nav id="nav"></nav></div><main><div class="hero"><h1>Current setup</h1><div id="cam"></div></div><div id="more"></div><div class="acts"><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></main></div>
+<script src="lite.js"></script><script>
+const $=i=>document.getElementById(i);
+$("nav")&&($("nav").innerHTML=L.nav.map((n,i)=>'<a class="'+(i?"":"on")+'">'+n+'</a>').join(""));
+$("cam")&&($("cam").innerHTML=L.cam.map(([l,v])=>'<div class="c"><span class="dim">'+l+'</span><b>'+v+'</b></div>').join(""));
+$("more")&&($("more").innerHTML=L.more.map(([l,v])=>'<div class="m"><span>'+l+'</span><span class="dim">'+v+'</span></div>').join(""));
+</script></body></html>
