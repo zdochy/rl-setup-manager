@@ -1,7 +1,8 @@
 //! The settings we manage, and how to read and write them in a parsed save tree.
 //!
 //! Only the fields in [`FIELDS`] can be touched (see `docs/settings-map.md`). Objects are found
-//! by class name, never by position. The game stores a value only when it differs from its
+//! by class name, never by position; when a save holds several player profiles, only the main
+//! one is read and written. The game stores a value only when it differs from its
 //! default, so: reading an absent field gives its default, and writing the default removes it.
 
 use super::SaveError;
@@ -625,24 +626,92 @@ pub fn validate(field: &Field, value: &Value) -> Result<(), SaveError> {
 
 // ---------------------------------------------------------------- reading and writing
 
-fn object_ref<'a>(tree: &'a SaveTree, class: &str) -> Result<&'a Object, SaveError> {
-    let mut found = tree
-        .objects
-        .iter()
-        .filter(|o| o.class.as_deref() == Some(class));
-    match (found.next(), found.next()) {
-        (Some(o), None) => Ok(o),
-        (None, _) => invalid(format!("object {class} not found")),
+/// The objects that belong to a player profile. A save can hold several profiles.
+const PROFILE_OWNED: [&str; 4] = [CAMERA, GAMEPAD, PC, CONTROLS];
+const PROFILE: &str = "TAGame.Profile_TA";
+
+/// The objects a reference array of `owner` points at. References do not count the root, so
+/// reference 0 is the object at index 1.
+fn references(tree: &SaveTree, owner: &Object, name: &str) -> Result<Vec<usize>, SaveError> {
+    let Some(Prop {
+        value: Value::Array { count, data },
+        ..
+    }) = find(&owner.props, name)?
+    else {
+        return invalid(format!("{name} is not a list of objects"));
+    };
+    let (refs, rest) = data.as_chunks::<4>();
+    if !rest.is_empty() || usize::try_from(*count) != Ok(refs.len()) {
+        return invalid(format!("{name} is not a list of objects"));
+    }
+    refs.iter()
+        .map(|r| {
+            usize::try_from(i32::from_le_bytes(*r))
+                .ok()
+                .and_then(|i| i.checked_add(1))
+                .filter(|i| *i < tree.objects.len())
+                .ok_or_else(|| SaveError::Invalid(format!("{name} points at no object")))
+        })
+        .collect()
+}
+
+/// What the main profile owns. The game adds a profile per local player and numbers them with
+/// `LocalId`, which it does not store for the first one. Anything unclear is refused.
+fn main_profile_objects(tree: &SaveTree) -> Result<Vec<usize>, SaveError> {
+    let is_profile = |i: &usize| tree.objects[*i].class.as_deref() == Some(PROFILE);
+    let Some(root) = tree.objects.first() else {
+        return invalid("the save is empty");
+    };
+    let mut listed = references(tree, root, "Profiles")?;
+    listed.sort_unstable();
+    let present: Vec<usize> = (0..tree.objects.len()).filter(is_profile).collect();
+    if listed != present {
+        return invalid("the list of profiles does not match the profiles");
+    }
+    let mut main = Vec::new();
+    for i in present {
+        match find(&tree.objects[i].props, "LocalId")?.map(|p| &p.value) {
+            None | Some(Value::Int(0)) => main.push(i),
+            Some(Value::Int(_)) => {}
+            Some(_) => return invalid("LocalId has an unexpected type"),
+        }
+    }
+    match main[..] {
+        [i] => references(tree, &tree.objects[i], "SaveObjects"),
+        _ => invalid("the main profile is not clear"),
+    }
+}
+
+/// Where the object of that class is: the only one or, when the save holds several profiles,
+/// the one of the main profile.
+pub(crate) fn object_index(tree: &SaveTree, class: &str) -> Result<usize, SaveError> {
+    let of_class = |class: &str| -> Vec<usize> {
+        tree.objects
+            .iter()
+            .enumerate()
+            .filter(|(_, o)| o.class.as_deref() == Some(class))
+            .map(|(i, _)| i)
+            .collect()
+    };
+    let mut found = of_class(class);
+    if PROFILE_OWNED.contains(&class) && of_class(PROFILE).len() > 1 {
+        let owned = main_profile_objects(tree)?;
+        found.retain(|i| owned.contains(i));
+    }
+    match found[..] {
+        [i] => Ok(i),
+        [] => invalid(format!("object {class} is missing")),
         _ => invalid(format!("object {class} appears more than once")),
     }
 }
 
+fn object_ref<'a>(tree: &'a SaveTree, class: &str) -> Result<&'a Object, SaveError> {
+    Ok(&tree.objects[object_index(tree, class)?])
+}
+
 fn object_mut<'a>(tree: &'a mut SaveTree, class: &str) -> Result<&'a mut Object, SaveError> {
-    object_ref(tree, class)?;
-    tree.objects
-        .iter_mut()
-        .find(|o| o.class.as_deref() == Some(class))
-        .ok_or_else(|| SaveError::Invalid(format!("object {class} not found")))
+    let i = object_index(tree, class)?;
+    Ok(&mut tree.objects[i])
 }
 
 /// At most one plain property of that name: a duplicate means we do not understand the file.
@@ -907,6 +976,7 @@ mod tests {
     use super::*;
     use crate::save::crypto;
     use crate::save::format::{self, fixtures::*};
+    use crate::save::testkit::{refs, two_profiles};
 
     fn field(class: &str, path: &str) -> &'static Field {
         find_field(class, path).unwrap_or_else(|| panic!("no field {class}{path}"))
@@ -1448,6 +1518,90 @@ mod tests {
             *type_name = "Other".into();
         }
         assert!(read(&t, fov).is_err());
+    }
+
+    fn camera_fov(t: &SaveTree, i: usize) -> Option<f32> {
+        let Some(Value::Struct { props, .. }) = t.objects[i].props.first().map(|p| &p.value) else {
+            return None;
+        };
+        find(props, "FOV").unwrap()?.value.as_f32()
+    }
+
+    #[test]
+    fn only_the_main_profile_is_read_and_written() {
+        let fov = field(CAMERA, "/Camera/FOV");
+        for main_first in [true, false] {
+            let mut t = two_profiles(1, main_first);
+            let cams: Vec<usize> = (0..t.objects.len())
+                .filter(|i| t.objects[*i].class.as_deref() == Some(CAMERA))
+                .collect();
+            let (main, second) = if main_first {
+                (cams[0], cams[1])
+            } else {
+                (cams[1], cams[0])
+            };
+            assert_eq!(object_index(&t, CAMERA).unwrap(), main);
+            let before = t.clone();
+            write(&mut t, fov, Some(Value::float(101.0))).unwrap();
+            assert_eq!(read(&t, fov).unwrap().unwrap().as_f32(), Some(101.0));
+            assert_eq!(camera_fov(&t, main), Some(101.0));
+            assert_eq!(camera_fov(&t, second), None);
+            for (i, (a, b)) in t.objects.iter().zip(&before.objects).enumerate() {
+                assert_eq!(a != b, i == main, "object {i}");
+            }
+        }
+    }
+
+    #[test]
+    fn unclear_profiles_are_refused() {
+        let profile = |t: &SaveTree, n: usize| {
+            (0..t.objects.len())
+                .filter(|i| t.objects[*i].class.as_deref() == Some(PROFILE))
+                .nth(n)
+                .unwrap()
+        };
+        let set = |t: &mut SaveTree, i: usize, name: &str, v: Value| {
+            t.objects[i]
+                .props
+                .iter_mut()
+                .find(|p| p.name == name)
+                .unwrap()
+                .value = v;
+        };
+        let refused = |t: &SaveTree| object_index(t, CAMERA).is_err();
+        assert!(!refused(&two_profiles(1, true)));
+        // Two main profiles, none, or a LocalId of another type.
+        for v in [Value::Int(0), Value::Bool(true)] {
+            let mut t = two_profiles(1, true);
+            let i = profile(&t, 1);
+            set(&mut t, i, "LocalId", v);
+            assert!(refused(&t));
+        }
+        let mut t = two_profiles(1, true);
+        let i = profile(&t, 0);
+        t.objects[i].props.push(prop("LocalId", Value::Int(2)));
+        assert!(refused(&t));
+        // A list that forgets a profile, points outside the file, or is cut short.
+        let only = i32::try_from(i - 1).unwrap();
+        let cut = Value::Array {
+            count: 2,
+            data: vec![0; 7],
+        };
+        for v in [refs(&[only]), refs(&[only, 9999]), refs(&[only, -1]), cut] {
+            let mut t = two_profiles(1, true);
+            set(&mut t, 0, "Profiles", v);
+            assert!(refused(&t));
+        }
+        // A main profile without a camera: the other player's is never used instead.
+        let mut t = two_profiles(1, true);
+        set(&mut t, i, "SaveObjects", refs(&[]));
+        assert!(refused(&t));
+        // Settings outside the profiles must still be there once.
+        let mut t = two_profiles(1, true);
+        let v = object_index(&t, VIDEO).unwrap();
+        let dup = t.objects[v].clone();
+        t.objects.push(dup);
+        assert!(object_index(&t, VIDEO).is_err());
     }
 
     #[test]

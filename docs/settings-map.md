@@ -23,6 +23,12 @@ the group and take the newest valid one.
   Int, Float, QWord, Str, Name, Byte (enum name first), Struct (struct name first), Array (`i32` count first).
 - Strings: `i32` length incl. terminator, Latin-1; negative length = UTF-16.
 
+## Several player profiles in one account
+Once a second local player has joined, the save holds two `TAGame.Profile_TA`, each with its own camera, pad,
+keyboard and controls. The root lists them in `Profiles`; each lists its objects in `SaveObjects` (references do
+not count the root: 0 is the second object of the file). The first player stores no `LocalId`, the second has
+`LocalId` 1. We only read and write the first player's objects. Video and gameplay settings exist once per account.
+
 ## Only non-default values are stored
 A field that equals the game default is **absent** from the file (an old value disappears when you set it back to
 the default). To read a setting: absent = default. To write the default: remove the field. A written value is a

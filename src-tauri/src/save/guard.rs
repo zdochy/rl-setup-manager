@@ -2,7 +2,8 @@
 //!
 //! Nothing is read or written unless: the game is closed (an unreadable process list counts
 //! as running), every file of the group decrypts and parses, the file format and the versions
-//! of the objects we manage are the ones we mapped, and each managed object exists once.
+//! of the objects we manage are the ones we mapped, and each managed object exists once (once
+//! in the main profile when the save holds several).
 //! Writing also backs up first, writes a temporary file, replaces atomically, reads back and
 //! verifies, and restores the backup if anything is off.
 
@@ -58,12 +59,10 @@ pub fn check_tree(tree: &SaveTree) -> Result<(), SaveError> {
         });
     }
     for (class, expected) in VERSIONS {
-        let mut objects = tree
-            .objects
-            .iter()
-            .filter(|o| o.class.as_deref() == Some(class));
-        let (Some(obj), None) = (objects.next(), objects.next()) else {
-            return unsupported(format!("object {class} is missing or appears twice"));
+        let obj = match settings::object_index(tree, class) {
+            Ok(i) => &tree.objects[i],
+            Err(SaveError::Invalid(why)) => return unsupported(why),
+            Err(e) => return Err(e),
         };
         let mut versions = obj.props.iter().filter(|p| p.name == "Version");
         let found = match (versions.next(), versions.next()) {
@@ -521,6 +520,26 @@ mod tests {
 
     fn fov() -> &'static Field {
         find_field(CAMERA, "/Camera/FOV").unwrap()
+    }
+
+    #[test]
+    fn a_second_local_player_does_not_block_the_account() {
+        let d = TempDir::new();
+        let trees = [two_profiles(2, true), two_profiles(1, true)];
+        let g = write_group(
+            &d,
+            &[("a.save", trees[0].clone()), ("a_1.save", trees[1].clone())],
+        );
+        let open = open_group(&g, CLOSED).unwrap();
+        let plan = open.plan(&[(fov(), Some(Value::float(101.0)))]).unwrap();
+        // Oldest first. Only the main camera changes, in both files.
+        for (p, old) in plan.iter().zip([&trees[1], &trees[0]]) {
+            let new = format::parse(&crypto::unseal(&p.new).unwrap()).unwrap();
+            let main = settings::object_index(&new, CAMERA).unwrap();
+            for (i, (a, b)) in new.objects.iter().zip(&old.objects).enumerate() {
+                assert_eq!(a != b, i == main, "object {i}");
+            }
+        }
     }
 
     #[test]

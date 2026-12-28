@@ -83,6 +83,43 @@ pub fn rich_tree(tick: i32) -> SaveTree {
     t
 }
 
+/// A list of object references, as the game stores it.
+pub fn refs(to: &[i32]) -> Value {
+    Value::Array {
+        count: i32::try_from(to.len()).unwrap(),
+        data: to.iter().flat_map(|r| r.to_le_bytes()).collect(),
+    }
+}
+
+/// `good_tree` as the game writes it once a second local player has joined: a profile each,
+/// the second one with `LocalId` 1 and its own camera, pad, keyboard and controls.
+pub fn two_profiles(tick: i32, main_first: bool) -> SaveTree {
+    const OWNED: usize = 4;
+    let mut t = good_tree(tick);
+    let shared = t.objects.split_off(1 + OWNED);
+    let owned = t.objects.split_off(1);
+    // References do not count the root: the profiles are 0 and 1, their objects follow.
+    t.objects[0]
+        .props
+        .insert(0, prop("Profiles", refs(&[0, 1])));
+    for n in 0..2 {
+        let mut props = Vec::new();
+        if (n == 0) != main_first {
+            props.push(prop("LocalId", Value::Int(1)));
+        }
+        let first = 2 + n * 4;
+        props.push(prop(
+            "SaveObjects",
+            refs(&[first, first + 1, first + 2, first + 3]),
+        ));
+        t.objects.push(object(Some("TAGame.Profile_TA"), props));
+    }
+    t.objects.extend(owned.clone());
+    t.objects.extend(owned);
+    t.objects.extend(shared);
+    t
+}
+
 pub fn file_of(t: &SaveTree) -> Vec<u8> {
     crypto::seal(&format::serialize(t).unwrap()).unwrap()
 }
