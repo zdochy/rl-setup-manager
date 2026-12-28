@@ -2,6 +2,7 @@
   import { page } from "$app/state";
   import { nav } from "$lib/nav";
   import Icon from "./Icon.svelte";
+  import SnakePiece from "./SnakePiece.svelte";
 
   const version = __APP_VERSION__;
 </script>
@@ -16,6 +17,7 @@
       </a>
     {/each}
   {/each}
+  <div class="coil"><SnakePiece x={1540} y={112} w={220} h={90} zoom={0.46} fade="sides" /></div>
   <div class="foot">v{version} · offline · no telemetry</div>
 </nav>
 
@@ -54,8 +56,12 @@
   a:focus-visible {
     outline: 2px solid var(--accent);
   }
-  .foot {
+  .coil {
     margin-top: auto;
+    overflow: hidden;
+    opacity: 0.38;
+  }
+  .foot {
     padding: 16px 20px 0;
     border-top: 1px solid var(--line);
     font-size: var(--fs-xs);

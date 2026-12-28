@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>B - Windows 11 Settings (light)</title><style>
+*{box-sizing:border-box;margin:0}body{width:1280px;height:800px;overflow:hidden;font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:var(--sw) 1fr;height:800px}main{overflow:hidden}
+.btns{display:flex;gap:8px}.b{padding:6px 14px;border-radius:var(--r);white-space:nowrap}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px}
+
+:root{--sw:300px;--r:4px}body{background:#f3f3f3;color:#1a1a1a}
+.side{padding:16px 12px}.who{padding:8px 10px 20px}.who b{display:block;font-size:15px;font-weight:600}.who small{color:#5d5d5d;font-size:12px}
+nav a{display:block;padding:9px 12px;border-radius:4px;position:relative;margin-bottom:2px}nav a.on{background:#e8e8e8}nav a.on::before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:3px;border-radius:2px;background:#005fb8}
+main{padding:20px 40px 0 24px}.head{display:flex;justify-content:space-between;align-items:center}h1{font-size:28px;font-weight:600;margin:6px 0}
+.sub{color:#5d5d5d;margin-bottom:8px}.dot{background:#0f7b0f}h2{font-size:14px;font-weight:600;margin:16px 0 8px}
+.grp{display:flex;flex-direction:column;gap:2px}.row{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 16px;background:#fbfbfb;border:1px solid #e5e5e5;border-radius:4px}
+.v{color:#5d5d5d}.v i{font-style:normal;font-size:12px;color:#8a8a8a}
+.b{background:#fbfbfb;border:1px solid #d1d1d1}.b.p{background:#005fb8;border-color:#005fb8;color:#fff}
+
+</style></head><body><div class="app"><div class="side"><div class="who"><b>RL Setup Manager</b><small id="a"></small></div><nav id="nav"></nav></div><main><div class="head"><h1>Current setup</h1><div class="btns"><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></div><p class="sub"><i class="dot"></i><span id="g"></span>. Nothing is written until you apply.</p>
+<h2>Camera</h2><div class="grp" id="cam"></div><h2>Controller</h2><div class="grp" id="ctl"></div><h2>Keyboard and mouse</h2><div class="grp" id="kb"></div><h2>Video</h2><div class="grp" id="vid"></div></main></div><script src="data.js"></script><script>
+const $=i=>document.getElementById(i),row=(l,v,n)=>`<div class="row"><span class="l">${l}</span><span class="v">${v}${n?` <i>${n}</i>`:""}</span></div>`;
+$("nav").innerHTML=D.nav.map((n,i)=>`<a class="${i?"":"on"}">${n}</a>`).join("");
+$("cam").innerHTML=D.camera.map(r=>row(...r)).join("");$("ctl").innerHTML=D.controller.map(r=>row(...r)).join("");$("kb").innerHTML=D.keyboard.map(r=>row(...r)).join("");$("vid").innerHTML=D.video.map(r=>row(...r)).join("");
+$("g").textContent=D.game;$("a").textContent=D.account;
+</script></body></html>

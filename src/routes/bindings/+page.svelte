@@ -30,13 +30,18 @@
   let extra = $state<Record<string, string>>(load());
   function setExtra(id: string, value: string) {
     extra[id] = value.trim().slice(0, 16);
-    localStorage.setItem(KEY, JSON.stringify(extra));
+    try {
+      localStorage.setItem(KEY, JSON.stringify(extra));
+    } catch {
+      // Storage refused (full or off): the value stays for this visit only.
+    }
   }
   const hasExtra = $derived(pad === "tarantula" || pad === "royale");
   /** What the game does on the keyboard key typed for one extra button. */
   const extraAction = (id: string) => {
     const t = (extra[id] ?? "").toLowerCase();
     if (!t) return null;
+    if (!view) return "Close the game to check this key";
     const hits = bound(view?.keyboard ?? []).filter((r) => [r.key, capOf(r.key)].some((k) => k.toLowerCase() === t)).map((r) => r.action_label);
     return hits.length ? hits.join(" / ") : "Nothing on this key";
   };

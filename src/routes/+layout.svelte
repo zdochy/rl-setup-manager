@@ -6,7 +6,8 @@
   import { accounts } from "$lib/app.svelte";
   import { game } from "$lib/game.svelte";
   import { titleFor } from "$lib/nav";
-  import Icon from "$lib/components/Icon.svelte";
+  import { arcFor } from "$lib/pieces";
+  import SnakePiece from "$lib/components/SnakePiece.svelte";
   import Sidebar from "$lib/components/Sidebar.svelte";
   import TopBar from "$lib/components/TopBar.svelte";
   import AccountGate from "$lib/components/AccountGate.svelte";
@@ -23,10 +24,11 @@
   $effect(() => {
     if (game.state === "closed") accounts.load();
   });
+  const part = $derived(arcFor(page.url.pathname));
 </script>
 
 <div class="app">
-  <div class="brand"><Icon name="mark" size={22} /><span>RL Setup Manager</span></div>
+  <div class="brand"><img src="/snake/head.svg" alt="" width="34" height="34" /><span>RL Setup Manager</span></div>
   <TopBar title={titleFor(page.url.pathname)} />
   <Sidebar />
   <main>
@@ -35,6 +37,7 @@
     {:else}
       <AccountHint />
       {@render children()}
+      {#if page.url.pathname !== "/"}<div class="tail"><SnakePiece x={part.x} y={part.y} w={420} h={90} zoom={0.6} fade="sides" /></div>{/if}
     {/if}
   </main>
 </div>
@@ -56,7 +59,18 @@
     border-bottom: 1px solid var(--line);
     font: 600 var(--fs-md) / 1 var(--font-display);
   }
+  .brand img {
+    display: block;
+  }
+  .tail {
+    display: flex;
+    justify-content: flex-end;
+    margin: auto -28px -24px 0;
+    overflow: hidden;
+    opacity: 0.38;
+  }
   main {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 20px;

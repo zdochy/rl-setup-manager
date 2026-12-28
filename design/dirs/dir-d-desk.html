@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>D - classic desktop tool</title><style>
+*{box-sizing:border-box;margin:0}body{width:1280px;height:800px;overflow:hidden;font:14px/1.4 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.app{display:grid;grid-template-columns:var(--sw) 1fr;height:800px}main{overflow:hidden}
+.btns{display:flex;gap:8px}.b{padding:6px 14px;border-radius:var(--r);white-space:nowrap}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:8px}
+
+:root{--sw:190px;--r:2px}body{background:#1b1d20;color:#d7d9db;font-size:13px}
+.side{background:#16181a;border-right:1px solid #2c2f33;padding:12px 0}.who{padding:0 16px 14px;border-bottom:1px solid #2c2f33;margin-bottom:8px}.who b{display:block;font-size:13px;font-weight:600;color:#fff}.who small{color:#8b9096;font-size:12px}
+nav a{display:block;padding:7px 16px;color:#b5b9bd}nav a.on{background:#2a2d31;color:#fff;box-shadow:inset 2px 0 0 #7c8a99}
+main{padding:14px 20px;background:#1b1d20}.head{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #2c2f33;padding-bottom:10px}h1{font-size:16px;font-weight:600;color:#fff}
+.sub{color:#8b9096;margin:8px 0 2px}.dot{background:#5fae6e}h2{font-size:12px;font-weight:600;margin:12px 0 4px;color:#8b9096}
+.grp{border:1px solid #2c2f33}.row{display:flex;justify-content:space-between;align-items:center;height:26px;padding:0 10px}.row:nth-child(even){background:#202327}
+.v{color:#fff;font-variant-numeric:tabular-nums}.v i{font-style:normal;color:#8b9096}
+.b{background:#2a2d31;border:1px solid #3b3f44;padding:4px 12px}.b.p{background:#3b4652;border-color:#55606c;color:#fff}
+
+</style></head><body><div class="app"><div class="side"><div class="who"><b>RL Setup Manager</b><small id="a"></small></div><nav id="nav"></nav></div><main><div class="head"><h1>Current setup</h1><div class="btns"><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></div><p class="sub"><i class="dot"></i><span id="g"></span>. Nothing is written until you apply.</p>
+<h2>Camera</h2><div class="grp" id="cam"></div><h2>Controller</h2><div class="grp" id="ctl"></div><h2>Keyboard and mouse</h2><div class="grp" id="kb"></div><h2>Video</h2><div class="grp" id="vid"></div></main></div><script src="data.js"></script><script>
+const $=i=>document.getElementById(i),row=(l,v,n)=>`<div class="row"><span class="l">${l}</span><span class="v">${v}${n?` <i>${n}</i>`:""}</span></div>`;
+$("nav").innerHTML=D.nav.map((n,i)=>`<a class="${i?"":"on"}">${n}</a>`).join("");
+$("cam").innerHTML=D.camera.map(r=>row(...r)).join("");$("ctl").innerHTML=D.controller.map(r=>row(...r)).join("");$("kb").innerHTML=D.keyboard.map(r=>row(...r)).join("");$("vid").innerHTML=D.video.map(r=>row(...r)).join("");
+$("g").textContent=D.game;$("a").textContent=D.account;
+</script></body></html>
