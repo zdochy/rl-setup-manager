@@ -241,6 +241,7 @@
     gap: 6px;
   }
   .chip {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 6px;
@@ -254,6 +255,7 @@
   }
   .chip input {
     position: absolute;
+    inset: 0;
     opacity: 0;
     pointer-events: none;
   }
