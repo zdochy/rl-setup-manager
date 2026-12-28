@@ -1,0 +1,31 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Direction 1 - Spec sheet</title>
+<style>
+:root{--bg:#f4f2ee;--ink:#1b1c1d;--dim:#5d6063;--faint:#8b8e91;--rule:#d9d6cf;--accent:#b4472e;--ok:#2f7d57;--font:"IBM Plex Sans","Segoe UI",sans-serif;--mono:"IBM Plex Mono",Consolas,monospace}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:14px/1.5 var(--font);width:1280px;height:800px;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;height:52px;padding:0 40px;border-bottom:1px solid var(--rule)}
+.top b{font-weight:600}.st{display:flex;gap:20px;color:var(--dim);font-size:13px}.dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--ok);margin-right:8px}
+.wrap{display:grid;grid-template-columns:200px 1fr;height:748px}
+nav{padding:28px 0 0 40px;border-right:1px solid var(--rule)}nav a{display:block;padding:7px 0;color:var(--dim)}nav a.on{color:var(--ink);font-weight:600}
+main{padding:24px 56px;overflow:hidden}
+h1{font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.02em}.lead{color:var(--dim);margin:6px 0 28px}
+.cols{display:grid;grid-template-columns:1.25fr 1fr;gap:56px}
+h2{font-size:13px;font-weight:600;color:var(--dim);padding-bottom:8px;border-bottom:1px solid var(--ink);margin-bottom:2px}
+.r{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--rule)}.r span:first-child{color:var(--dim)}
+.r span:last-child{font-family:var(--mono);font-size:13px}.r i{font-style:normal;color:var(--faint);font-family:var(--font);margin-left:8px;font-size:12px}
+.sec{margin-bottom:18px}.note{font-size:12px;color:var(--faint);margin-top:8px}
+.acts{display:flex;gap:12px;margin-top:6px}.b{padding:8px 16px;border:1px solid var(--ink);border-radius:2px;font-weight:600;font-size:13px}.b.p{background:var(--accent);border-color:var(--accent);color:#fff}
+</style></head><body>
+<div class="top"><b>RL Setup Manager</b><div class="st"><span><i class="dot"></i><span id="g"></span></span><span id="a"></span></div></div>
+<div class="wrap"><nav id="nav"></nav><main>
+<h1>Current setup</h1><p class="lead">What your game uses right now. Nothing is written until you apply.</p>
+<div class="cols"><div><div class="sec"><h2>Camera</h2><div id="cam"></div><p class="note" id="cn"></p></div></div>
+<div><div class="sec"><h2>Controller</h2><div id="ctl"></div></div><div class="sec"><h2>Keyboard and mouse</h2><div id="kb"></div></div><div class="sec"><h2>Video</h2><div id="vid"></div></div>
+<div class="acts"><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></div></div>
+</main></div>
+<script src="data.js"></script><script>
+const $=i=>document.getElementById(i),row=(l,v,n)=>`<div class="r"><span>${l}</span><span>${v}${n?`<i>${n}</i>`:""}</span></div>`;
+$("g").textContent=D.game+" - "+D.gameNote;$("a").textContent="Account "+D.account;$("cn").textContent=D.cameraNote;
+$("nav").innerHTML=D.nav.map((n,i)=>`<a class="${i?"":"on"}">${n}</a>`).join("");
+$("cam").innerHTML=D.camera.map(r=>row(...r)).join("");$("ctl").innerHTML=D.controller.map(r=>row(...r)).join("");
+$("kb").innerHTML=D.keyboard.map(r=>row(...r)).join("");$("vid").innerHTML=D.video.map(r=>row(...r)).join("");
+</script></body></html>

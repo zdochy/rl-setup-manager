@@ -56,6 +56,9 @@ Dosage: the UI is grayscale. The accent appears on the primary button (one per s
 
 ## Feedback from Matthias (Retours de Matthias)
 (dated, newest first)
+- 2026-12-28 · look (voice)
+  - App still feels "too AI-made"; wants a cleaner look and many different designs to choose from.
+  - Four directions on the Home screen, same data: `design/dirs/dir-1-fiche` (light spec sheet), `dir-2-atelier` (dark, big numbers, top nav), `dir-3-instrument` (dark three-pane list and table), `dir-4-calme` (light grey, soft panels). Waiting for his pick before touching the app.
 - 2026-12-25 · looks (voice)
   - Do the look before the pads; more pad types later (Game Sir, Tarantula, pro pads), own shapes only.
   - Pad mockup v3 rejected ("ugly, nothing like a real pad"). Wants drawings made from photos of real pads, cleaner, with each pad in its own colours (PlayStation white and black, Tarantula orange...). Colours stay inside the drawings. Pads to cover: Xbox, PlayStation, Switch, Game Sir Tarantula, and one he called "la Royale" (name to confirm). v4 rejected too ("all smooth, not a real PlayStation"). Name pads by model (GameSir Tarantula, not "pro pad"); copy each pad's real surface details (textures, light strip, extra buttons). His own pad is an Xbox layout with a different skin and back paddles. v5 "cleaner but PlayStation too round, Tarantula random". Real Tarantula is the orange 8K (smooth, black top inset), not the black Pro. His own pad is the GameSir Royale 2 (photo sent): round d-pad, M button, starry skin. Mockup v7 follows those photos, shapes and colours our own. 2026-12-25: he approved v8 (Tarantula 8K, PlayStation, Switch, black stars) after fixes: PlayStation touchpad centred in a closed panel, Tarantula paddles attached to the shell and shorter. Now in the Bindings screen.

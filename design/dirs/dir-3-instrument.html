@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Direction 3 - Instrument</title>
+<style>
+:root{--bg:#17181a;--side:#121314;--line:#2a2d30;--ink:#e6e8e9;--dim:#9a9fa3;--faint:#6d7276;--accent:#6fb59a;--sel:#222427;--font:"IBM Plex Sans","Segoe UI",sans-serif;--mono:"IBM Plex Mono",Consolas,monospace}
+*{box-sizing:border-box;margin:0}body{background:var(--bg);color:var(--ink);font:13px/1.45 var(--font);width:1280px;height:800px;overflow:hidden;display:grid;grid-template-columns:220px 280px 1fr;grid-template-rows:44px 1fr}
+.top{grid-column:1/4;display:flex;align-items:center;gap:16px;padding:0 16px;border-bottom:1px solid var(--line);background:var(--side)}
+.top b{font-weight:600}.top .st{margin-left:auto;display:flex;gap:16px;color:var(--dim)}.dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px}
+.nav{background:var(--side);border-right:1px solid var(--line);padding:12px 8px}.nav a{display:block;padding:6px 10px;border-radius:4px;color:var(--dim)}.nav a.on{background:var(--sel);color:var(--ink)}
+.list{border-right:1px solid var(--line);padding:12px 0}.list h4{font-weight:600;color:var(--faint);padding:4px 16px 8px;font-size:12px}
+.it{display:flex;justify-content:space-between;padding:9px 16px;border-left:2px solid transparent}.it.on{background:var(--sel);border-left-color:var(--accent)}.it span:last-child{color:var(--faint);font-family:var(--mono);font-size:12px}
+.det{padding:20px 28px}.det h1{font-size:20px;font-weight:600;letter-spacing:-.01em}.det p{color:var(--dim);margin:4px 0 16px}
+table{width:100%;border-collapse:collapse}th{text-align:left;font-weight:600;color:var(--faint);font-size:12px;padding:6px 0;border-bottom:1px solid var(--line)}
+td{padding:9px 0;border-bottom:1px solid var(--line)}td:nth-child(2){font-family:var(--mono)}td:nth-child(3){color:var(--faint)}
+.acts{display:flex;gap:8px;margin-top:20px}.b{padding:6px 12px;border:1px solid var(--line);border-radius:4px}.b.p{background:var(--accent);border-color:var(--accent);color:#0d1a15;font-weight:600}
+</style></head><body>
+<div class="top"><b>RL Setup Manager</b><div class="st"><span><i class="dot"></i><span id="g"></span></span><span id="a"></span></div></div>
+<div class="nav" id="nav"></div>
+<div class="list"><h4>Settings in your game</h4>
+<div class="it on"><span>Camera</span><span>26 / 51</span></div><div class="it"><span>Controller</span><span>9 binds</span></div><div class="it"><span>Keyboard and mouse</span><span>2 binds</span></div><div class="it"><span>Video</span><span>2 stored</span></div></div>
+<div class="det"><h1>Camera</h1><p id="cn"></p>
+<table><thead><tr><th>Setting</th><th>Value</th><th>Note</th></tr></thead><tbody id="tb"></tbody></table>
+<div class="acts"><span class="b">Save as preset</span><span class="b p">Browse pro presets</span></div></div>
+<script src="data.js"></script><script>
+const $=i=>document.getElementById(i);
+$("g").textContent=D.game+" - "+D.gameNote;$("a").textContent="Account "+D.account;$("cn").textContent=D.cameraNote+". Nothing is written until you apply.";
+$("nav").innerHTML=D.nav.map((n,i)=>`<a class="${i?"":"on"}">${n}</a>`).join("");
+$("tb").innerHTML=D.camera.map(([l,v,n])=>`<tr><td>${l}</td><td>${v}</td><td>${n}</td></tr>`).join("");
+</script></body></html>
