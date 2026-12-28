@@ -1,5 +1,5 @@
 <script lang="ts" module>
-  import type { DiffRow } from "$lib/api";
+  import type { DiffRow } from "#lib/api.ts";
 
   const EMPTY = new Set(["default", "(default)", "unbound"]);
 
@@ -10,7 +10,7 @@
 </script>
 
 <script lang="ts">
-  import { shown } from "$lib/labels";
+  import { shown } from "#lib/labels.ts";
 
   let {
     rows,

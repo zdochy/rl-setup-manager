@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { activityLabel } from "$lib/accounts";
-  import { accounts } from "$lib/app.svelte";
+  import { activityLabel } from "#lib/accounts.ts";
+  import { accounts } from "#lib/app.svelte.ts";
 
   const first = $derived(accounts.newer[0]);
 </script>

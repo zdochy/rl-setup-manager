@@ -1,6 +1,6 @@
 <script lang="ts">
-  import { accountName, activityLabel } from "$lib/accounts";
-  import { accounts } from "$lib/app.svelte";
+  import { accountName, activityLabel } from "#lib/accounts.ts";
+  import { accounts } from "#lib/app.svelte.ts";
   import Icon from "./Icon.svelte";
 
   let root: HTMLElement | undefined = $state();

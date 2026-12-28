@@ -1,15 +1,15 @@
 <script lang="ts">
   import { goto } from "$app/navigation";
-  import { api, message, type BackupInfo, type BindingsView, type FieldView, type PresetInfo } from "$lib/api";
-  import { accounts } from "$lib/app.svelte";
-  import { game } from "$lib/game.svelte";
-  import { backupLabel, shown } from "$lib/labels";
-  import Button from "$lib/components/Button.svelte";
-  import EmptyState from "$lib/components/EmptyState.svelte";
-  import Icon from "$lib/components/Icon.svelte";
-  import Keyboard80 from "$lib/components/Keyboard80.svelte";
-  import PageHeader from "$lib/components/PageHeader.svelte";
-  import Panel from "$lib/components/Panel.svelte";
+  import { api, message, type BackupInfo, type BindingsView, type FieldView, type PresetInfo } from "#lib/api.ts";
+  import { accounts } from "#lib/app.svelte.ts";
+  import { game } from "#lib/game.svelte.ts";
+  import { backupLabel, shown } from "#lib/labels.ts";
+  import Button from "#lib/components/Button.svelte";
+  import EmptyState from "#lib/components/EmptyState.svelte";
+  import Icon from "#lib/components/Icon.svelte";
+  import Keyboard80 from "#lib/components/Keyboard80.svelte";
+  import PageHeader from "#lib/components/PageHeader.svelte";
+  import Panel from "#lib/components/Panel.svelte";
 
   let fields = $state<FieldView[] | null>(null);
   let binds = $state<BindingsView | null>(null);
