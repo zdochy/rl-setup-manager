@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { CategoryInfo, MixGroup } from "$lib/api";
-  import { labelOf, shown } from "$lib/labels";
+  import type { CategoryInfo, MixGroup } from "#lib/api.ts";
+  import { labelOf, shown } from "#lib/labels.ts";
 
   let { groups, categories }: { groups: MixGroup[]; categories: CategoryInfo[] } = $props();
   const name = (id: string) => categories.find((c) => c.id === id)?.label ?? id;

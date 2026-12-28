@@ -1,16 +1,16 @@
 <script lang="ts">
-  import { api, message, type BackupInfo, type RestorePreview } from "$lib/api";
-  import { accounts } from "$lib/app.svelte";
-  import { game } from "$lib/game.svelte";
-  import { backupLabel } from "$lib/labels";
-  import { backupNote, canRestore, chooseBackup, restoreNotice } from "$lib/restore";
-  import Button from "$lib/components/Button.svelte";
-  import Dialog from "$lib/components/Dialog.svelte";
-  import DiffTable from "$lib/components/DiffTable.svelte";
-  import KeyGuard from "$lib/components/KeyGuard.svelte";
-  import EmptyState from "$lib/components/EmptyState.svelte";
-  import PageHeader from "$lib/components/PageHeader.svelte";
-  import Panel from "$lib/components/Panel.svelte";
+  import { api, message, type BackupInfo, type RestorePreview } from "#lib/api.ts";
+  import { accounts } from "#lib/app.svelte.ts";
+  import { game } from "#lib/game.svelte.ts";
+  import { backupLabel } from "#lib/labels.ts";
+  import { backupNote, canRestore, chooseBackup, restoreNotice } from "#lib/restore.ts";
+  import Button from "#lib/components/Button.svelte";
+  import Dialog from "#lib/components/Dialog.svelte";
+  import DiffTable from "#lib/components/DiffTable.svelte";
+  import KeyGuard from "#lib/components/KeyGuard.svelte";
+  import EmptyState from "#lib/components/EmptyState.svelte";
+  import PageHeader from "#lib/components/PageHeader.svelte";
+  import Panel from "#lib/components/Panel.svelte";
 
   let list = $state<BackupInfo[] | null>(null);
   let listError = $state<string | null>(null);

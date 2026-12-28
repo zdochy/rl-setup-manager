@@ -1,7 +1,7 @@
 <script lang="ts">
   import type { Snippet } from "svelte";
   import { page } from "$app/state";
-  import { undersideFor } from "$lib/pieces";
+  import { undersideFor } from "#lib/pieces.ts";
   import SnakePiece from "./SnakePiece.svelte";
 
   let { title, lead, actions, snake = true }: { title: string; lead?: string; actions?: Snippet; snake?: boolean } = $props();

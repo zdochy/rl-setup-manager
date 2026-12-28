@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { CategoryCount, CategoryInfo } from "$lib/api";
-  import { categoryIcon } from "$lib/labels";
+  import type { CategoryCount, CategoryInfo } from "#lib/api.ts";
+  import { categoryIcon } from "#lib/labels.ts";
   import Icon from "./Icon.svelte";
 
   let { all, held }: { all: CategoryInfo[]; held: CategoryCount[] } = $props();

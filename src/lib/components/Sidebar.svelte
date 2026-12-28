@@ -1,6 +1,6 @@
 <script lang="ts">
   import { page } from "$app/state";
-  import { nav } from "$lib/nav";
+  import { nav } from "#lib/nav.ts";
   import Icon from "./Icon.svelte";
   import SnakePiece from "./SnakePiece.svelte";
 

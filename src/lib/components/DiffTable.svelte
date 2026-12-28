@@ -1,6 +1,6 @@
 <script lang="ts">
-  import type { DiffRow } from "$lib/api";
-  import { labelOf, shown } from "$lib/labels";
+  import type { DiffRow } from "#lib/api.ts";
+  import { labelOf, shown } from "#lib/labels.ts";
 
   let { rows }: { rows: DiffRow[] } = $props();
 </script>

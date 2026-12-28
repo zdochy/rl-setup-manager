@@ -1,5 +1,7 @@
 import { defineConfig } from "vite";
 import { sveltekit } from "@sveltejs/kit/vite";
+import adapter from "@sveltejs/adapter-static";
+import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 // @ts-expect-error no @types/node needed for this one import
 import process from "node:process";
 import pkg from "./package.json" with { type: "json" };
@@ -7,7 +9,14 @@ const host = process.env.TAURI_DEV_HOST;
 
 // https://vite.dev/config/
 export default defineConfig(() => ({
-  plugins: [sveltekit()],
+  plugins: [
+    sveltekit({
+      preprocess: vitePreprocess(),
+      // Tauri has no Node server: the app is a static site with index.html as the fallback (SPA mode).
+      // See https://svelte.dev/docs/kit/single-page-apps
+      adapter: adapter({ fallback: "index.html" }),
+    }),
+  ],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
 
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`

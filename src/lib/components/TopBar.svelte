@@ -1,6 +1,6 @@
 <script lang="ts">
   import AccountMenu from "./AccountMenu.svelte";
-  import { game, type GameState } from "$lib/game.svelte";
+  import { game, type GameState } from "#lib/game.svelte.ts";
 
   let { title }: { title: string } = $props();
 

@@ -1,12 +1,12 @@
 <script lang="ts">
-  import { api, message, type BindRow, type BindingsView, type FieldView } from "$lib/api";
-  import { accounts } from "$lib/app.svelte";
-  import { game } from "$lib/game.svelte";
-  import { shown } from "$lib/labels";
-  import { capOf, keyboardSVG, mouseSVG, onDrawing, padKeyOf, padSVG, type KeyLayout, type PadKey, type PadLayout, type PadSkin } from "$lib/pads";
-  import EmptyState from "$lib/components/EmptyState.svelte";
-  import PageHeader from "$lib/components/PageHeader.svelte";
-  import Panel from "$lib/components/Panel.svelte";
+  import { api, message, type BindRow, type BindingsView, type FieldView } from "#lib/api.ts";
+  import { accounts } from "#lib/app.svelte.ts";
+  import { game } from "#lib/game.svelte.ts";
+  import { shown } from "#lib/labels.ts";
+  import { capOf, keyboardSVG, mouseSVG, onDrawing, padKeyOf, padSVG, type KeyLayout, type PadKey, type PadLayout, type PadSkin } from "#lib/pads.ts";
+  import EmptyState from "#lib/components/EmptyState.svelte";
+  import PageHeader from "#lib/components/PageHeader.svelte";
+  import Panel from "#lib/components/Panel.svelte";
 
   let view = $state<BindingsView | null>(null);
   let error = $state<string | null>(null);

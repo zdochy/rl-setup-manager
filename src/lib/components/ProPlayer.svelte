@@ -6,10 +6,10 @@
     type ProLink,
     type ProPlayer,
     type SavedPreset,
-  } from "$lib/api";
-  import { accounts } from "$lib/app.svelte";
-  import { game } from "$lib/game.svelte";
-  import { glyph, num, proDate, proInput, shown, slug } from "$lib/labels";
+  } from "#lib/api.ts";
+  import { accounts } from "#lib/app.svelte.ts";
+  import { game } from "#lib/game.svelte.ts";
+  import { glyph, num, proDate, proInput, shown, slug } from "#lib/labels.ts";
   import Button from "./Button.svelte";
   import Dialog from "./Dialog.svelte";
   import Icon from "./Icon.svelte";

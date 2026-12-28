@@ -1,11 +1,11 @@
 <script lang="ts">
-  import { api, message, type ProPage } from "$lib/api";
-  import { isOld, num, proDate, proInput } from "$lib/labels";
-  import Button from "$lib/components/Button.svelte";
-  import Icon from "$lib/components/Icon.svelte";
-  import PageHeader from "$lib/components/PageHeader.svelte";
-  import Panel from "$lib/components/Panel.svelte";
-  import ProPlayer from "$lib/components/ProPlayer.svelte";
+  import { api, message, type ProPage } from "#lib/api.ts";
+  import { isOld, num, proDate, proInput } from "#lib/labels.ts";
+  import Button from "#lib/components/Button.svelte";
+  import Icon from "#lib/components/Icon.svelte";
+  import PageHeader from "#lib/components/PageHeader.svelte";
+  import Panel from "#lib/components/Panel.svelte";
+  import ProPlayer from "#lib/components/ProPlayer.svelte";
 
   const PAGE = 50;
   /** Well-known players, as listed in the data (a shortcut for the search, nothing more). */

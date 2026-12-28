@@ -3,15 +3,15 @@
   import type { Snippet } from "svelte";
   import { onMount } from "svelte";
   import { page } from "$app/state";
-  import { accounts } from "$lib/app.svelte";
-  import { game } from "$lib/game.svelte";
-  import { titleFor } from "$lib/nav";
-  import { arcFor } from "$lib/pieces";
-  import SnakePiece from "$lib/components/SnakePiece.svelte";
-  import Sidebar from "$lib/components/Sidebar.svelte";
-  import TopBar from "$lib/components/TopBar.svelte";
-  import AccountGate from "$lib/components/AccountGate.svelte";
-  import AccountHint from "$lib/components/AccountHint.svelte";
+  import { accounts } from "#lib/app.svelte.ts";
+  import { game } from "#lib/game.svelte.ts";
+  import { titleFor } from "#lib/nav.ts";
+  import { arcFor } from "#lib/pieces.ts";
+  import SnakePiece from "#lib/components/SnakePiece.svelte";
+  import Sidebar from "#lib/components/Sidebar.svelte";
+  import TopBar from "#lib/components/TopBar.svelte";
+  import AccountGate from "#lib/components/AccountGate.svelte";
+  import AccountHint from "#lib/components/AccountHint.svelte";
 
   let { children }: { children: Snippet } = $props();
 

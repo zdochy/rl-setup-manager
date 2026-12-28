@@ -7,14 +7,14 @@
     type PresetInfo,
     type SavedPreset,
     type ShareCode,
-  } from "$lib/api";
-  import { categoryIcon, labelOf, shown } from "$lib/labels";
-  import Button from "$lib/components/Button.svelte";
-  import EmptyState from "$lib/components/EmptyState.svelte";
-  import Icon from "$lib/components/Icon.svelte";
-  import PageHeader from "$lib/components/PageHeader.svelte";
-  import Panel from "$lib/components/Panel.svelte";
-  import Select from "$lib/components/Select.svelte";
+  } from "#lib/api.ts";
+  import { categoryIcon, labelOf, shown } from "#lib/labels.ts";
+  import Button from "#lib/components/Button.svelte";
+  import EmptyState from "#lib/components/EmptyState.svelte";
+  import Icon from "#lib/components/Icon.svelte";
+  import PageHeader from "#lib/components/PageHeader.svelte";
+  import Panel from "#lib/components/Panel.svelte";
+  import Select from "#lib/components/Select.svelte";
 
   let presets = $state<PresetInfo[] | null>(null);
   let categories = $state<CategoryInfo[]>([]);
