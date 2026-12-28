@@ -59,6 +59,7 @@
     display: block;
   }
   main {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 20px;

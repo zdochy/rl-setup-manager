@@ -7,6 +7,7 @@
   import Button from "$lib/components/Button.svelte";
   import EmptyState from "$lib/components/EmptyState.svelte";
   import Icon from "$lib/components/Icon.svelte";
+  import Keyboard80 from "$lib/components/Keyboard80.svelte";
   import PageHeader from "$lib/components/PageHeader.svelte";
   import Panel from "$lib/components/Panel.svelte";
 
@@ -98,7 +99,7 @@
   );
 </script>
 
-<PageHeader title="Current setup" lead="What your game uses right now. Nothing is written until you apply.">
+<PageHeader snake={false} title="Current setup" lead="What your game uses right now. Nothing is written until you apply.">
   {#snippet actions()}
     <Button icon="plus" disabled={!fields} onclick={() => goto("/presets")}>Save as preset</Button>
     <Button variant="primary" onclick={() => goto("/pros")}>Browse pro presets</Button>
@@ -134,28 +135,23 @@
       </Panel>
 
       <div class="trio">
-        <Panel title="Controller" icon="controller" flush>
-          <div class="kv">
-            <div class="k">Buttons</div><div class="v">{bindText(binds?.controller)}</div>
-            <div class="k">Deadzone</div><div class="v">{value("/ControllerDeadzone")}</div>
-            <div class="k">Dodge deadzone</div><div class="v">{value("/DodgeInputThreshold")}</div>
-            <div class="k">Steering sensitivity</div><div class="v">{value("/SteeringSensitivity")}</div>
-            <div class="k">Aerial sensitivity</div><div class="v">{value("/AirControlSensitivity")}</div>
-            <div class="k">Vibration</div><div class="v">{value("/ForceFeedbackMode")}</div>
+        <section class="card">
+          <h2><Icon name="controller" size={18} />Controller</h2>
+          <div class="art"><img src="/pads/xbox.svg" alt="" /></div>
+          <div class="foot">{bindText(binds?.controller)}</div>
+        </section>
+        <section class="card">
+          <h2><Icon name="keyboard" size={18} />Keyboard & mouse</h2>
+          <div class="art"><Keyboard80 /></div>
+          <div class="foot">{bindText(binds?.keyboard)}</div>
+        </section>
+        <section class="card">
+          <h2><Icon name="video" size={18} />Video</h2>
+          <div class="art">
+            <div class="res"><div class="big2">{value("/Resolution").replace("x", " × ")}</div><div class="faint">Max {value("/MaxFPS")} FPS</div></div>
           </div>
-        </Panel>
-        <Panel title="Keyboard & mouse" icon="keyboard" flush>
-          <div class="kv">
-            <div class="k">Keys</div><div class="v">{bindText(binds?.keyboard)}</div>
-            <div class="k">Air pitch safety</div><div class="v">{value("/bAirPitchSafetyEnabled")}</div>
-          </div>
-        </Panel>
-        <Panel title="Video" icon="video" flush>
-          <div class="kv">
-            <div class="k">Resolution</div><div class="v">{value("/Resolution").replace("x", " × ")}</div>
-            <div class="k">Max FPS</div><div class="v">{value("/MaxFPS")}</div>
-          </div>
-        </Panel>
+          <div class="foot">Resolution</div>
+        </section>
       </div>
     </div>
 
@@ -257,6 +253,51 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
     gap: 20px;
+  }
+  .card {
+    display: flex;
+    flex-direction: column;
+    height: 220px;
+    padding: 16px 20px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+  }
+  .card h2 {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    font: 600 var(--fs-sm) / 1 var(--font-display);
+    color: var(--text-dim);
+  }
+  .art {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    place-items: center;
+    padding: 8px 0;
+  }
+  .art img {
+    max-width: 100%;
+    max-height: 100%;
+  }
+  .res {
+    text-align: center;
+  }
+  .big2 {
+    font: 300 var(--fs-lg) / 1.2 var(--font-display);
+    white-space: nowrap;
+    letter-spacing: -0.02em;
+    font-variant-numeric: tabular-nums;
+  }
+  .foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: var(--fs-xs);
+    color: var(--text-dim);
+    white-space: nowrap;
   }
   .kv {
     display: grid;

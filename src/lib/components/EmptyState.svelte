@@ -7,19 +7,30 @@
 </script>
 
 <div class="empty">
-  <span class="icon"><Icon name={icon} size={24} /></span>
-  <p class="title">{title}</p>
-  {#if children}<div class="text">{@render children()}</div>{/if}
+  <img class="mark" src="/snake/head.svg" alt="" width="72" height="72" />
+  <div class="body">
+    <span class="icon"><Icon name={icon} size={20} /></span>
+    <p class="title">{title}</p>
+    {#if children}<div class="text">{@render children()}</div>{/if}
+  </div>
 </div>
 
 <style>
   .empty {
     display: flex;
-    flex-direction: column;
     align-items: flex-start;
+    gap: 20px;
+    padding: 24px 16px;
+    max-width: 620px;
+  }
+  .mark {
+    flex: none;
+    opacity: 0.55;
+  }
+  .body {
+    display: flex;
+    flex-direction: column;
     gap: 8px;
-    padding: 24px 8px;
-    max-width: 520px;
   }
   .icon {
     color: var(--text-faint);
