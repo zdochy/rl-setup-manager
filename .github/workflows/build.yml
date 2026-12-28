@@ -91,7 +91,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir out
-          find files -type f \( -name '*.exe' -o -name '*.msi' \) -exec cp {} out/ \;
+          # GitHub turns spaces into dots: do it first, so the names in SHA256SUMS.txt match.
+          find files -type f \( -name '*.exe' -o -name '*.msi' \) -print0 |
+            while IFS= read -r -d '' f; do n=$(basename "$f"); cp "$f" "out/${n// /.}"; done
           cd out
           sha256sum * > ../SHA256SUMS.txt
           mv ../SHA256SUMS.txt .

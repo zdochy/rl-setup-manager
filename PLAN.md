@@ -21,9 +21,9 @@ Status: `done` · `now` · `next` · `later`
 | 6 | Bug hunt: damaged files, trapped codes, locked/read-only files, two accounts, long paths (tests in `api.rs`) | done (real full disk and OneDrive lock not tested live) |
 | 4b | New look: gold accent, snake logo and artwork, Home cards, snake pieces on every page | done, approved 2026-12-28 (reference in `design/shots/`) |
 | 6b | Warning before keys the player set are replaced; players sharing a nickname told apart | done |
-| 6c | Restore works when the game removed, added or damaged files since the backup | done (tests only, no real restore run yet) |
+| 6c | Restore works when the game removed, added or damaged files since the backup | done, checked on real files: identical after the restore |
 | 6d | Accounts where a second local player has joined (two profiles in the save): only the main one is read and written | done (checked on copies of real saves) |
-| 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | now |
+| 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | done: 1.0.0 published 2026-12-28 |
 
 ## Decisions
 - Front: SvelteKit (static SPA) + Svelte 5 — light, compiles away, good Tauri support.
