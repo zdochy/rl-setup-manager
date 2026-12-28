@@ -12,13 +12,13 @@
   --text-dim: #9aa1a3;
   --text-faint: #7a8386;
 
-  --accent: #d48a76;
-  --accent-hover: #e29b87;
-  --on-accent: #1a0f0b;
+  --accent: #f0b429;
+  --accent-hover: #f5c24e;
+  --on-accent: #0b0c0d;
   --ok: #3fb07f;
   --danger: #e5534b;
   --danger-line: rgb(229 83 75 / 0.55);
-  --warn: #d9ae4a;
+  --warn: #e8833a;
   --scrim: rgb(14 16 17 / 0.72);
 
   --font-display: var(--font-body);

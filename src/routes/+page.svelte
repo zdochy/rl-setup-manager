@@ -76,6 +76,8 @@
     ].filter(([, s]) => find(s)),
   );
   const tiles = $derived(camera.map(([label, suffix]) => ({ label, suffix, ...tile(suffix) })));
+  const mainTiles = $derived(tiles.slice(0, 4));
+  const otherTiles = $derived(tiles.slice(4));
   const stored = $derived(fields?.filter((f) => f.stored).length ?? 0);
   const good = $derived(presets.filter((p) => !p.problem).length);
   /** Only the backups of the account you chose; the list is newest first. */
@@ -111,11 +113,21 @@
     <div class="col">
       <Panel title="Camera" icon="camera" flush>
         {#snippet aside()}{stored} of {fields?.length ?? 0} settings stored{/snippet}
-        <div class="cam">
-          {#each tiles as t (t.suffix)}
-            <div><div class="label">{t.label}</div><div class={["big", { unset: t.main === "Game default" }]}>{t.main}{#if t.note}<span class="note">{t.note}</span>{/if}</div></div>
-          {/each}
+        <div class="hero">
+          <img class="snake" src="/snake/gold.svg" alt="" />
+          <div class="cam">
+            {#each mainTiles as t (t.suffix)}
+              <div><div class="label">{t.label}</div><div class={["big", { unset: t.main === "Game default" }]}>{t.main}{#if t.note}<span class="note">{t.note}</span>{/if}</div></div>
+            {/each}
+          </div>
         </div>
+        {#if otherTiles.length}
+          <div class="more">
+            {#each otherTiles as t (t.suffix)}
+              <div><div class="label">{t.label}</div><div class="mid">{t.main}{#if t.note}<span class="note">{t.note}</span>{/if}</div></div>
+            {/each}
+          </div>
+        {/if}
       </Panel>
 
       <div class="trio">
@@ -182,21 +194,40 @@
     gap: 20px;
     min-width: 0;
   }
+  .hero {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    height: 270px;
+    overflow: hidden;
+    border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+  }
+  .snake {
+    position: absolute;
+    top: 0;
+    right: 0;
+    height: 100%;
+    width: auto;
+    pointer-events: none;
+  }
   .cam {
+    position: relative;
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, 110px);
+    padding: 0 0 28px 24px;
   }
-  .cam > div {
-    padding: 16px 20px;
-    border-right: 1px solid var(--line);
-    border-bottom: 1px solid var(--line);
+  .more {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    border-top: 1px solid var(--line);
   }
-  .cam > div:nth-child(4n) {
-    border-right: 0;
+  .more > div {
+    padding: 12px 24px;
   }
-  .cam > div:nth-last-child(-n + 4):nth-child(4n + 1),
-  .cam > div:nth-last-child(-n + 4):nth-child(4n + 1) ~ div {
-    border-bottom: 0;
+  .mid {
+    margin-top: 4px;
+    font: 500 var(--fs-md) var(--font-display);
+    font-variant-numeric: tabular-nums;
   }
   .label {
     font: 600 var(--fs-xs) var(--font-display);
@@ -204,7 +235,7 @@
   }
   .big {
     margin-top: 8px;
-    font: 600 var(--fs-xl) / 1.1 var(--font-display);
+    font: 300 var(--fs-xxl) / 1.1 var(--font-display);
     font-variant-numeric: tabular-nums;
   }
   .big.unset {
