@@ -30,9 +30,3 @@ npm-debug.log*
 /backups/
 /scripts/out/
 /scripts/import-pros/.cache/
-
-# Working notes for the author, kept on this PC only
-CLAUDE.md
-HANDOFF.md
-FEEDBACK.md
-.claude/
