@@ -1,0 +1,63 @@
+name: Feedback or bug
+description: Tell me what works and what does not. Two minutes, French is fine too.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Never post your save files or their names:** they can identify your account.
+        Check that your screenshots do not show your account name.
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What is it about?
+      options:
+        - Something does not work
+        - It works, here is my feedback
+        - An idea
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Where do you play?
+      options:
+        - Epic Games
+        - Steam
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Shown at the bottom left of the app.
+      placeholder: v1.0.1
+    validations:
+      required: true
+  - type: dropdown
+    id: windows
+    attributes:
+      label: Windows
+      options:
+        - Windows 11
+        - Windows 10
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: For a bug, say what you clicked, what you expected and what you got. Copy the error message if there is one.
+    validations:
+      required: true
+  - type: dropdown
+    id: ingame
+    attributes:
+      label: If you applied a preset, were the settings right in the game?
+      options:
+        - I did not apply a preset
+        - Yes, all of them
+        - Some were wrong
+        - Nothing changed
+        - I did not check
+    validations:
+      required: true

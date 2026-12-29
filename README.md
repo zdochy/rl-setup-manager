@@ -11,7 +11,7 @@ Get the installer from the [Releases page](https://github.com/zdochy/rl-setup-ma
 The installer is not signed (a certificate costs money every year), so Windows SmartScreen may warn you.
 You can compare the file with `SHA256SUMS.txt` on the release: `Get-FileHash .\the-installer.exe` in PowerShell.
 
-Tested on Epic. **On Steam? I need testers:** open an [issue](https://github.com/zdochy/rl-setup-manager/issues)
+Tested on Epic. **On Steam? I need testers:** fill in the [feedback form](https://github.com/zdochy/rl-setup-manager/issues/new?template=feedback.yml)
 and say what works and what does not. Never post your save files, their names can identify your account.
 
 ## What it does
