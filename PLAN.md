@@ -23,7 +23,12 @@ Status: `done` · `now` · `next` · `later`
 | 6b | Warning before keys the player set are replaced; players sharing a nickname told apart | done |
 | 6c | Restore works when the game removed, added or damaged files since the backup | done, checked on real files: identical after the restore |
 | 6d | Accounts where a second local player has joined (two profiles in the save): only the main one is read and written | done (checked on copies of real saves) |
-| 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | done: 1.0.0 published 2026-12-28, 1.0.1 follows with fixes |
+| 7 | Release: version 1.0.0, app screenshots, installer built by Actions with checksums, draft release on a tag | done: 1.0.0 and 1.0.1 published 2026-12-28 |
+| 7b | Feedback form for testers, linked from the README | done |
+| 8a | Steam: review detection, writing, backup and restore on test files before inviting testers | next (first) |
+| 8b | Steam: one or two testers on a real PC, results through the feedback form | next, after 8a. NOT TESTED on a real Steam account |
+| 8c | On a real PC: isolate the settings still uncertain in docs/settings-map.md (three transitions and the camera checkboxes first) | next. NOT TESTED |
+| 8d | TypeScript 7 (PR 6): the check fails until the Svelte content mapper is installed and set in tsconfig.json | next, not urgent |
 
 ## Decisions
 - Front: SvelteKit (static SPA) + Svelte 5 — light, compiles away, good Tauri support.
